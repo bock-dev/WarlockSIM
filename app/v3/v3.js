@@ -327,7 +327,11 @@
       infoize();
       zoneChips();
       // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
-      ['render', 'renderTotals', 'initSettings', 'renderSetupBar'].forEach(function (n) { N.on('after:' + n, function () { infoize(); zoneChips(); }); });
+      // help.js folds a redrawn note behind "ⓘ more" up to 80 ms later (its throttle), so the note's full text flashed for a
+      // moment (user: "enabling buffs briefly flashes some text near the bottom of the stats panel" — #totNote). Folding
+      // here, right after the renderer and before the browser paints, closes that gap.
+      var fold = function () { var h = N.helpFold; if (h && h.pass) h.pass(); };
+      ['render', 'renderTotals', 'initSettings', 'renderSetupBar'].forEach(function (n) { N.on('after:' + n, function () { infoize(); zoneChips(); fold(); }); });
       document.addEventListener('change', function (e) { if (e.target && e.target.id === 'zone') zoneChips(); });
     },
   });
