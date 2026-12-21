@@ -154,6 +154,38 @@
     b._v3notes.push(el);
     b.title = b._v3notes.map(function (n) { return n.textContent.trim(); }).join('\n\n').slice(0, 500);
   }
+  // ---------- Results: the ranking's actions in one Share menu, its notes behind an (i) (user: "not cluttered") ----------
+  // The buttons are moved, not copied, so app.js's and header.js's handlers (bound to them by id) keep working.
+  function shareMenu() {
+    var tools = document.querySelector('.topcard .tools');
+    if (!tools || document.getElementById('v3share')) return;
+    var wrap = document.createElement('span');
+    wrap.className = 'v3sharew';
+    wrap.innerHTML = '<button type="button" id="v3share" class="ghost sm v3sharebtn" aria-haspopup="true" aria-expanded="false" aria-controls="v3shareMenu">' +
+      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M8 10V1.75M4.75 5 8 1.75 11.25 5M2.75 8.5v5.75h10.5V8.5"/></svg> Share ▾</button>' +
+      '<div class="v3sharemenu" id="v3shareMenu" role="menu" hidden></div>';
+    tools.insertBefore(wrap, tools.firstChild);
+    var menu = wrap.querySelector('#v3shareMenu'), btn = wrap.querySelector('#v3share');
+    ['refBar', 'shareBtn', 'copyResBtn', 'nIoBtn', 'nKeysBtn'].forEach(function (id) { var el = $(id); if (el) menu.appendChild(el); });
+    var open = function (on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); open(menu.hidden); });
+    // a pick closes the menu after its own handler ran (Keys and Codes & batch open their own panel)
+    menu.addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(function () { open(false); }, 0); });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+  }
+  function rankNotes() {
+    var tn = document.querySelector('#buildPanel .tnote');
+    if (!tn || tn.querySelector(':scope > .v3info')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'v3info'; b.textContent = 'i';
+    b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'About this table: how to use it and where the numbers come from');
+    b.title = 'How to use the table, and where the numbers come from';
+    b.addEventListener('click', function () { var on = !tn.classList.contains('v3open'); tn.classList.toggle('v3open', on); b.setAttribute('aria-expanded', String(on)); });
+    tn.insertBefore(b, tn.firstChild);
+  }
+
   function infoize() {
     // the stats card's short "Sheet = … · Total = …" line says what "More about these numbers" says in full: it goes in there
     var sc = document.querySelector('#settings .statcard'), more = sc && sc.querySelector(':scope > details.cmore'), line = sc && sc.querySelector(':scope > p.meta');
@@ -325,6 +357,8 @@
       arrangeGearSets();
       show(view);
       infoize();
+      shareMenu();
+      rankNotes();
       zoneChips();
       // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
       // help.js folds a redrawn note behind "ⓘ more" up to 80 ms later (its throttle), so the note's full text flashed for a

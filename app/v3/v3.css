@@ -87,10 +87,42 @@ body.v3 #pane_fight .fcols { display: block; columns: 3 340px; column-gap: 36px;
 body.v3 #pane_fight .fcols > fieldset { break-inside: avoid; margin: 0 0 14px; width: auto; max-width: none; }
 body.v3 #pane_fight .fcols label.f { grid-template-columns: minmax(0, 1fr) minmax(70px, 150px); }   /* rows as wide as their column */
 body.v3[data-v3view="raid"] #tab_gear, body.v3[data-v3view="raid"] #pane_gear { display: none !important; }
-/* Results: ranking and analytics side by side on wide windows, stacked below that */
+/* ---------- Results (user: "correctly scaled, easy to read, and not cluttered") ----------
+   Stacked: the ranking across the full width, the analytics under it at full width; the page scrolls as a whole (no
+   window-high frame, no scroll box inside the analytics). Their tab row stays at the top while the analytics scroll. */
 body.v3[data-v3view="res"] #char { display: none; }
-body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-body.v3[data-v3view="res"] #dock { grid-column: 2; }
+body.v3[data-v3view="res"], body.v3[data-v3view="res"] #app { height: auto; min-height: 100vh; }
+body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 12px; height: auto; }
+body.v3[data-v3view="res"] #buildPanel { grid-column: 1; grid-row: 1; max-height: none; overflow: visible; }   /* all its rows and notes (ranking.css: 40vh of the frame) */
+/* the overview's four panels: two a row below 1500 px of analytics, so names and labels stay on one line */
+@container dock (max-width: 1500px) { body.v3[data-v3view="res"] .dock .ovw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body.v3[data-v3view="res"] #dock { grid-column: 1; grid-row: 2; height: auto; overflow: visible; }
+body.v3[data-v3view="res"] #dockbody { height: auto; max-height: none; overflow: visible; }
+body.v3[data-v3view="res"] #dkHandle { display: none; }                       /* the resize grip: nothing to resize now */
+body.v3[data-v3view="res"] #dockbar { position: sticky; top: 0; z-index: 5; background: var(--surface); }
+/* one type step up, as in Buffs & Fight (the --fs tokens are set again from --fz where it changes) */
+body.v3[data-v3view="res"] .topcard, body.v3[data-v3view="res"] #buildPanel, body.v3[data-v3view="res"] #dock {
+  --fz: 1.18; --fs-xs: 12px; --fs-s: calc(11px * var(--fz)); --fs-m: calc(12px * var(--fz)); --fs-l: calc(13px * var(--fz));
+  --fs-xl: calc(15px * var(--fz)); --fs-xxl: calc(20px * var(--fz)); --fs-big: calc(27px * var(--fz)); }
+/* panel headings: full ink with the accent bar, as the Buffs & Fight legends */
+body.v3[data-v3view="res"] .dockbody .box > h3 { border-left: 3px solid var(--v3on); border-bottom: 0; padding-left: 8px; margin-left: 0; font-size: 14px; letter-spacing: .05em; }
+body.v3[data-v3view="res"] .dock .kC .kl, body.v3[data-v3view="res"] .dock .uchips .ulbl { color: var(--ink); }
+/* clutter: the step strip repeats the Character and Buffs & Fight tabs (user: hide it) */
+body.v3 #strip { display: none; }
+/* a row's "Edit a copy" only on the row under the mouse or the selected one */
+body.v3 #results tbody tr:not(:hover):not(.sel):not([aria-selected="true"]) button[data-editcopy] { visibility: hidden; }
+/* the table's notes behind an (i) (v3.js); the colour key stays */
+body.v3 #buildPanel .tnote:not(.v3open) > :is(span:not(.rkleg):not(.rkleg2):not(.grow), #runMeta) { display: none; }
+body.v3 #buildPanel .tnote > .v3info { align-self: center; }
+/* the Share menu (v3.js): Set as reference, Share link, Copy results, Codes & batch, Keys */
+.v3sharew { position: relative; display: inline-flex; }
+.v3sharebtn { display: inline-flex; align-items: center; gap: 5px; }
+.v3sharemenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  min-width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+.v3sharemenu[hidden] { display: none; }
+.v3sharemenu > button, .v3sharemenu .refbar button { justify-content: flex-start; text-align: left; width: 100%; }
+.v3sharemenu .refbar { display: flex; flex-direction: column; gap: 2px; }
+.v3sharemenu .refbar:empty { display: none; }
 
 /* ---------- Buffs & fight: a long note folds into an (i) button (v3.js infoize) ---------- */
 .v3info { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: 2px 4px; padding: 0; vertical-align: middle;
