@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warlock Sim · UX v2 mockup</title>
+<!-- Static mockup only: no engine is loaded. Numbers come from data/default-results.js (generated 2026-12-20) so the
+     layout is judged against real magnitudes, not lorem ipsum. -->
+<style>
+:root{
+  --bg:#0e0c13; --s1:#16131d; --s2:#1e1a28; --s3:#272135; --line:#2e2740;
+  --tx:#ebe7f3; --mu:#9b94ab; --dim:#6e6780;
+  --acc:#8fdc6c; --acc-ink:#0e1a08; --warn:#f2c14e;
+  --shadow:#a07cf2; --fire:#f0894a; --pet:#4cc6b4; --other:#7d7790;
+  --r:10px; --gap:14px;
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--tx); background:var(--bg);
+}
+*{box-sizing:border-box} body{margin:0} button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 18px;
+  background:rgba(14,12,19,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.brand i{width:26px;height:26px;border-radius:7px;background:radial-gradient(circle at 35% 35%,#b6f59a,#3d8f2a 60%,#1b3d12);display:block}
+.brand small{color:var(--mu);font-weight:400}
+.status{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--s2);color:var(--mu);white-space:nowrap}
+.pill.stale{background:rgba(242,193,78,.12);color:var(--warn)}
+.btn{border:1px solid var(--line);background:var(--s2);padding:7px 12px;border-radius:8px}
+.btn:hover{background:var(--s3)}
+.btn.primary{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:700}
+.btn.primary:disabled{opacity:.45;cursor:default}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:var(--s2);border:1px solid var(--line);
+  border-radius:var(--r);padding:6px;display:none;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.menu.open .menu-list{display:block}
+.menu-list button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px}
+.menu-list button:hover{background:var(--s3)}
+.menu-list small{display:block;color:var(--mu)}
+
+/* ---------- mockup notes ---------- */
+.notes{margin:14px 18px 0;padding:12px 14px;border:1px dashed #4a3f63;border-radius:var(--r);background:#141020;color:var(--mu);font-size:13px}
+.notes b{color:var(--tx)} .notes ul{margin:6px 0 0;padding-left:18px} .notes button{float:right;background:none;border:0;color:var(--mu)}
+
+/* ---------- three panes ---------- */
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr) minmax(0,1.1fr);gap:var(--gap);padding:var(--gap) 18px 18px;
+  height:calc(100vh - 53px);min-height:560px}
+.pane{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);overflow:auto;min-height:0}
+.pane-h{position:sticky;top:0;z-index:2;background:var(--s1);padding:12px 14px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:8px}
+.pane-h h2{font-size:15px;margin:0}
+.pane-h .meta{margin-left:auto;color:var(--mu);font-size:12px}
+
+/* setup accordion: each header carries a one-line summary so a closed section still tells you what is set */
+.acc{border-bottom:1px solid var(--line)}
+.acc>summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary b{font-size:13.5px}
+.acc>summary span{grid-column:1;color:var(--mu);font-size:12px}
+.acc>summary::after{content:"▸";grid-row:1/3;grid-column:2;align-self:center;color:var(--dim);transition:transform .15s}
+.acc[open]>summary::after{transform:rotate(90deg)}
+.acc .body{padding:0 14px 14px}
+.changed{color:var(--warn)!important}
+.lbl{display:block;font-size:12px;color:var(--mu);margin:10px 0 5px}
+.seg{display:flex;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
+.seg button{flex:1 1 auto;border:0;background:none;padding:6px 8px;border-radius:6px;color:var(--mu);font-size:12.5px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--tx);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:4px 10px;font-size:12px;color:var(--mu)}
+.chip[aria-pressed=true]{background:rgba(143,220,108,.12);border-color:rgba(143,220,108,.4);color:var(--tx)}
+.chip[aria-pressed=true]::before{content:"✓ ";color:var(--acc)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.field input,.field select{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%}
+.linkbtn{background:none;border:0;color:var(--acc);padding:0;font-size:12.5px;margin-top:10px}
+.more{margin-top:10px;font-size:12.5px}
+.more summary{cursor:pointer;color:var(--mu)}
+
+/* ---------- ranking ---------- */
+.filters{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.filters .seg{flex:0 1 auto}
+.rank{list-style:none;margin:0;padding:6px}
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 10px;padding:10px;border-radius:8px;cursor:pointer;
+  border:1px solid transparent}
+.row:hover{background:var(--s2)}
+.row[aria-selected=true]{background:var(--s2);border-color:#3d3454}
+.row .pos{color:var(--dim);font-weight:700;align-self:center;grid-row:1/4}
+.row .name{font-weight:650}
+.row .name small{color:var(--mu);font-weight:400;margin-left:6px}
+.row .dps{text-align:right;font-weight:700;font-size:16px}
+.row .gap{grid-column:3;text-align:right;color:var(--mu);font-size:12px}
+.row .gap.best{color:var(--acc)}
+.bar{grid-column:2;position:relative;height:10px;border-radius:5px;background:var(--bg);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 14px 14px;color:var(--mu);font-size:12px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.tags{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--mu)}
+.tags em{font-style:normal;background:var(--bg);border-radius:5px;padding:1px 6px}
+
+/* ---------- details ---------- */
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);position:sticky;top:49px;background:var(--s1);z-index:2;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 10px;color:var(--mu);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--tx);border-bottom-color:var(--acc)}
+.tabpanel{padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi{background:var(--s2);border-radius:8px;padding:10px}
+.kpi small{display:block;color:var(--mu);font-size:11.5px}
+.kpi b{font-size:20px}
+.kpi b.hi{color:var(--acc)}
+h3{font-size:13px;margin:18px 0 8px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.hbars{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:6px 10px;align-items:center;font-size:13px}
+.hbars .t{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.hbars .t i{display:block;height:100%;border-radius:4px}
+.hbars .v{text-align:right;color:var(--mu)}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hist i{flex:1;background:var(--shadow);opacity:.75;border-radius:2px 2px 0 0}
+.histax{display:flex;justify-content:space-between;color:var(--dim);font-size:11.5px;margin-top:4px}
+.explain{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+.placeholder{color:var(--mu);border:1px dashed var(--line);border-radius:8px;padding:28px;text-align:center}
+
+/* ---------- small screens: one pane at a time + bottom nav ---------- */
+.bnav{display:none}
+@media (max-width:1180px){
+  .layout{grid-template-columns:300px minmax(0,1fr)}
+  .details{grid-column:1/-1;height:auto}
+  .layout{height:auto}
+  .pane{max-height:none}
+}
+@media (max-width:760px){
+  .brand small,.status .pill{display:none}
+  .layout{display:block;padding:10px 10px 74px}
+  .pane{display:none;border-radius:var(--r)}
+  .pane.on{display:block}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs{top:49px}
+  .bnav{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .bnav button{background:none;border:0;padding:12px 0;color:var(--mu);font-size:12.5px}
+  .bnav button[aria-current=true]{color:var(--acc);font-weight:700}
+  .notes{margin:10px 10px 0}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><i aria-hidden="true"></i>Forever Warlock Sim <small>· level 60 vs 63 boss</small></div>
+  <div class="status">
+    <span class="pill" id="runState">Results match your setup</span>
+    <button class="btn primary" id="runBtn" disabled>Run sim</button>
+    <div class="menu" id="toolsMenu">
+      <button class="btn" aria-haspopup="true" aria-expanded="false">Tools ▾</button>
+      <div class="menu-list" role="menu">
+        <button role="menuitem">Settings &amp; build codes<small>Share or paste a setup (addon compatible)</small></button>
+        <button role="menuitem">Import from armory</button>
+        <button role="menuitem">Build editor &amp; APL<small>Talents, priority list, your own builds</small></button>
+        <button role="menuitem">Batch compare</button>
+        <button role="menuitem">Charts &amp; stat scaling</button>
+        <button role="menuitem">Mechanics (how it is calculated)</button>
+        <button role="menuitem">Classic layout</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<aside class="notes" id="notes"><button aria-label="Hide notes" id="hideNotes">✕</button>
+  <b>Mockup: what changed and why.</b> Static page with real default results; nothing is simulated.
+  <ul>
+    <li><b>Too much at once:</b> three panes with one job each (set up → compare → understand). Tools that most visits never touch moved into the Tools menu.</li>
+    <li><b>Hard to set up:</b> every setting lives in one left column, in the order you decide them. A closed section still shows its current value in one line, and anything you change from the default turns amber.</li>
+    <li><b>Results hard to read:</b> each build is one row: DPS, gap to the best, and a damage bar by school. Click a row for details, with the headline numbers first and the deep dives in tabs.</li>
+    <li><b>Small screens:</b> under 1180 px the details move below; under 760 px it shows one pane at a time with a bottom tab bar.</li>
+  </ul>
+</aside>
+
+<main class="layout">
+  <!-- ================= SETUP ================= -->
+  <section class="pane on" id="pSetup" aria-labelledby="setupH">
+    <div class="pane-h"><h2 id="setupH">1 · Your setup</h2><button class="linkbtn meta" style="margin:0" id="resetAll">Restore defaults</button></div>
+
+    <details class="acc" open>
+      <summary><b>Gear</b><span data-sum="gear">Phase 1 BiS · each build its own list</span></summary>
+      <div class="body">
+        <div class="seg" data-group="gear">
+          <button aria-pressed="true" data-v="Phase 1 BiS · each build its own list">Phase 1 BiS</button>
+          <button aria-pressed="false" data-v="Max Pre-BiS · no raid items">Max Pre-BiS</button>
+          <button aria-pressed="false" data-v="Realistic Pre-BiS">Realistic</button>
+          <button aria-pressed="false" data-v="Custom · your own gear">Custom</button>
+        </div>
+        <button class="linkbtn">Open gear builder →</button> &nbsp; <button class="linkbtn">Import from armory →</button>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary><b>Race</b><span data-sum="race">Best race per build (Orc, Human, Gnome, Undead, Troll)</span></summary>
+      <div class="body">
+        <div class="seg" data-group="race">
+          <button aria-pressed="true" data-v="Best race per build (Orc, Human, Gnome, Undead, Troll)">Best per build</button>
+          <button aria-pressed="false" data-v="Orc only">Orc</button><button aria-pressed="false" data-v="Human only">Human</button>
+          <button aria-pressed="false" data-v="Gnome only">Gnome</button><button aria-pressed="false" data-v="Undead only">Undead</button>
+          <button aria-pressed="false" data-v="Troll only">Troll</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary><b>Raid buffs &amp; boss debuffs</b><span data-sum="buffs">Default set · 10 buffs, 3 debuffs</span></summary>
+      <div class="body">
+        <div class="seg" data-group="buffs">
+          <button aria-pressed="true" data-v="Default set · 10 buffs, 3 debuffs">Default</button>
+          <button aria-pressed="false" data-v="Maximum · every buff and debuff">Maximum</button>
+          <button aria-pressed="false" data-v="None · solo">None</button>
+        </div>
+        <span class="lbl">Buffs</span>
+        <div class="chips">
+          <button class="chip" aria-pressed="true">Arcane Intellect</button><button class="chip" aria-pressed="true">Mark of the Wild</button>
+          <button class="chip" aria-pressed="true">Fortitude</button><button class="chip" aria-pressed="true">Divine Spirit</button>
+          <button class="chip" aria-pressed="true">Kings</button><button class="chip" aria-pressed="true">Wisdom</button>
+          <button class="chip" aria-pressed="true">Mana Spring</button><button class="chip" aria-pressed="true">Moonkin aura</button>
+          <button class="chip" aria-pressed="false">Mana Tide</button><button class="chip" aria-pressed="false">Innervate</button>
+          <button class="chip" aria-pressed="false">Power Infusion</button>
+        </div>
+        <span class="lbl">Boss debuffs</span>
+        <div class="chips">
+          <button class="chip" aria-pressed="true">Sunder Armor</button><button class="chip" aria-pressed="true">Faerie Fire</button>
+          <button class="chip" aria-pressed="true">Judgement of Wisdom</button><button class="chip" aria-pressed="false">Curse of Recklessness</button>
+          <button class="chip" aria-pressed="false">Another lock's CoE</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary><b>Consumables</b><span data-sum="cons">Default · flask, 2 elixirs, food, oil, potion, rune</span></summary>
+      <div class="body">
+        <div class="seg" data-group="cons">
+          <button aria-pressed="true" data-v="Default · flask, 2 elixirs, food, oil, potion, rune">Default</button>
+          <button aria-pressed="false" data-v="Maximum · everything incl. explosives">Maximum</button>
+          <button aria-pressed="false" data-v="None">None</button>
+        </div>
+        <span class="lbl">One pick per slot</span>
+        <div class="fields">
+          <label class="field">Flask<select><option>Supreme Power</option><option>None</option></select></label>
+          <label class="field">Elixir<select><option>Greater Arcane</option><option>None</option></select></label>
+          <label class="field">School elixir<select><option>Shadow + Firepower</option><option>None</option></select></label>
+          <label class="field">Food<select><option>Baked Salmon</option><option>None</option></select></label>
+          <label class="field">Weapon<select><option>Build's own (Spellstone / Oil)</option><option>Wizard Oil</option></select></label>
+          <label class="field">Potion<select><option>Major Spellblasting</option><option>Mana potion</option></select></label>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary><b>Fight</b><span data-sum="fight">180 s ± 5 s · 1 target · execute 35 % · 1,000 fights</span></summary>
+      <div class="body">
+        <div class="fields">
+          <label class="field">Length (s)<input type="number" value="180"></label>
+          <label class="field">± (s)<input type="number" value="5"></label>
+          <label class="field">Targets<select><option>1</option><option>2 (Bane of Havoc)</option><option>3</option></select></label>
+          <label class="field">Execute below (%)<input type="number" value="35"></label>
+          <label class="field">Fights per build<input type="number" value="1000"></label>
+          <label class="field">Boss type<select><option>Any</option><option>Demon</option><option>Dragonkin</option><option>Undead</option></select></label>
+        </div>
+        <details class="more"><summary>Advanced: movement, latency, armor, resistances…</summary>
+          <div class="fields" style="margin-top:8px">
+            <label class="field">Move every (s)<input type="number" value="0"></label>
+            <label class="field">Latency (ms)<input type="number" value="0"></label>
+            <label class="field">Boss armor<input type="number" value="3731"></label>
+            <label class="field">Shadow resist<input type="number" value="0"></label>
+          </div>
+        </details>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= RANKING ================= -->
+  <section class="pane" id="pRank" aria-labelledby="rankH">
+    <div class="pane-h"><h2 id="rankH">2 · Build ranking</h2><span class="meta num">5 builds · 1,000 fights each</span></div>
+    <div class="filters">
+      <div class="seg" data-group="sort">
+        <button aria-pressed="true" data-sort="dps">By DPS</button><button aria-pressed="false" data-sort="exec">Execute DPS</button><button aria-pressed="false" data-sort="pre">Before execute</button>
+      </div>
+    </div>
+    <ol class="rank" id="rank"></ol>
+    <div class="legend"><span style="--c:var(--shadow)">Shadow</span><span style="--c:var(--fire)">Fire</span><span style="--c:var(--pet)">Pet &amp; Brand</span><span style="--c:var(--other)">Other</span>
+      <span style="margin-left:auto">Bar length = DPS · colors = where the damage comes from</span></div>
+  </section>
+
+  <!-- ================= DETAILS ================= -->
+  <section class="pane details" id="pDetail" aria-labelledby="detH">
+    <div class="pane-h"><h2 id="detH">3 · Shadow Demo</h2><span class="meta" id="detSub"></span></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="ov">Overview</button>
+      <button role="tab" aria-selected="false" data-tab="dmg">Damage</button>
+      <button role="tab" aria-selected="false" data-tab="dots">DoTs &amp; uptime</button>
+      <button role="tab" aria-selected="false" data-tab="tl">Timeline &amp; log</button>
+      <button role="tab" aria-selected="false" data-tab="build">Talents &amp; rotation</button>
+    </div>
+    <div class="tabpanel" id="tabBody"></div>
+  </section>
+</main>
+
+<nav class="bnav" aria-label="Sections">
+  <button aria-current="true" data-pane="pSetup">Setup</button>
+  <button aria-current="false" data-pane="pRank">Ranking</button>
+  <button aria-current="false" data-pane="pDetail">Details</button>
+</nav>
+
+<script>
+// Real figures from data/default-results.js; school shares are the bySpell damage grouped by school (rounded).
+const BUILDS = [
+  {key:"demo_pact_succ_sb", short:"Shadow Demo", tree:"Demonology", pet:"Succubus out", race:"Orc", dps:1120, err:2.9, pre:999, exec:1321,
+   mix:{shadow:71,fire:7,pet:16,other:6}, w:{Hit:7.5,Crit:12.8,Haste:6.9,Intellect:0.5},
+   races:{Orc:1120,Human:1111,Gnome:1111,Undead:1110,Troll:1101,"No race":1099},
+   spells:[["Shadow Bolt",50,"shadow"],["Corruption",11,"shadow"],["Bane of Doom",10,"shadow"],["Demonic Brand",9,"pet"],["Searing Pain",7,"fire"],["Succubus melee",7,"pet"]],
+   up:[["Curse of the Elements",100],["Demonic Brand",93],["Corruption",90],["Bane of Doom",73],["Improved Shadow Bolt",42],["Decimation",34]]},
+  {key:"wrack_ds", short:"Wrack DS", tree:"Affliction", pet:"Imp sacrificed", race:"Orc", dps:1102, err:2.0, pre:1086, exec:1114,
+   mix:{shadow:98,fire:0,pet:0,other:2}, w:{Hit:7.4,Crit:10.7,Haste:4.1,Intellect:0.3},
+   races:{Orc:1102,Undead:1097,Human:1096,Gnome:1094,Troll:1088,"No race":1086},
+   spells:[["Wrack",37,"shadow"],["Bane of Agony",26,"shadow"],["Corruption",23,"shadow"],["Siphon Life",8,"shadow"],["Shadow Bolt",6,"shadow"]],
+   up:[["Corruption",97],["Bane of Agony",95],["Siphon Life",88]]},
+  {key:"demo_pact_fire", short:"Fire Demo", tree:"Demonology", pet:"Imp out", race:"Orc", dps:1095, err:1.8, pre:970, exec:1286,
+   mix:{shadow:12,fire:62,pet:19,other:7}, w:{Hit:11.0,Crit:8.2,Haste:4.5,Intellect:0.3},
+   races:{Orc:1095,Undead:1085,Human:1081,Gnome:1081,Troll:1077,"No race":1072},
+   spells:[["Searing Pain",39,"fire"],["Immolate",13,"fire"],["Imp Firebolt",11,"pet"],["Soul Fire",10,"fire"],["Demonic Brand",8,"pet"],["Corruption",8,"shadow"]],
+   up:[["Demonic Brand",95],["Immolate",86],["Corruption",84]]},
+  {key:"destro_incin_succ", short:"Incinerate Pandemic", tree:"Destruction", pet:"Succubus out", race:"Orc", dps:1066, err:2.4, pre:978, exec:1217,
+   mix:{shadow:20,fire:62,pet:12,other:6}, w:{Hit:2.1,Crit:10.1,Haste:10.8,Intellect:0.3},
+   races:{Orc:1066,Undead:1064,Human:1062,Gnome:1062,Troll:1058,"No race":1051},
+   spells:[["Incinerate",38,"fire"],["Immolate",13,"fire"],["Conflagrate",11,"fire"],["Corruption",11,"shadow"],["Bane of Doom",9,"shadow"],["Succubus melee",6,"pet"]],
+   up:[["Immolate",92],["Corruption",88],["Bane of Doom",72]]},
+  {key:"destro_incin_ds", short:"Incinerate DS", tree:"Destruction", pet:"Succubus sacrificed", race:"Gnome", dps:1052, err:2.0, pre:965, exec:1199,
+   mix:{shadow:24,fire:74,pet:0,other:2}, w:{Hit:2.0,Crit:9.2,Haste:7.8,Intellect:0.3},
+   races:{Gnome:1052,Undead:1052,Orc:1049,Human:1047,Troll:1038,"No race":1036},
+   spells:[["Incinerate",47,"fire"],["Immolate",14,"fire"],["Conflagrate",13,"fire"],["Corruption",9,"shadow"],["Bane of Doom",9,"shadow"],["Shadowburn",6,"shadow"]],
+   up:[["Immolate",93],["Corruption",88],["Bane of Doom",72]]},
+];
+// DPS histogram of Shadow Demo (Undead) from the default results: 24 bins, 966 to 1289 DPS.
+const HIST = [5,3,2,14,32,34,68,80,87,119,104,95,92,66,70,53,29,21,15,2,5,2,1,1];
+const COL = {shadow:"var(--shadow)",fire:"var(--fire)",pet:"var(--pet)",other:"var(--other)"};
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = n => n.toLocaleString("en-US");
+let sel = BUILDS[0].key, sortKey = "dps", tab = "ov";
+
+function renderRank() {
+  const list = [...BUILDS].sort((a, b) => b[sortKey] - a[sortKey]);
+  const top = list[0][sortKey], floor = Math.min(...list.map(b => b[sortKey])) * 0.9;
+  $("#rank").innerHTML = list.map((b, i) => {
+    // Bars start at 90 % of the slowest build, not at 0: a 6 % spread drawn from 0 would make every bar look equal.
+    const len = ((b[sortKey] - floor) / (top - floor)) * 100;
+    const segs = Object.entries(b.mix).filter(([, v]) => v).map(([k, v]) => `<i style="width:${len * v / 100}%;background:${COL[k]}" title="${k} ${v}%"></i>`).join("");
+    const gap = b[sortKey] - top;
+    return `<li class="row" role="option" tabindex="0" aria-selected="${b.key === sel}" data-k="${b.key}">
+      <span class="pos">${i + 1}</span>
+      <span class="name">${b.short}<small>${b.tree} · ${b.pet}</small></span>
+      <span class="dps num">${fmt(b[sortKey])}</span>
+      <span class="bar">${segs}</span>
+      <span class="gap num ${gap ? "" : "best"}">${gap ? `${gap} (${(gap / top * 100).toFixed(1)} %)` : "best"}</span>
+      <span class="tags"><em>${b.race}</em><em>± ${b.err}</em></span>
+    </li>`;
+  }).join("");
+}
+
+function hbars(rows, max, color) {
+  return `<div class="hbars">${rows.map(([k, v, c]) =>
+    `<span>${k}</span><span class="t"><i style="width:${v / max * 100}%;background:${COL[c] || color}"></i></span><span class="v num">${v}</span>`).join("")}</div>`;
+}
+
+function renderDetail() {
+  const b = BUILDS.find(x => x.key === sel);
+  $("#detH").textContent = `3 · ${b.short}`;
+  $("#detSub").textContent = `${b.tree} · ${b.pet} · best as ${b.race}`;
+  const best = Math.max(...BUILDS.map(x => x.dps));
+  let h = "";
+  if (tab === "ov") {
+    const wRows = Object.entries(b.w).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k + (k === "Intellect" ? " (1)" : " (1 %)"), v]);
+    const rRows = Object.entries(b.races).map(([k, v]) => [k, v]);
+    const rMin = Math.min(...rRows.map(r => r[1])) - 20;
+    h = `<div class="kpis">
+        <div class="kpi"><small>Average DPS</small><b class="num ${b.dps === best ? "hi" : ""}">${fmt(b.dps)}</b></div>
+        <div class="kpi"><small>Error margin</small><b class="num">± ${b.err}</b></div>
+        <div class="kpi"><small>Before execute</small><b class="num">${fmt(b.pre)}</b></div>
+        <div class="kpi"><small>Execute (&lt; 35 %)</small><b class="num">${fmt(b.exec)}</b></div>
+      </div>
+      <h3>What to look for on gear</h3>
+      ${hbars(wRows, Math.max(...wRows.map(r => r[1])), "var(--acc)")}
+      <p class="explain">Shown as how much spell power one point is worth. The first row is what to look for most on an item.</p>
+      <h3>Race</h3>
+      <div class="hbars">${rRows.map(([k, v]) => `<span>${k}</span><span class="t"><i style="width:${(v - rMin) / (b.dps - rMin) * 100}%;background:var(--shadow)"></i></span><span class="v num">${fmt(v)}</span>`).join("")}</div>
+      <h3>DPS across 1,000 fights</h3>
+      <div class="hist">${HIST.map(c => `<i style="height:${c / 119 * 100}%"></i>`).join("")}</div>
+      <div class="histax num"><span>966</span><span>median 1,107</span><span>1,289</span></div>${b.key === "demo_pact_succ_sb" ? "" : `<p class="explain">Mockup: Shadow Demo's spread is shown for every build.</p>`}`;
+  } else if (tab === "dmg") {
+    h = `<h3 style="margin-top:0">Share of damage</h3>${hbars(b.spells, b.spells[0][1])}
+      <p class="explain">Click a spell to see its damage worked out step by step with your stats (the "Show the maths" view from today's page).</p>`;
+  } else if (tab === "dots") {
+    h = `<h3 style="margin-top:0">Uptime (% of the fight)</h3>${hbars(b.up, 100, "var(--shadow)")}${b.key === "demo_pact_succ_sb" ? "" : `<p class="explain">Mockup: placeholder uptimes. Only Shadow Demo's are real.</p>`}
+      <div class="placeholder" style="margin-top:14px">The DoT chart of a sample fight goes here: one lane per DoT, with gaps, refreshes and crits.</div>`;
+  } else if (tab === "tl") {
+    h = `<div class="placeholder">Timeline and mana for a sample fight, then the full combat log below, filterable by spell.</div>`;
+  } else {
+    h = `<div class="placeholder">Talent tree and priority list, each with "Edit a copy" (opens the build editor).</div>`;
+  }
+  $("#tabBody").innerHTML = h;
+}
+
+function markStale() {
+  $("#runState").textContent = "Setup changed · results are old";
+  $("#runState").classList.add("stale");
+  $("#runBtn").disabled = false;
+}
+
+// One delegated listener per area keeps the mockup small and avoids rebinding after each render.
+document.addEventListener("click", e => {
+  const t = e.target;
+  const row = t.closest(".row");
+  if (row) { sel = row.dataset.k; renderRank(); renderDetail(); if (innerWidth <= 760) show("pDetail"); return; }
+  const segBtn = t.closest(".seg button");
+  if (segBtn) {
+    const seg = segBtn.parentElement;
+    $$("button", seg).forEach(x => x.setAttribute("aria-pressed", x === segBtn));
+    if (segBtn.dataset.sort) { sortKey = segBtn.dataset.sort; renderRank(); return; }
+    const sum = $(`[data-sum="${seg.dataset.group}"]`);
+    if (sum) { sum.textContent = segBtn.dataset.v; sum.classList.toggle("changed", segBtn !== seg.firstElementChild); }
+    markStale(); return;
+  }
+  const chip = t.closest(".chip");
+  if (chip) {
+    chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") !== "true");
+    const sum = $("[data-sum=buffs]"); sum.textContent = "Custom buffs"; sum.classList.add("changed"); markStale(); return;
+  }
+  const tb = t.closest("[role=tab]");
+  if (tb) { tab = tb.dataset.tab; $$("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === tb)); renderDetail(); return; }
+  const nav = t.closest(".bnav button");
+  if (nav) { show(nav.dataset.pane); return; }
+  const menu = t.closest(".menu");
+  $$(".menu").forEach(m => { if (m !== menu) m.classList.remove("open"); });
+  if (menu && t.closest(".btn")) { menu.classList.toggle("open"); return; }
+  if (t.id === "hideNotes") { $("#notes").remove(); return; }
+  if (t.id === "runBtn") { $("#runState").textContent = "Results match your setup"; $("#runState").classList.remove("stale"); t.disabled = true; return; }
+});
+document.addEventListener("change", e => { if (e.target.closest(".acc")) markStale(); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("row")) e.target.click(); });
+
+function show(id) {
+  $$(".pane").forEach(p => p.classList.toggle("on", p.id === id));
+  $$(".bnav button").forEach(b => b.setAttribute("aria-current", b.dataset.pane === id));
+  scrollTo(0, 0);
+}
+
+renderRank(); renderDetail();
+</script>
+</body>
+</html>
