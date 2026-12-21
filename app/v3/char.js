@@ -149,14 +149,54 @@
     el.innerHTML = html;
   }
 
+  // ---------- biome gear: an item whose effect depends on the fight's zone (WL.TRINKET_FX / WL.ITEM_FX: zones,
+  // durZones, castsZones on its equip, use or proc). Its zone shows under it, highlighted when the fight is set there,
+  // greyed when not (user). ----------
+  function fxOf(id) { return (WL.TRINKET_FX || {})[id] || (WL.ITEM_FX || {})[id] || null; }
+  function zonesOf(id) {
+    var f = fxOf(id), ks = [];
+    if (f) ['equip', 'use', 'proc'].forEach(function (k) {
+      var o = f[k];
+      if (o) ['zones', 'durZones', 'castsZones'].forEach(function (z) { if (o[z]) Object.keys(o[z]).forEach(function (x) { if (ks.indexOf(x) < 0) ks.push(x); }); });
+    });
+    return ks;
+  }
+  function zoneName(k) { var z = (WL.ZONE_TYPES || []).filter(function (x) { return x.key === k; })[0]; return z ? z.name : k; }
+  function zoneOn(k) { return !!(WL.zoneIs && WL.zoneIs(A.cfg, k)); }
+  function zoneTag(id, text) {
+    var ks = zonesOf(id);
+    if (!ks.length) return '';
+    var on = ks.some(zoneOn);
+    return '<span class="v3zone ' + (on ? 'on' : 'off') + '" title="' + (on ? 'Counts: the fight is set in this zone' : 'Does not count: the fight is not set in this zone (Buffs & fight → Fight & pets → Zone)') + '">' +
+      esc(text || ks.map(zoneName).join(' · ')) + '</span>';
+  }
+  // The stats to value an item on: a trinket whose bonus needs a zone (equip.zones) counts it only when the fight is there
+  // (WL.ITEMS' stats always count it, as Wowhead's list does; the trinket's own stats are WL.TRINKET_FX .stats).
+  function statsFor(id, it) {
+    var f = fxOf(id);
+    if (f && f.stats && f.equip && f.equip.zones && !WL.fxHolds(A.cfg, f.equip)) return f.stats;
+    return it && it.stats;
+  }
+  // An item's stat line in the picker, with its zone bonus greyed out when the fight is not set there.
+  function statHtml(id, it) {
+    var f = fxOf(id), ks = zonesOf(id);
+    if (!ks.length) return esc(statLine(it.stats));
+    var q = f.equip;
+    if (q && q.zones && f.stats) {
+      var bonus = q.sp ? '+' + q.sp + ' SP' : q.spellPen ? '+' + q.spellPen + ' Spell Penetration' : q.mp5 ? '+' + q.mp5 + ' MP5' : 'Bonus';
+      return esc(statLine(f.stats)) + ' · ' + zoneTag(id, bonus + ' in ' + ks.map(zoneName).join(' / '));
+    }
+    return esc(statLine(it.stats)) + ' · ' + zoneTag(id);
+  }
+
   function slotHtml(s, right) {
     if (s === 'shirt' || s === 'tabard') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>' + LABEL[s] + '</small><b>—</b></span></button>';
     var g = gearB(), main = itemOf(g.slots.mainHand);
     if (s === 'offHand' && main && main.slot === 'twoHand') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>Off hand</small><b>Two-handed weapon</b></span></button>';
-    var it = itemOf(g.slots[s]), en = enchantOf((g.enchants || {})[s]);
+    var it = itemOf(g.slots[s]), en = enchantOf((g.enchants || {})[s]), zt = it ? zoneTag(g.slots[s].id) : '';
     return '<button type="button" class="v3slot' + right + '" data-v3slot="' + s + '" aria-expanded="' + (picking === s) + '" title="' + esc(it ? it.name + ' — click to change' : 'Click to choose an item') + '">' +
       (it ? whA('item=' + (+g.slots[s].id), iconHtml(it)) : iconHtml(null)) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(g.slots[s].id, it) : 'Empty') + '</b>' +
-      (en ? '<em>' + esc(en.name) + '</em>' : '') + '</span></button>';
+      (en || zt ? '<em>' + (en ? esc(en.name) : '') + (en && zt ? ' · ' : '') + zt + '</em>' : '') + '</span></button>';
   }
 
   // The totals are for one race (app.js's Stats race, #t_race, which changes only that card, never a run): keep it on the
@@ -243,13 +283,13 @@
     $('v3pFind').placeholder = ptab === 'ench' ? 'Enchant name or where it comes from' : 'Item name or where it drops';
     if (ptab === 'ench') { renderEnchants(s, ench, curEn, w); return; }
     var q = $('v3pFind').value.trim().toLowerCase();
-    var curVal = value(cur && cur.stats, w);
+    var curVal = value(cur && statsFor(g.slots[s].id, cur), w);
     // A two-hander empties the off hand, so the off hand's value counts against it.
     var offVal = s === 'mainHand' ? value((itemOf(g.slots.offHand) || {}).stats, w) : 0;
     var list = Object.keys(WL.ITEMS).filter(function (id) {
       var it = WL.ITEMS[id];
       return types.indexOf(it.slot) >= 0 && !(phase && (it.phase || 1) > phase) && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
-    }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(it.stats, w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
+    }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(statsFor(id, it), w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
       .sort(function (x, y) { return y[2] - x[2]; }).slice(0, 60);
     var worn = g.slots[s] && g.slots[s].id;
     setHtml($('v3pList'), list.map(function (x) {
@@ -257,7 +297,7 @@
       return '<a class="v3cand v3wh' + (on ? ' on' : '') + '" href="' + whHref('item=' + (+x[0])) + '" target="_blank" rel="noopener" role="button" data-v3item="' + x[0] + '">' + iconHtml(x[1]) +
         '<b class="' + (QCLASS[x[1].quality] || '') + '">' + esc(x[1].name) + '</b>' +
         '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'worn' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
-        '<small>' + esc(statLine(x[1].stats) + (x[1].from ? ' — ' + x[1].from : '') + ((x[1].phase || 1) > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[x[1].phase] || 'Phase ' + x[1].phase) : '')) + '</small></a>';
+        '<small>' + statHtml(x[0], x[1]) + esc((x[1].from ? ' — ' + x[1].from : '') + ((x[1].phase || 1) > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[x[1].phase] || 'Phase ' + x[1].phase) : '')) + '</small></a>';
     }).join('') || '<p class="v3muted">No items match.</p>');
   }
 
@@ -392,6 +432,29 @@
     document.addEventListener('click', function (e) { if (e.target.closest('#v3views [data-v3]') && picking) { picking = null; queue(); } });
   }
 
+  // Wowhead places its tooltip by the mouse; over a picker row it goes to the left of the row's icon instead, its top right
+  // corner at the icon's top left (user). Each tooltip box is watched (style / data-visible) and moved after Wowhead
+  // moves it; only when off by more than a pixel, so the watcher does not wake itself.
+  var tipRow = null, tipWatch = window.MutationObserver ? new MutationObserver(placeTip) : null;
+  function placeTip() {
+    if (!tipRow || !document.body.contains(tipRow)) return;
+    var t = document.querySelector('.wowhead-tooltip[data-visible="yes"]'), ic = tipRow.querySelector('.v3ic');
+    if (!t || !ic || !t.offsetWidth) return;
+    var r = ic.getBoundingClientRect(), fixed = getComputedStyle(t).position === 'fixed';
+    var L = Math.max(4, r.left - t.offsetWidth - 6) + (fixed ? 0 : window.scrollX);
+    var T = Math.max(4, Math.min(r.top, window.innerHeight - t.offsetHeight - 4)) + (fixed ? 0 : window.scrollY);
+    if (Math.abs((parseFloat(t.style.left) || 0) - L) > 1) t.style.left = L + 'px';
+    if (Math.abs((parseFloat(t.style.top) || 0) - T) > 1) t.style.top = T + 'px';
+  }
+  function watchTips() {
+    if (!tipWatch) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.wowhead-tooltip'), function (t) {
+      if (t._v3w) return;
+      t._v3w = true;
+      tipWatch.observe(t, { attributes: true, attributeFilter: ['style', 'data-visible'] });
+    });
+  }
+
   function fitPanel() {
     var cb = $('cbody'), c = document.querySelector('#v3doll .v3d-center');
     if (!cb || !c || !cb.clientHeight) return;
@@ -404,12 +467,12 @@
   // (core allows one override per name, and that one is charts.js's). ----------
   WL.V3_TOUR = [
     [null, 'Welcome to Xn\'s Warlock Sim - Fork by Bock', 'A short look around. Move with the buttons or the arrow keys, and skip it any time: "Tour" at the top starts it again.'],
-    ['#v3views', 'Three views', 'Character: your gear. Raid & fight: buffs, consumables and the fight. Results: every build ranked, with its analytics. On a phone they sit at the bottom.', 'char'],
+    ['#v3views', 'Three views', 'Character: your gear. Buffs & fight: buffs, consumables and the fight. Results: every build ranked, with its analytics. On a phone they sit at the bottom.', 'char'],
     ['#v3dBar', 'Gear sets', 'Save what you wear under a name of your own and put it back on in one click, also after closing the browser. The Phase 1 BiS lists are here too.', 'char'],
     ['#v3dL', 'Your gear', 'Click a slot to change it. The picker lists the items by how much DPS they add for your build, with a Phase filter, and the slot\'s enchants on their own tab. Hover an item for its Wowhead tooltip.', 'char'],
     ['#v3doll .v3d-center', 'Your character', 'Your race and build, the build\'s DPS in this gear (an estimate after a change, until you press Sim!), your stats with buffs or gear only, and every build in your gear. It scrolls on its own.', 'char'],
     ['#simBar', 'Sim!', 'Simulates every build with your settings. While it runs you see how far it is; afterwards the bar says whether the results still match your settings.', 'char'],
-    ['#char', 'Raid & fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
+    ['#char', 'Buffs & fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
     ['#buildPanel', 'Results', 'Every build with every race, simulated over many fights. Click a row: its numbers show in the analytics beside it: damage by spell, the fights, stat weights, upgrades.', 'res'],
   ];
 
@@ -420,6 +483,11 @@
       ['render', 'renderGear', 'renderTotals', 'renderSimStatus'].forEach(function (n) { N.on('after:' + n, queue); });
       render();
       fitPanel();
+      document.addEventListener('mouseover', function (e) { tipRow = e.target.closest ? e.target.closest('#v3pick .v3cand') : null; if (tipRow) { watchTips(); placeTip(); } }, true);
+      if (window.MutationObserver) new MutationObserver(watchTips).observe(document.body, { childList: true });   // Wowhead adds its boxes to body
+      // the zone changes what biome gear shows and is worth
+      document.addEventListener('change', function (e) { if (e.target && e.target.id === 'zone') queue(); });
+      N.on('after:initSettings', queue);
       var cb = $('cbody');
       if (cb && window.ResizeObserver) new ResizeObserver(fitPanel).observe(cb);
     },

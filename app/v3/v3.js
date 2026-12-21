@@ -14,7 +14,9 @@
   // Gear sets and presets are split on this page (user, 2026-12-21): a preset never changes your gear (app.js loadPreset).
   // Set at load, long before anyone can open the Presets menu.
   WL.PRESET_KEEPS_GEAR = true;
-  var VIEWS = [['char', 'Character'], ['raid', 'Raid & fight'], ['res', 'Results']];
+  // 'raid' keeps its key (stored views, the tour, CSS); its name says what is in it (user: "should be renamed to something more clear")
+  var VIEWS = [['char', 'Character'], ['raid', 'Buffs & fight'], ['res', 'Results']];
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var view = 'char';
   function $(id) { return document.getElementById(id); }
   function selected(el) { return !!el && el.getAttribute('aria-selected') === 'true'; }
@@ -30,7 +32,10 @@
     view = v;
     document.body.setAttribute('data-v3view', v);
     Array.prototype.forEach.call(document.querySelectorAll('#v3views button'), function (b) {
-      b.setAttribute('aria-current', b.getAttribute('data-v3') === v ? 'page' : 'false');
+      var on = b.getAttribute('data-v3') === v;
+      b.setAttribute('aria-current', on ? 'page' : 'false');   // app/new/charts.js's tour reads it
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
     });
     try { localStorage.setItem(KEY, v); } catch (e) { /* not kept: the page still works */ }
     if (sync === false) return;
@@ -44,22 +49,133 @@
     window.scrollTo(0, 0);
   }
 
+  // The header (user: the "Tour" links "should swap places with the Character / raid / results tabs. Then we can also make
+  // them real tabs"): the link row moves up beside the title, and the views are a tab row under it (role tablist, arrow
+  // keys), with the Import menu at its right end.
   function buildNav() {
-    var row = document.querySelector('.app > header .hrow');
+    var header = document.querySelector('.app > header'), row = header && header.querySelector('.hrow');
     if (!row || $('v3views')) return;
-    var nav = document.createElement('nav');
-    nav.id = 'v3views';
-    nav.className = 'v3views';
-    nav.setAttribute('aria-label', 'Views');
-    nav.innerHTML = VIEWS.map(function (x) {
-      return '<button type="button" data-v3="' + x[0] + '" aria-current="false">' + x[1] + '</button>';
-    }).join('');
+    var links = header.querySelector('.toplinks'), h1 = row.querySelector('h1');
+    if (links) row.insertBefore(links, h1 ? h1.nextSibling : row.firstChild);
+    var bar = document.createElement('div');
+    bar.className = 'v3tabbar';
+    bar.innerHTML = '<div id="v3views" class="v3views" role="tablist" aria-label="Views">' + VIEWS.map(function (x) {
+      return '<button type="button" role="tab" id="v3tab_' + x[0] + '" data-v3="' + x[0] + '" aria-controls="work" aria-selected="false" aria-current="false" tabindex="-1">' + x[1] + '</button>';
+    }).join('') + '</div>' + importHtml();
+    header.appendChild(bar);
+    var nav = $('v3views');
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-v3]');
       if (b) show(b.getAttribute('data-v3'));
     });
-    var h1 = row.querySelector('h1');
-    row.insertBefore(nav, h1 ? h1.nextSibling : row.firstChild);
+    nav.addEventListener('keydown', function (e) {                   // a tab row: Left / Right / Home / End move and open
+      var tabs = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"]')), i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      tabs[j].focus();
+      show(tabs[j].getAttribute('data-v3'));
+    });
+    wireImport();
+  }
+
+  // ---------- Import (the mockup's button): every way in, in one menu ----------
+  var IMPORTS = [
+    ['armory', 'From the armory', 'Your gear, enchants, talents and race from your character\'s armory page'],
+    ['gear', 'Gear code or addon export', 'A WFG1 code from the in-game addon, a gear code from this sim, or an armory link'],
+    ['settings', 'Settings code', 'A whole setup someone shared: buffs, consumables, fight, gear'],
+  ];
+  function importHtml() {
+    return '<div class="v3imp"><button type="button" id="v3import" class="v3impbtn" aria-haspopup="true" aria-expanded="false" aria-controls="v3importMenu">Import ▾</button>' +
+      '<div class="v3menu" id="v3importMenu" role="menu" hidden>' + IMPORTS.map(function (x) {
+        return '<button type="button" role="menuitem" data-v3imp="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>';
+      }).join('') + '</div></div>';
+  }
+  function wireImport() {
+    var btn = $('v3import'), menu = $('v3importMenu');
+    if (!btn || !menu) return;
+    function open(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { var f = menu.querySelector('button'); if (f) f.focus(); } }
+    btn.addEventListener('click', function () { open(menu.hidden); });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('.v3imp')) open(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
+    menu.addEventListener('click', function (e) {
+      var it = e.target.closest('[data-v3imp]');
+      if (!it) return;
+      open(false);
+      importFrom(it.getAttribute('data-v3imp'));
+    });
+  }
+  // Each one opens what app.js already has for it: the armory dialog, the gear card's code box, Codes & batch.
+  function importFrom(k) {
+    if (k === 'armory') { var a = document.querySelector('button[data-armopen]'); if (a) a.click(); return; }
+    if (k === 'gear') {
+      show('char');
+      var more = $('v3dMore'), code = $('gbCode');
+      if (more) more.open = true;
+      if (code) setTimeout(function () { code.scrollIntoView({ block: 'center' }); code.focus(); }, 50);
+      return;
+    }
+    show('raid');
+    var io = document.querySelector('#cviews [data-view="io"]');
+    if (io) io.click();
+    setTimeout(function () {
+      var f = Array.prototype.filter.call(document.querySelectorAll('#char textarea, #char input[type="text"]'), function (x) { return x.getClientRects().length && !x.closest('#pane_gear'); })[0];
+      if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); }
+    }, 80);
+  }
+
+  // ---------- Buffs & fight: long help notes fold into an (i) button (user: "a lot of text that feels cluttered") ----------
+  // The note stays where app.js keeps it (and keeps updating it); it is only hidden until its button is pressed.
+  var INFO_SEL = '#char p.meta, #char .critwhy, #char p.hx';
+  function infoize() {
+    Array.prototype.forEach.call(document.querySelectorAll(INFO_SEL), function (el) {
+      if (el.hasAttribute('data-v3info') || el.closest('#pane_gear') || el.textContent.trim().length < 40) return;
+      el.setAttribute('data-v3info', '');
+      el.classList.add('v3infotext');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'v3info';
+      b.textContent = 'i';
+      b.setAttribute('aria-expanded', 'false');
+      b.setAttribute('aria-label', 'More about this');
+      b.title = el.textContent.trim().slice(0, 300);
+      b.addEventListener('click', function () {
+        var on = !el.classList.contains('v3open');
+        el.classList.toggle('v3open', on);
+        b.setAttribute('aria-expanded', String(on));
+      });
+      el.parentNode.insertBefore(b, el);
+    });
+  }
+
+  // ---------- the fight's zones as pills: any number at once (user) ----------
+  // app.js keeps reading and writing #zone (a multiple select on v3.html); the pills only set its options.
+  function zoneChips() {
+    var sel = $('zone'), A = WL.APP;
+    if (!sel || !A || !A.cfg) return;
+    var box = $('v3zones');
+    if (!box) {
+      var lab = sel.closest('label') || sel;
+      box = document.createElement('div');
+      box.id = 'v3zones';
+      box.className = 'v3zones';
+      box.innerHTML = '<span class="v3zl">Zone <small>(pick any; biome gear checks it)</small></span><span class="v3chips" role="group" aria-label="Zones of the fight">' +
+        (WL.ZONE_TYPES || []).filter(function (z) { return z.key; }).map(function (z) {
+          return '<label class="v3chip"><input type="checkbox" value="' + esc(z.key) + '"> ' + esc(z.name) + '</label>';
+        }).join('') + '</span>';
+      lab.classList.add('v3hidden');
+      lab.parentNode.insertBefore(box, lab.nextSibling);
+      box.addEventListener('change', function () {
+        var on = {};
+        Array.prototype.forEach.call(box.querySelectorAll('input:checked'), function (i) { on[i.value] = 1; });
+        Array.prototype.forEach.call(sel.options, function (o) { o.selected = !!on[o.value]; });
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        zoneChips();
+      });
+    }
+    var cur = String(A.cfg.fight.zone || '').split(',');
+    Array.prototype.forEach.call(box.querySelectorAll('input'), function (i) { i.checked = cur.indexOf(i.value) >= 0; i.parentNode.classList.toggle('on', i.checked); });
   }
 
   // The race box (#myRace, "Rank for") becomes "Your race"; app/v3/char.js moves it into the character pane. Moving a node
@@ -166,6 +282,10 @@
       arrangeCharacter();
       arrangeGearSets();
       show(view);
+      infoize();
+      zoneChips();
+      // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
+      ['render', 'renderTotals', 'initSettings', 'renderSetupBar'].forEach(function (n) { N.on('after:' + n, function () { infoize(); zoneChips(); }); });
     },
   });
 })();

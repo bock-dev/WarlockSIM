@@ -84,18 +84,23 @@ WL.fxOn = function (cfg, o) {
   return !(o && o.onlyVs && o.vs) || Object.keys(o.vs).some(function (k) { return WL.bossIs(cfg, k); });
 };
 // The multiplier of an effect's vs / zones conditions in this fight (1 = none apply; 0 = an onlyVs effect that does not count).
+// Is the fight in this kind of area? fight.zone is one zone key or several joined by commas (v3.html, 2026-12-21, user:
+// "the zone settings should be a multi select ... letting the user select any number of combinations"); '' = not set.
+WL.zoneIs = function (cfg, k) {
+  var z = cfg && cfg.fight && cfg.fight.zone;
+  return !!z && !!k && String(z).split(',').indexOf(k) >= 0;
+};
 WL.fxMult = function (cfg, o) {
   if (!WL.fxOn(cfg, o)) return 0;
-  var m = 1, z = cfg && cfg.fight && cfg.fight.zone;
+  var m = 1;
   if (o && o.vs) Object.keys(o.vs).forEach(function (k) { if (WL.bossIs(cfg, k)) m = Math.max(m, o.vs[k]); });
-  if (o && o.zones && z && o.zones[z] != null) m *= o.zones[z];
+  if (o && o.zones) Object.keys(o.zones).forEach(function (k) { if (WL.zoneIs(cfg, k)) m *= o.zones[k]; });   // one zone: as before
   return m;
 };
 // Does an equip effect's condition hold (no condition = always)?
 WL.fxHolds = function (cfg, o) {
-  var z = cfg && cfg.fight && cfg.fight.zone;
   if (o.vs && !Object.keys(o.vs).some(function (k) { return WL.bossIs(cfg, k); })) return false;
-  if (o.zones && !(z && o.zones[z])) return false;
+  if (o.zones && !Object.keys(o.zones).some(function (k) { return o.zones[k] && WL.zoneIs(cfg, k); })) return false;
   return true;
 };
 

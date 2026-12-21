@@ -548,7 +548,9 @@
     $('bossType').innerHTML = WL.BOSS_TYPES.map(function (b, i) { return (i === 9 ? '<option disabled>──────────</option>' : '') + '<option value="' + b.key + '">' + esc(b.name + (b.is ? ' (' + cap1(b.is) + ')' : '')) + '</option>'; }).join('');
     $('bossType').value = cfg.fight.bossType || '';
     $('zone').innerHTML = WL.ZONE_TYPES.map(function (z) { return '<option value="' + z.key + '">' + esc(z.name) + '</option>'; }).join('');
-    $('zone').value = cfg.fight.zone || '';
+    // v3.html's zone box is a multiple select (several zones at once, joined by commas in cfg.fight.zone); index.html's
+    // single one shows the first
+    (function (zs) { var z = $('zone'); Array.prototype.forEach.call(z.options, function (o) { o.selected = z.multiple ? !!o.value && zs.indexOf(o.value) >= 0 : o.value === (zs[0] || ''); }); })(String(cfg.fight.zone || '').split(','));
     gbSync();                                             // gear builder on (a loaded code): its sums into the sheet
     armorNote(); renderTotals(); tabCounts(); renderCdTl(); advNote(); renderGear(); renderGearEdit();
   }
@@ -905,7 +907,7 @@
     cfg.options.activesPolicy = $('o_actives').value;
     cfg.fight.precast = $('precast').value;
     cfg.fight.durationVarMode = $('durVarMode').value === 'sec' ? 'sec' : 'pct';   // round 315
-    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = $('zone').value;   // round 209
+    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = $('zone').multiple ? Array.prototype.filter.call($('zone').selectedOptions, function (o) { return o.value; }).map(function (o) { return o.value; }).join(',') : $('zone').value;   // round 209; several zones: v3.html
     gbSync();
     armorNote(); renderTotals(); tabCounts(); renderCdTl();
     if (gb().on) renderGear();
@@ -4778,8 +4780,8 @@
     function cond(o, equip) {
       var out = [];
       if (o.vs) { var ks = Object.keys(o.vs), now = ks.some(function (k) { return WL.bossIs(cfg, k); }); out.push((equip ? 'against ' : o.onlyVs ? 'only against ' : '×' + o.vs[ks[0]] + ' against ') + ks.map(bt).join(' / ') + (now ? ' (now)' : o.onlyVs ? ' (not in this fight: set Boss type in Fight & pets)' : '')); }   // round 241: onlyVs (Scented Runewood Brooch)
-      if (o.zones) Object.keys(o.zones).forEach(function (k) { out.push((equip ? 'in ' : (o.zones[k] < 1 ? '×' + o.zones[k] + ' in ' : '×' + o.zones[k] + ' in ')) + zn(k) + ' areas' + (cfg.fight.zone === k ? ' (now)' : '')); });
-      if (o.castsZones) Object.keys(o.castsZones).forEach(function (k) { out.push('half as many spells in ' + zn(k) + ' areas' + (cfg.fight.zone === k ? ' (now)' : '')); });
+      if (o.zones) Object.keys(o.zones).forEach(function (k) { out.push((equip ? 'in ' : (o.zones[k] < 1 ? '×' + o.zones[k] + ' in ' : '×' + o.zones[k] + ' in ')) + zn(k) + ' areas' + (WL.zoneIs(cfg, k) ? ' (now)' : '')); });
+      if (o.castsZones) Object.keys(o.castsZones).forEach(function (k) { out.push('half as many spells in ' + zn(k) + ' areas' + (WL.zoneIs(cfg, k) ? ' (now)' : '')); });
       return out.length ? ' — ' + out.join(', ') : '';
     }
     var u = fx.use, p = fx.proc, q = fx.equip;

@@ -54,6 +54,8 @@ const V3_EDITS = [
   ['<body>', '<body class="v3">'],
   // the fork's name and repository (user: "Change the title to Xn's Warlock Sim - Fork by Bock"; "the github link should be
   // updated to this fork's URL"). The patch notes and rule book links still go to the original repository's files.
+  // several zones at once (user); app/v3/v3.js shows it as pills, app.js reads and writes it either way
+  ['Zone<select id="zone"></select>', 'Zone<select id="zone" multiple></select>'],
   ["<title>Xn's Forever Warlock Sim</title>", "<title>Xn's Warlock Sim - Fork by Bock</title>"],
   ["<h1>Xn's Forever Warlock Sim</h1>", "<h1>Xn's Warlock Sim - Fork by Bock</h1>"],
   ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],

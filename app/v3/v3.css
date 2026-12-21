@@ -15,13 +15,30 @@ body.v3 #gear .gbslot.full { background: color-mix(in srgb, var(--vq) 8%, var(--
 body.v3 #gear .gbslot.full:hover { background: color-mix(in srgb, var(--vq) 12%, var(--sunk)); }
 body.v3 .tree[class*="t-"] { background: rgba(var(--tr), .1); }
 
-/* ---------- the view switch in the header ---------- */
-.v3views { display: flex; gap: 2px; padding: 3px; margin: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--ground); }
-.v3views button { border: 0; background: none; color: inherit; opacity: .7; padding: 5px 14px; border-radius: 7px; font: inherit; cursor: pointer; white-space: nowrap; }
-.v3views button:hover { opacity: 1; }
-.v3views button:hover:not([aria-current="page"]) { background: var(--surface); }
-/* the open view stands out (user: "more obvious when selected"): filled with the accent, white bold text */
-.v3views button[aria-current="page"] { opacity: 1; background: var(--accent); color: #fff; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+/* ---------- the header: links beside the title, the views as a tab row under it (v3.js buildNav) ---------- */
+/* anything filled with white text uses a darker accent (user: "a darker purple if white font will be used") */
+body.v3 { --v3on: color-mix(in srgb, var(--accent) 66%, #000); }
+body.v3 .app > header .hrow { flex-wrap: nowrap; }
+/* the links wrap inside their own space, so the title and the buttons keep one line */
+body.v3 .hrow .toplinks { flex: 1 1 0; min-width: 0; margin: 0 8px; display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; white-space: normal; }
+body.v3 #nLayoutBtn, body.v3 #layoutPop { display: none !important; }   /* the Layout editor arranges layout M's regions: not v3's (user) */
+.v3tabbar { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; border-bottom: 2px solid var(--v3on); }
+.v3views { display: flex; gap: 4px; }
+.v3views [role="tab"] { border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; background: var(--ground); color: inherit;
+  padding: 8px 20px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.v3views [role="tab"]:hover:not([aria-selected="true"]) { background: var(--surface); }
+.v3views [role="tab"][aria-selected="true"] { background: var(--v3on); border-color: var(--v3on); color: #fff; font-weight: 700; }
+.v3views [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Import, the mockup's button: a menu of the ways in */
+.v3imp { position: relative; margin-left: auto; align-self: center; padding-bottom: 6px; }
+.v3impbtn { border: 1px solid var(--v3on); background: var(--surface); color: var(--v3on); font: inherit; font-weight: 700; padding: 5px 14px; border-radius: 8px; cursor: pointer; }
+.v3impbtn[aria-expanded="true"], .v3impbtn:hover { background: var(--v3on); color: #fff; }
+.v3menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 80; width: 330px; display: flex; flex-direction: column; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
+.v3menu[hidden] { display: none; }
+.v3menu button { white-space: normal; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
+.v3menu button:hover, .v3menu button:focus-visible { background: var(--ground); }
+.v3menu small { display: block; font-size: 12px; opacity: .75; margin-top: 2px; }
 
 /* ---------- one region per view: #work becomes a single cell (M's column width, side, fold and drag do not apply) ---------- */
 body.v3 .work, body.v3 .work.cleft, body.v3 .work.cfold { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
@@ -39,12 +56,43 @@ body.v3[data-v3view="char"] #char > .chead, body.v3[data-v3view="char"] #char .c
 body.v3[data-v3view="char"] #settings, body.v3[data-v3view="char"] #char .tabs { display: none !important; }
 body.v3[data-v3view="char"] #pane_gear { display: block !important; }
 /* Raid & fight: the column's settings and its other views, never the gear (that is the Character view) */
-body.v3[data-v3view="raid"] #buildPanel, body.v3[data-v3view="raid"] #dock { display: none; }
+body.v3[data-v3view="raid"] #buildPanel, body.v3[data-v3view="raid"] #dock, body.v3[data-v3view="raid"] #cfoot { display: none; }
+/* readable (user: "the text ... is small and difficult to read"): classic.css sizes follow --fz and M's follow the --fs
+   tokens, which :root resolved already, so they are set again here from the larger --fz */
+body.v3[data-v3view="raid"] #char { --fz: 1.2; --fs-xs: 12.5px; --fs-s: calc(11px * var(--fz)); --fs-m: calc(12px * var(--fz));
+  --fs-l: calc(13px * var(--fz)); --fs-xl: calc(15px * var(--fz)); font-size: calc(12.5px * var(--fz)); }
+/* headings with contrast (user: "the headers don't have a clear contrast") */
+body.v3[data-v3view="raid"] #char legend, body.v3[data-v3view="raid"] #char .sechead, body.v3[data-v3view="raid"] #char h3 {
+  color: var(--ink); opacity: 1; font-size: 14px; font-weight: 700; letter-spacing: .03em; border-left: 3px solid var(--v3on); padding-left: 8px; }
+body.v3[data-v3view="raid"] #char .meta { color: color-mix(in srgb, var(--ink) 72%, transparent); }
+/* Fight & pets in columns (user), fewer as the window narrows */
+body.v3 #pane_fight .fcols { display: block; columns: 3 340px; column-gap: 36px; }   /* the main settings, and the Advanced ones */
+body.v3 #pane_fight .fcols > fieldset { break-inside: avoid; margin: 0 0 14px; width: auto; max-width: none; }
+body.v3 #pane_fight .fcols label.f { grid-template-columns: minmax(0, 1fr) minmax(70px, 150px); }   /* rows as wide as their column */
 body.v3[data-v3view="raid"] #tab_gear, body.v3[data-v3view="raid"] #pane_gear { display: none !important; }
 /* Results: ranking and analytics side by side on wide windows, stacked below that */
 body.v3[data-v3view="res"] #char { display: none; }
 body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 body.v3[data-v3view="res"] #dock { grid-column: 2; }
+
+/* ---------- Buffs & fight: a long note folds into an (i) button (v3.js infoize) ---------- */
+.v3info { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: 2px 4px; padding: 0; vertical-align: middle;
+  border: 1.5px solid var(--v3on); border-radius: 50%; background: var(--surface); color: var(--v3on); font: 700 12px/1 var(--sans); cursor: pointer; }
+.v3info[aria-expanded="true"], .v3info:hover { background: var(--v3on); color: #fff; }
+.v3infotext:not(.v3open) { display: none !important; }
+.v3infotext.v3open { display: block !important; margin: 4px 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--ground); border: 1px solid var(--line); }
+/* the zones: pills, any number (v3.js zoneChips; the select they set is hidden) */
+.v3hidden { display: none !important; }
+.v3zones { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.v3zl small { font-weight: 400; opacity: .75; }
+.v3chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.v3chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; background: var(--surface); }
+.v3chip input { margin: 0; accent-color: var(--v3on); }
+.v3chip.on { background: var(--v3on); border-color: var(--v3on); color: #fff; font-weight: 600; }
+/* biome gear: its zone, highlighted when the fight is set there, greyed when not (char.js zoneTag) */
+.v3zone { font-style: normal; }
+.v3zone.on { color: var(--good, #2f9e44); font-weight: 700; }
+.v3zone.off { color: var(--muted); font-weight: 400; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
 
 /* ---------- the character pane (char.js) ---------- */
 .v3doll { --v3slot: 50px; padding: 4px 2px 10px; }
@@ -69,6 +117,8 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3d-col { display: flex; flex-direction: column; gap: 6px; grid-area: l; }
 .v3d-col.r { grid-area: r; }
 .v3d-weap { grid-area: w; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.v3slot { height: 64px; overflow: hidden; }
+.v3slot .v3st > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v3slot { display: flex; align-items: center; gap: 9px; width: 100%; min-height: var(--v3slot); padding: 5px; text-align: left; font: inherit; color: inherit;
   background: color-mix(in srgb, var(--ground) 70%, transparent); border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
 .v3slot:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
@@ -113,7 +163,7 @@ body.v3[data-v3view="char"] .simbar #statbar { display: none; }
 .v3d-sh h3 { margin: 0; }
 .v3seg { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
 .v3seg button { border: 0; background: none; color: inherit; font: inherit; font-size: 12px; padding: 2px 10px; border-radius: 5px; cursor: pointer; opacity: .7; }
-.v3seg button[aria-pressed="true"] { opacity: 1; background: var(--accent); color: #fff; font-weight: 600; }
+.v3seg button[aria-pressed="true"] { opacity: 1; background: var(--v3on); color: #fff; font-weight: 600; }
 .v3d-stats dl { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: 0; font-size: 13px; }   /* one stat per row: name left, value right (user) */
 .v3d-stats dt, .v3d-stats dd { padding: 3px 0; border-bottom: 1px solid var(--line); }
 .v3d-stats dd { padding-left: 10px; }   /* spacing inside the cell, not a column gap: the row lines run unbroken */
@@ -179,9 +229,10 @@ body.v3 .wowhead-tooltip { pointer-events: none !important; }
 }
 /* Phones: one column, and the view switch becomes a bottom tab bar (the header wraps to several rows there). */
 @media (max-width: 640px) {
-  body.v3 .v3views { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; border-radius: 0; border-width: 1px 0 0;
+  body.v3 .v3views { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; border-top: 1px solid var(--line);
     justify-content: space-around; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--surface); }
-  body.v3 .v3views button { flex: 1; padding: 9px 4px; }
+  body.v3 .v3views [role="tab"] { flex: 1; padding: 9px 4px; border-radius: 8px; border: 0; }
+  .v3tabbar { border-bottom: 0; }
   body.v3 .app { padding-bottom: 60px; }
   .v3d-doll { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c" "l" "r" "w"; padding: 8px; }
   .v3d-center { width: auto; }   /* a phone is narrower than the panel */
