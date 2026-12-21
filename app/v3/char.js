@@ -243,7 +243,8 @@
         '<div class="v3d-col r" id="v3dR"></div>' +
         '<div class="v3d-weap" id="v3dW"></div>' +
       '</div>' +
-      '<aside class="v3d-rail"><h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></aside></div>' +
+      '<aside class="v3d-rail"><div class="v3d-sheet" id="v3dSheet"><h3>Stats in the fight</h3><p class="v3muted">Gear, talents and buffs, as last simmed.</p></div>' +
+      '<h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></aside></div>' +
       '<details class="v3d-more" id="v3dMore"><summary>More gear tools: gear modes, gear codes, the armory, the optimizer, trinket timing</summary></details>';
     pane.insertBefore(root, top);
     $('v3dMore').appendChild(top);                     // M's whole gear card, ids and listeners intact
@@ -283,12 +284,28 @@
     document.addEventListener('click', function (e) { if (e.target.closest('#v3views [data-v3]') && picking) { picking = null; queue(); } });
   }
 
+  // The Sim bar's stat chips (#statbar: SP, Hit, Crit... of the simmed row, gear plus talents and buffs) sit across the top
+  // right of the page. In the Character view they move into the rail as a table, one stat per row (user: "a vertical
+  // table, stats left, values right"); in the other views they go back to the Sim bar. Moving the node keeps its id,
+  // so app.js and header.js keep painting it wherever it is.
+  var barHome = null;
+  function placeStatbar() {
+    var bar = $('statbar'), sheet = $('v3dSheet');
+    if (!bar || !sheet) return;
+    if (!barHome) { barHome = document.createComment('statbar'); bar.parentNode.insertBefore(barHome, bar); }
+    var inChar = document.body.getAttribute('data-v3view') === 'char';
+    if (inChar && bar.parentNode !== sheet) sheet.appendChild(bar);
+    else if (!inChar && bar.parentNode === sheet) barHome.parentNode.insertBefore(bar, barHome.nextSibling);
+  }
+
   N.module('v3char', {
     ready: function (api) {
       A = api;
       build();
       ['render', 'renderGear', 'renderTotals', 'renderSimStatus'].forEach(function (n) { N.on('after:' + n, queue); });
       render();
+      placeStatbar();
+      new MutationObserver(placeStatbar).observe(document.body, { attributes: true, attributeFilter: ['data-v3view'] });
     },
   });
 })();
