@@ -91,6 +91,11 @@
       quickFromSheet: function () { return quickFromSheet; }, buildSig: function () { return buildSig; },   // hook P7-1
       edRemove: function () { return edRemove; },                     // round 372: the ranking's ✕ on a row of yours (ranking.js)
       gbSave: function () { return gbSave; },                         // the gear builder's items into 'wfs.gearBuilder' (hook P6-6)
+      // 2026-12-21 (v3 layout): app/v3/char.js draws its own character pane and changes the gear only through these, so
+      // keeping, the Sheet sync, "results are old" and Pre-BiS → Custom stay this file's.
+      gbPutOn: function () { return gbPutOn; },                       // (slot, item id): a listed item into a slot
+      gbChanged: function () { return gbChanged; },                   // (message): after cfg.gearBuilder's slots / enchants changed
+      gbSwitch: function () { return gbSwitch; },                     // (on): the gear builder gives your stats, or not
       shownRotation: function () { return shownRotation; }, actLabel: function () { return actLabel; }, auraName: function () { return auraName; }, auraKeys: function () { return auraKeys; },   // hook P4-7
     };
     Object.keys(F).forEach(function (k) { A[k] = function () { return F[k]().apply(null, arguments); }; });

@@ -1,0 +1,294 @@
+// app/v3/char.js: the v3 page's character pane (2026-12-21, user: "the gear selection panel should mimic wow character
+// pane in game and should be the main focus"; mockup: mockups/ux-v3.html, which the user asked for "for real").
+// It is its own drawing, not a restyle of layout M's gear card: slots down the left and right like the in-game pane, weapons
+// along the bottom, your race, build, DPS and gear stats in the middle, every build in your gear at the side, and an item
+// picker that slides in sorted by DPS gain. All gear changes go through app.js (WL.APP.gbPutOn / gbChanged / gbSwitch),
+// so keeping, the Sheet, "results are old", gear sets and Pre-BiS → Custom stay app.js's. M's gear card (#gearTop) is not
+// removed: it folds under "More gear tools" (gear codes, the armory, gear modes, optimizer, trinket timing).
+//
+// Numbers: the DPS is the last Sim!'s row for this build and race. While the setup has changed since then it is an
+// estimate: that row plus the run's stat weights times how your gear sheet moved (spell power split into Shadow / Fire by
+// the build's own spell damage). Before any run the shipped weights (data/default-results.js) stand in.
+(function () {
+  'use strict';
+  if (!(window.WL && WL.NEWUI)) return;
+  var N = WL.NEWUI, A = null;
+  var SLOTS_L = ['head', 'neck', 'shoulder', 'back', 'chest', 'shirt', 'tabard', 'wrist'];
+  var SLOTS_R = ['hands', 'waist', 'legs', 'feet', 'finger1', 'finger2', 'trinket1', 'trinket2'];
+  var SLOTS_W = ['mainHand', 'offHand', 'ranged'];
+  var LABEL = { head: 'Head', neck: 'Neck', shoulder: 'Shoulder', back: 'Back', chest: 'Chest', shirt: 'Shirt', tabard: 'Tabard',
+    wrist: 'Wrist', hands: 'Hands', waist: 'Waist', legs: 'Legs', feet: 'Feet', finger1: 'Ring', finger2: 'Ring',
+    trinket1: 'Trinket', trinket2: 'Trinket', mainHand: 'Main hand', offHand: 'Off hand', ranged: 'Wand' };
+  var TYPES = { finger1: ['finger'], finger2: ['finger'], trinket1: ['trinket'], trinket2: ['trinket'],
+    mainHand: ['mainHand', 'oneHand', 'twoHand'], offHand: ['offHand'] };
+  var STATS = [['sp', 'Spell power'], ['shadowSp', 'Shadow power'], ['fireSp', 'Fire power'], ['hitPct', 'Hit', '%'],
+    ['critPct', 'Crit', '%'], ['hastePct', 'Haste', '%'], ['int', 'Intellect'], ['spi', 'Spirit'], ['sta', 'Stamina'],
+    ['mp5', 'MP5'], ['pierce', 'Spell Pierce']];
+  var SHORT = { sp: 'SP', shadowSp: 'Shadow', fireSp: 'Fire', hitPct: 'Hit', critPct: 'Crit', hastePct: 'Haste', int: 'Int',
+    spi: 'Spi', sta: 'Sta', mp5: 'MP5', pierce: 'Pierce', spellPen: 'Pen' };
+  var QCLASS = { poor: 'gbq0', uncommon: 'q2', rare: 'q3', epic: 'q4', legendary: 'q5' };   // base.css's theme colours
+  var MODE = { p1Bis: 'Phase 1 BiS', preBis: 'Realistic Pre-BiS', maxBis: 'Max Pre-BiS' };
+  var picking = null, buildKey = null, queued = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function typesOf(s) { return TYPES[s] || [s]; }
+  function gearB() { return (A && A.cfg && A.cfg.gearBuilder) || { slots: {}, enchants: {} }; }
+
+  // A slot's entry ({ id } or { custom }) as { name, stats, quality, icon }.
+  function itemOf(e) {
+    if (!e) return null;
+    if (e.custom) return { name: e.custom.name || 'Your own item', stats: e.custom.stats || {}, quality: e.custom.quality || 'common', icon: null, from: 'typed in' };
+    return WL.ITEMS[e.id] || null;
+  }
+  function enchantOf(e) {
+    if (!e) return null;
+    if (e.custom) return { name: e.custom.name || 'Your own enchant', stats: e.custom.stats || {} };
+    return (WL.ENCHANTS || {})[e.id] || null;
+  }
+  function iconHtml(it) {
+    var I = WL.ITEM_ICONS;
+    if (!it || it.icon == null || !I) return '<span class="v3ic empty"></span>';
+    var x = (it.icon % I.cols) * I.size, y = Math.floor(it.icon / I.cols) * I.size;
+    return '<span class="v3ic ' + (QCLASS[it.quality] || '') + '" style="background-image:url(' + I.file + ');background-position:-' + x + 'px -' + y + 'px"></span>';
+  }
+  function statLine(st) {
+    return Object.keys(st || {}).map(function (k) { return st[k] + (/Pct$/.test(k) ? '%' : '') + ' ' + (SHORT[k] || k); }).join(' · ');
+  }
+
+  // ---------- numbers ----------
+  function chosenRace() {
+    var v = $('myRace') ? $('myRace').value : '';
+    return WL.RACES && WL.RACES[v] ? v : null;                     // otherwise: each build's best race
+  }
+  function builds() {
+    var seen = {}, out = [];
+    (A.results || []).forEach(function (r) { var b = r.build; if (b && !seen[b.key]) { seen[b.key] = 1; out.push(b); } });
+    return out.length ? out : WL.BUILDS;
+  }
+  function rowFor(k) {
+    var race = chosenRace(), best = null;
+    (A.results || []).forEach(function (r) {
+      if (!r.build || r.build.key !== k || r.race === 'none') return;
+      if (race) { if (r.race === race) best = r; }
+      else if (!best || r.dps > best.dps) best = r;
+    });
+    return best;
+  }
+  // The build's stat weights in DPS per point, with spell power split by its own spell damage per school.
+  function weightsFor(k, row) {
+    var W = (A.weights || {})[k] || ((WL.DEFAULT_RESULTS || {}).weights || {})[k];
+    if (!W || !W.w) return null;
+    var w = W.w, sch = { shadow: 0, fire: 0 };
+    Object.keys((row && row.bySpell) || {}).forEach(function (s) {
+      var sp = WL.SPELLS[s];
+      if (sp && sch[sp.school] != null) sch[sp.school] += row.bySpell[s].dmg || 0;
+    });
+    var tot = sch.shadow + sch.fire;
+    return { sp: w.sp || 0, shadowSp: tot ? (w.sp || 0) * sch.shadow / tot : 0, fireSp: tot ? (w.sp || 0) * sch.fire / tot : 0,
+      hitPct: w.hitPct || 0, critPct: w.critPct || 0, hastePct: w.hastePct || 0, int: w.int || 0, pierce: w.pierce || 0,
+      sta: w.sta || 0, spi: w.spi || 0, mp5: w.mp5 || 0 };
+  }
+  function value(st, w) { return Object.keys(st || {}).reduce(function (s, k) { return s + (w[k] || 0) * (+st[k] || 0); }, 0); }
+  // { dps, exact, row } for build k in the gear you wear now.
+  function estimate(k) {
+    var row = rowFor(k);
+    if (!row) return null;
+    if (!A.dirty) return { dps: row.dps, exact: true, row: row };
+    var w = weightsFor(k, row), now = A.cfg.gear || {}, then = (A.runCfg && A.runCfg.gear) || {}, d = {};
+    if (!w) return { dps: row.dps, exact: false, row: row };
+    Object.keys(w).forEach(function (s) { d[s] = (+now[s] || 0) - (+then[s] || 0); });
+    return { dps: row.dps + value(d, w), exact: false, row: row };
+  }
+
+  // ---------- drawing ----------
+  function slotHtml(s, right) {
+    if (s === 'shirt' || s === 'tabard') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>' + LABEL[s] + '</small><b>—</b></span></button>';
+    var g = gearB(), main = itemOf(g.slots.mainHand);
+    if (s === 'offHand' && main && main.slot === 'twoHand') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>Off hand</small><b>Two-handed weapon</b></span></button>';
+    var it = itemOf(g.slots[s]), en = enchantOf((g.enchants || {})[s]);
+    return '<button type="button" class="v3slot' + right + '" data-v3slot="' + s + '" aria-expanded="' + (picking === s) + '" title="' + esc(it ? it.name + ' — click to change' : 'Click to choose an item') + '">' +
+      iconHtml(it) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + esc(it ? it.name : 'Empty') + '</b>' +
+      (en ? '<em>' + esc(en.name) + '</em>' : '') + '</span></button>';
+  }
+
+  function render() {
+    queued = false;
+    var root = $('v3doll');
+    if (!root || !A) return;
+    var bl = builds();
+    if (!buildKey || !bl.some(function (b) { return b.key === buildKey; })) buildKey = (A.results && A.results[0] && A.results[0].build.key) || bl[0].key;
+    $('v3dL').innerHTML = SLOTS_L.map(function (s) { return slotHtml(s, ''); }).join('');
+    $('v3dR').innerHTML = SLOTS_R.map(function (s) { return slotHtml(s, ' r'); }).join('');
+    $('v3dW').innerHTML = SLOTS_W.map(function (s) { return slotHtml(s, ''); }).join('');
+    var sel = $('v3dBuild');
+    sel.innerHTML = bl.map(function (b) { return '<option value="' + esc(b.key) + '"' + (b.key === buildKey ? ' selected' : '') + '>' + esc(b.short || b.name) + '</option>'; }).join('');
+    var b = bl.filter(function (x) { return x.key === buildKey; })[0] || bl[0], e = estimate(buildKey), race = chosenRace();
+    var raceName = e ? ((WL.RACES[e.row.race] || {}).name || e.row.race) : (race ? (WL.RACES[race] || {}).name : '');
+    $('v3dRace').textContent = raceName || 'Your character';
+    $('v3dSpec').textContent = (b.name || b.short) + (race || !e ? '' : ' · its best race');
+    if (!e) {
+      $('v3dDps').innerHTML = '—';
+      $('v3dDelta').textContent = '';
+      $('v3dHint').textContent = 'Press Sim! to see this build\'s DPS in your gear.';
+    } else {
+      $('v3dDps').innerHTML = fmt(e.dps) + ' <small>DPS</small>';
+      var d = e.dps - e.row.dps;
+      $('v3dDelta').innerHTML = e.exact ? '± ' + (e.row.dpsErr || 0).toFixed(1) + ' over ' + fmt(e.row.iterations || 0) + ' fights'
+        : '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '−') + fmt(Math.abs(d)) + '</span> since the last Sim! (' + fmt(e.row.dps) + ')';
+      $('v3dHint').textContent = e.exact ? 'Simmed' : 'Estimate from stat weights: press Sim! for the exact number';
+    }
+    var mode = A.cfg.gearMode && MODE[A.cfg.gearMode];
+    $('v3dMode').textContent = mode ? 'Gear: ' + mode + ', each build in its own list (shown: ' + (b.short || b.name) + '\'s). Change any slot to make it your own gear.' : '';
+    var st = A.cfg.gear || {};
+    $('v3dStats').innerHTML = STATS.map(function (x) { return '<dt>' + x[1] + '</dt><dd>' + (+(+st[x[0]] || 0).toFixed(2)) + (x[2] || '') + '</dd>'; }).join('');
+    var fits = bl.map(function (x) { return [x, estimate(x.key)]; }).filter(function (p) { return p[1]; }).sort(function (p, q) { return q[1].dps - p[1].dps; });
+    if (fits.length) {
+      var hi = fits[0][1].dps, lo = fits[fits.length - 1][1].dps * 0.95;
+      $('v3dFits').innerHTML = fits.map(function (p) {
+        return '<button type="button" class="v3fit" data-v3build="' + esc(p[0].key) + '" aria-current="' + (p[0].key === buildKey) + '"><span>' + esc(p[0].short || p[0].name) + '</span><b>' + fmt(p[1].dps) + '</b>' +
+          '<i style="width:' + Math.max(2, (p[1].dps - lo) / ((hi - lo) || 1) * 100) + '%"></i></button>';
+      }).join('');
+    } else $('v3dFits').innerHTML = '<p class="v3muted">Press Sim! to compare the builds in your gear.</p>';
+    $('v3dFitsFor').textContent = race ? 'as ' + (WL.RACES[race] || {}).name : 'each in its best race';
+    renderPicker();
+  }
+  function queue() { if (!queued) { queued = true; requestAnimationFrame(render); } }
+
+  function renderPicker() {
+    var box = $('v3pick');
+    document.body.classList.toggle('v3picking', !!picking);
+    box.classList.toggle('open', !!picking);
+    if (!picking) return;
+    var s = picking, g = gearB(), cur = itemOf(g.slots[s]), row = rowFor(buildKey);
+    var w = weightsFor(buildKey, row) || { sp: 1 };
+    var b = builds().filter(function (x) { return x.key === buildKey; })[0] || {};
+    $('v3pTitle').textContent = LABEL[s] + ' · sorted for ' + (b.short || b.name || '');
+    $('v3pCur').innerHTML = iconHtml(cur) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + esc(cur ? cur.name : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
+      (cur ? '<button type="button" class="ghost sm" data-v3remove>Take off</button>' : '');
+    var types = typesOf(s), E = WL.ENCHANTS || {};
+    var opts = Object.keys(E).filter(function (id) { var e = E[id]; return e.stats && e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }); });
+    var curEn = (g.enchants || {})[s];
+    $('v3pEnch').innerHTML = '<option value="">No enchant</option>' + opts.map(function (id) { return '<option value="' + id + '"' + (curEn && +curEn.id === +id ? ' selected' : '') + '>' + esc(E[id].name) + '</option>'; }).join('');
+    $('v3pEnch').disabled = !opts.length;
+    var q = $('v3pFind').value.trim().toLowerCase();
+    var curVal = value(cur && cur.stats, w);
+    // A two-hander empties the off hand, so the off hand's value counts against it.
+    var offVal = s === 'mainHand' ? value((itemOf(g.slots.offHand) || {}).stats, w) : 0;
+    var list = Object.keys(WL.ITEMS).filter(function (id) {
+      var it = WL.ITEMS[id];
+      return types.indexOf(it.slot) >= 0 && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
+    }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(it.stats, w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
+      .sort(function (x, y) { return y[2] - x[2]; }).slice(0, 60);
+    var worn = g.slots[s] && g.slots[s].id;
+    $('v3pList').innerHTML = list.map(function (x) {
+      var on = +x[0] === +worn, gain = x[2];
+      return '<button type="button" class="v3cand' + (on ? ' on' : '') + '" data-v3item="' + x[0] + '">' + iconHtml(x[1]) +
+        '<b class="' + (QCLASS[x[1].quality] || '') + '">' + esc(x[1].name) + '</b>' +
+        '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'worn' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
+        '<small>' + esc(statLine(x[1].stats) + (x[1].from ? ' — ' + x[1].from : '')) + '</small></button>';
+    }).join('') || '<p class="v3muted">No items match.</p>';
+  }
+
+  // ---------- changes, all through app.js ----------
+  function ensureOn() { if (!gearB().on) A.gbSwitch(true); }   // a slot change means you are giving your own gear
+  function putOn(s, id) {
+    ensureOn();
+    var it = WL.ITEMS[id], g = gearB();
+    if (it && it.slot === 'twoHand') { delete g.slots.offHand; if (g.enchants) delete g.enchants.offHand; }
+    A.gbPutOn(s, id);
+  }
+  function setEnchant(s, id) {
+    ensureOn();
+    var g = gearB();
+    if (!g.enchants) g.enchants = {};
+    if (id) g.enchants[s] = { id: +id }; else delete g.enchants[s];
+    var en = id ? (WL.ENCHANTS || {})[id] : null;
+    A.gbChanged(en ? en.name + ' is on the ' + LABEL[s] + ' slot.' : 'No enchant on the ' + LABEL[s] + ' slot.');
+  }
+  function takeOff(s) {
+    ensureOn();
+    var g = gearB(), it = itemOf(g.slots[s]);
+    delete g.slots[s];
+    if (g.enchants) delete g.enchants[s];
+    A.gbChanged((it ? it.name : 'The item') + ' is off.');
+  }
+  function setBuild(k) {
+    buildKey = k;
+    // In a gear mode the builder shows the list of the build under "Value for": keep it on the build you look at.
+    var vf = $('gbValFor');
+    if (vf && Array.prototype.some.call(vf.options, function (o) { return o.value === k; }) && vf.value !== k) {
+      vf.value = k; vf.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    queue();
+  }
+
+  function build() {
+    var pane = $('pane_gear'), top = $('gearTop');
+    if (!pane || !top || $('v3doll')) return;
+    var root = document.createElement('section');
+    root.id = 'v3doll'; root.className = 'v3doll'; root.setAttribute('aria-label', 'Your character');
+    root.innerHTML =
+      '<div class="v3d-bar" id="v3dBar"></div>' +
+      '<div class="v3d-main"><div class="v3d-doll">' +
+        '<div class="v3d-col" id="v3dL"></div>' +
+        '<div class="v3d-center">' +
+          '<div class="v3d-who" id="v3dWho"><label class="v3d-f">Build<select id="v3dBuild"></select></label></div>' +
+          '<div class="v3d-stage"><div class="v3d-race" id="v3dRace"></div><div class="v3d-spec" id="v3dSpec"></div>' +
+            '<div class="v3d-dps" id="v3dDps"></div><div class="v3d-delta" id="v3dDelta"></div><div class="v3d-hint" id="v3dHint"></div>' +
+            '<div class="v3d-mode" id="v3dMode"></div></div>' +
+          '<div class="v3d-stats"><h3>Stats from gear</h3><dl id="v3dStats"></dl></div>' +
+        '</div>' +
+        '<div class="v3d-col r" id="v3dR"></div>' +
+        '<div class="v3d-weap" id="v3dW"></div>' +
+      '</div>' +
+      '<aside class="v3d-rail"><h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></aside></div>' +
+      '<details class="v3d-more" id="v3dMore"><summary>More gear tools: gear modes, gear codes, the armory, the optimizer, trinket timing</summary></details>';
+    pane.insertBefore(root, top);
+    $('v3dMore').appendChild(top);                     // M's whole gear card, ids and listeners intact
+    var sets = document.querySelector('#gear .gbsets');
+    if (sets) $('v3dBar').appendChild(sets);           // the gear set bar (v3.js) leads the pane
+    var race = document.querySelector('label[for="myRace"]');
+    if (race) $('v3dWho').insertBefore(race, $('v3dWho').firstChild);
+    var pick = document.createElement('aside');
+    pick.id = 'v3pick'; pick.className = 'v3pick'; pick.setAttribute('aria-label', 'Choose an item');
+    pick.innerHTML = '<div class="v3p-h"><div class="v3p-row"><h2 id="v3pTitle"></h2><button type="button" class="v3p-x" data-v3close aria-label="Close">✕</button></div>' +
+      '<div class="v3p-cur" id="v3pCur"></div><div class="v3p-tools"><label class="v3d-f">Search<input id="v3pFind" placeholder="Item name or where it drops"></label>' +
+      '<label class="v3d-f">Enchant<select id="v3pEnch"></select></label></div></div><div class="v3p-list" id="v3pList"></div>' +
+      '<p class="v3p-foot">Sorted by DPS from this build\'s stat weights: a quick guide (set bonuses and the hit cap are not in it). Sim! gives the exact numbers.</p>';
+    document.body.appendChild(pick);
+
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-v3slot],[data-v3build]');
+      if (!t) return;
+      if (t.hasAttribute('data-v3slot')) { var s = t.getAttribute('data-v3slot'); picking = picking === s ? null : s; $('v3pFind').value = ''; queue(); }
+      else setBuild(t.getAttribute('data-v3build'));
+    });
+    $('v3dBuild').addEventListener('change', function (e) { setBuild(e.target.value); });
+    pick.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-v3item],[data-v3close],[data-v3remove]');
+      if (!t) return;
+      if (t.hasAttribute('data-v3close')) picking = null;
+      else if (t.hasAttribute('data-v3remove')) takeOff(picking);
+      else putOn(picking, +t.getAttribute('data-v3item'));
+      queue();
+    });
+    $('v3pFind').addEventListener('input', renderPicker);
+    $('v3pEnch').addEventListener('change', function (e) { setEnchant(picking, e.target.value); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && picking) { picking = null; queue(); } });
+    var mr = $('myRace');
+    if (mr) mr.addEventListener('change', queue);
+    // the picker belongs to the Character view: leaving it closes the drawer
+    document.addEventListener('click', function (e) { if (e.target.closest('#v3views [data-v3]') && picking) { picking = null; queue(); } });
+  }
+
+  N.module('v3char', {
+    ready: function (api) {
+      A = api;
+      build();
+      ['render', 'renderGear', 'renderTotals', 'renderSimStatus'].forEach(function (n) { N.on('after:' + n, queue); });
+      render();
+    },
+  });
+})();

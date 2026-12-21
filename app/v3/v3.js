@@ -62,22 +62,14 @@
     row.insertBefore(nav, h1 ? h1.nextSibling : row.firstChild);
   }
 
-  // The race box and the gear sums move into the character pane. Moving a node keeps app.js's listeners and ids, and app.js
-  // fills both by id, so it never notices where they are.
+  // The race box (#myRace, "Rank for") becomes "Your race"; app/v3/char.js moves it into the character pane. Moving a node
+  // keeps app.js's listeners and id, so app.js never notices where it is.
   function arrangeCharacter() {
-    var gear = $('gear'), doll = gear && gear.querySelector('.gbdoll'), race = document.querySelector('label[for="myRace"]');
-    if (race && gear && !$('v3who')) {
-      var who = document.createElement('div');
-      who.id = 'v3who';
-      who.className = 'v3who';
-      race.title = 'The race you play: the ranking and the gear numbers are for this race. "Each build\'s best race" lists every build with whichever race does the most with it.';
-      var lbl = race.querySelector('.lbl');
-      if (lbl) lbl.textContent = 'Your race';
-      who.appendChild(race);
-      gear.insertBefore(who, gear.firstChild);
-    }
-    var mid = $('gbMid'), right = $('gbRight');
-    if (doll && mid && right && mid.parentNode !== doll) doll.insertBefore(mid, right);
+    var race = document.querySelector('label[for="myRace"]');
+    if (!race) return;
+    race.title = 'The race you play: the ranking and the gear numbers are for this race. "Each build\'s best race" lists every build with whichever race does the most with it.';
+    var lbl = race.querySelector('.lbl');
+    if (lbl) lbl.textContent = 'Your race';
   }
 
   // ---------- gear sets: app.js's own (#gbSetSel, 'wfs.gbSets'), with the v3 bar's behaviour on top ----------
@@ -113,7 +105,8 @@
     if (load) load.textContent = 'Wear it';
     if (c && c.gearMode) {
       save.disabled = true;
-      note.textContent = 'Each build fights in its own list now (the gear buttons above). "Wear it" puts the chosen set on.';
+      // Only about a set of yours: with a built-in list chosen, the pane's own line already explains the gear mode.
+      note.textContent = s ? 'Each build fights in its own list now, not in "' + s.name + '". "Wear it" puts your set back on.' : '';
     } else {
       var dirty = !!s && (canon(s.slots || {}) !== canon(w.slots) || canon(s.enchants || {}) !== canon(w.enchants));
       save.disabled = !dirty;
