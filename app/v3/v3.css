@@ -49,20 +49,24 @@ body.v3[data-v3view="res"] #dock { grid-column: 2; }
 .v3d-bar .gbsets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; margin: 0 0 10px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .v3d-bar .gbsets::before { content: "Gear set"; font-weight: 700; margin-right: 4px; }
-body.v3 #gbSetSel { min-width: 220px; font-weight: 600; }
+body.v3 #gbSetSel { width: 240px; font-weight: 600; }
+/* the new set's name is a name, not a paragraph (user: "doesn't need to span the entire page"); M's flex: 1 stretched it */
+body.v3 .v3d-bar #gbSetName { flex: 0 0 220px; width: 220px; min-width: 0; }
 body.v3 #gbSetLoad { display: none; }
 body.v3 .gbsets.v3list #gbSetLoad { display: inline-block; }
 body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3dirty { flex-basis: 100%; font-size: var(--fs-s, 12px); color: var(--warn, #b7791f); }
 .v3dirty:empty { display: none; }
 
-.v3d-main { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 12px; align-items: start; }
-.v3d-doll { display: grid; grid-template-columns: minmax(190px, 260px) minmax(260px, 1fr) minmax(190px, 260px);
-  grid-template-areas: "l c r" "w w w"; gap: 10px 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px;
+.v3d-main { display: block; }
+/* the info panel (race, build, DPS, stats, every build) on the left at a fixed width whatever the window (user), then the
+   two slot columns sharing the rest, and the weapons right under them (row 2 takes the panel's extra height, not row 1) */
+.v3d-doll { --v3info: 340px; display: grid; grid-template-columns: var(--v3info) repeat(2, minmax(200px, 1fr)); grid-template-rows: auto 1fr;
+  grid-template-areas: "c l r" "c w w"; align-items: start; gap: 10px 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--surface); }
 .v3d-col { display: flex; flex-direction: column; gap: 6px; grid-area: l; }
 .v3d-col.r { grid-area: r; }
-.v3d-weap { grid-area: w; display: grid; grid-template-columns: repeat(3, minmax(0, 240px)); justify-content: center; gap: 10px; }
+.v3d-weap { grid-area: w; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .v3slot { display: flex; align-items: center; gap: 9px; width: 100%; min-height: var(--v3slot); padding: 5px; text-align: left; font: inherit; color: inherit;
   background: color-mix(in srgb, var(--ground) 70%, transparent); border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
 .v3slot:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
@@ -77,7 +81,7 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3st b.none { opacity: .5; font-weight: 400; }
 .v3st em { font-style: normal; font-size: 11.5px; color: var(--good, #2f9e44); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.v3d-center { grid-area: c; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.v3d-center { grid-area: c; display: flex; flex-direction: column; gap: 10px; width: var(--v3info); min-width: 0; }
 .v3d-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .v3d-who label, .v3d-f { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-s, 12px); }
 .v3d-who label .lbl { font-weight: 400; opacity: .7; }
@@ -109,7 +113,7 @@ body.v3[data-v3view="char"] .simbar #statbar { display: none; }
 .v3d-stats dt:last-of-type, .v3d-stats dd:last-of-type { border-bottom: 0; }
 .v3d-stats dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.v3d-rail { position: sticky; top: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.v3d-rail { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); }
 .v3muted { margin: 0 0 8px; font-size: 12px; opacity: .7; }
 .v3fit { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; width: 100%; padding: 8px; margin-bottom: 2px; text-align: left; font: inherit; color: inherit;
   background: none; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
@@ -125,7 +129,7 @@ body.v3[data-v3view="char"] .simbar #statbar { display: none; }
   background: var(--surface); border-left: 1px solid var(--line); box-shadow: -18px 0 40px rgba(0, 0, 0, .25);
   transform: translateX(100%); transition: transform .18s ease; visibility: hidden; }
 .v3pick.open { transform: none; visibility: visible; }
-@media (min-width: 1101px) { body.v3.v3picking .app { padding-right: 452px; } body.v3.v3picking .v3d-main { grid-template-columns: minmax(0, 1fr); } body.v3.v3picking .v3d-rail { display: none; } }
+@media (min-width: 1101px) { body.v3.v3picking .app { padding-right: 452px; } }
 .v3p-h { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
 .v3p-row { display: flex; align-items: center; gap: 8px; } .v3p-row h2 { margin: 0; font-size: 16px; }
 .v3p-x { margin-left: auto; background: none; border: 0; font-size: 18px; color: inherit; cursor: pointer; }
@@ -144,13 +148,14 @@ body.v3[data-v3view="char"] .simbar #statbar { display: none; }
 .v3pick .up { color: var(--good, #2f9e44); } .v3pick .down { color: var(--bad, #d64545); }
 .v3p-foot { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 11.5px; opacity: .7; }
 
-@media (max-width: 1250px) { .v3d-main { grid-template-columns: minmax(0, 1fr); } .v3d-rail { position: static; } }
 @media (max-width: 1100px) {
   body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
   body.v3[data-v3view="res"] #dock { grid-column: 1; grid-row: 2; }
-  .v3d-doll { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "c c" "l r" "w w"; }
+}
+/* too narrow for the panel beside both slot columns: the panel (same width) goes above them */
+@media (max-width: 900px) {
+  .v3d-doll { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "c c" "l r" "w w"; }
   .v3slot.r { flex-direction: row; text-align: left; }
-  .v3d-weap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Phones: one column, and the view switch becomes a bottom tab bar (the header wraps to several rows there). */
 @media (max-width: 640px) {
@@ -159,5 +164,6 @@ body.v3[data-v3view="char"] .simbar #statbar { display: none; }
   body.v3 .v3views button { flex: 1; padding: 9px 4px; }
   body.v3 .app { padding-bottom: 60px; }
   .v3d-doll { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c" "l" "r" "w"; padding: 8px; }
+  .v3d-center { width: auto; }   /* a phone is narrower than the panel */
   .v3d-weap { grid-template-columns: minmax(0, 1fr); }
 }

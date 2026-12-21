@@ -264,7 +264,6 @@
     root.innerHTML =
       '<div class="v3d-bar" id="v3dBar"></div>' +
       '<div class="v3d-main"><div class="v3d-doll">' +
-        '<div class="v3d-col" id="v3dL"></div>' +
         '<div class="v3d-center">' +
           '<div class="v3d-who" id="v3dWho"><label class="v3d-f">Build<select id="v3dBuild"></select></label></div>' +
           '<div class="v3d-stage"><div class="v3d-race" id="v3dRace"></div><div class="v3d-spec" id="v3dSpec"></div>' +
@@ -273,11 +272,13 @@
           '<div class="v3d-stats"><div class="v3d-sh"><h3>Stats</h3><span class="v3seg" id="v3dStatsMode" role="group" aria-label="Which stats">' +
             '<button type="button" data-v3stats="all" aria-pressed="true">Everything</button><button type="button" data-v3stats="gear" aria-pressed="false">Gear only</button></span></div>' +
             '<p class="v3muted" id="v3dStatsFor"></p><dl id="v3dStats"></dl></div>' +
+          '<div class="v3d-rail"><h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></div>' +
         '</div>' +
+        '<div class="v3d-col" id="v3dL"></div>' +
         '<div class="v3d-col r" id="v3dR"></div>' +
         '<div class="v3d-weap" id="v3dW"></div>' +
       '</div>' +
-      '<aside class="v3d-rail"><h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></aside></div>' +
+      '</div>' +
       '<details class="v3d-more" id="v3dMore"><summary>More gear tools: gear modes, gear codes, the armory, the optimizer, trinket timing</summary></details>';
     pane.insertBefore(root, top);
     $('v3dMore').appendChild(top);                     // M's whole gear card, ids and listeners intact
