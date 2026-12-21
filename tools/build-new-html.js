@@ -48,6 +48,8 @@ const V3_EDITS = [
   ['<link rel="stylesheet" href="app/new/charts.css">', '<link rel="stylesheet" href="app/new/charts.css">\n<link rel="stylesheet" href="app/v3/v3.css">'],
   ['<script src="app/new/boot.js"></script>', '<script src="app/v3/v3.js"></script>\n<script src="app/v3/char.js"></script>\n<script src="app/new/boot.js"></script>'],
   ['<body>', '<body class="v3">'],
+  // one font on v3 (v3.css sets the titles in IBM Plex Sans), so Cinzel is not downloaded
+  ['&family=Cinzel:wght@600&display=swap', '&display=swap'],
   [BANNER, BANNER.replace('makes index.html', 'makes index.html and v3.html').replace('Do not edit index.html', 'Do not edit index.html or v3.html')],
 ];
 function toV3(html) {
