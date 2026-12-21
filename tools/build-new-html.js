@@ -52,6 +52,11 @@ const V3_EDITS = [
     '<script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>\n<script src="https://wow.zamimg.com/js/tooltips.js" async></script>'],
   ['<script src="app/new/boot.js"></script>', '<script src="app/v3/v3.js"></script>\n<script src="app/v3/char.js"></script>\n<script src="app/new/boot.js"></script>'],
   ['<body>', '<body class="v3">'],
+  // the fork's name and repository (user: "Change the title to Xn's Warlock Sim - Fork by Bock"; "the github link should be
+  // updated to this fork's URL"). The patch notes and rule book links still go to the original repository's files.
+  ["<title>Xn's Forever Warlock Sim</title>", "<title>Xn's Warlock Sim - Fork by Bock</title>"],
+  ["<h1>Xn's Forever Warlock Sim</h1>", "<h1>Xn's Warlock Sim - Fork by Bock</h1>"],
+  ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],
   // one font on v3 (v3.css sets the titles in IBM Plex Sans), so Cinzel is not downloaded
   ['&family=Cinzel:wght@600&display=swap', '&display=swap'],
   [BANNER, BANNER.replace('makes index.html', 'makes index.html and v3.html').replace('Do not edit index.html', 'Do not edit index.html or v3.html')],

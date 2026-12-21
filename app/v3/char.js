@@ -40,6 +40,7 @@
     ['maxHealth', 'Maximum health', '', function (g) { return (g.sta || 0) * 15; }, 'From your gear\'s Stamina: 15 health per point']];
   var phase = WL.PHASE_NOW || 0;   // 0 = all items
   try { var ph = localStorage.getItem('wfs.v3phase'); if (ph != null && (WL.PHASE_CHOICES || []).some(function (c) { return String(c.v) === ph; })) phase = +ph; } catch (e) { /* storage blocked: the phase now */ }
+  var ptab = 'items';   // the picker's tab: items | ench
   var gearOnly = false;
   try { gearOnly = localStorage.getItem('wfs.v3statsGear') === '1'; } catch (e) { /* storage blocked: totals */ }
   var SHORT = { sp: 'SP', shadowSp: 'Shadow', fireSp: 'Fire', hitPct: 'Hit', critPct: 'Crit', hastePct: 'Haste', int: 'Int',
@@ -124,9 +125,9 @@
   // An item's name as a link to its Wowhead Forever page: hovering it shows Wowhead's tooltip (user: "we would also want
   // wowhead linked tooltips"; the script is loaded by v3.html, see tools/build-new-html.js). tabindex -1: the slot or
   // row around it is what the keyboard reaches; the link is for the mouse.
-  function whName(id, it) {
-    return '<a class="v3wh" href="https://www.wowhead.com/forever/item=' + (+id) + '" target="_blank" rel="noopener" tabindex="-1">' + esc(it.name) + '</a>';
-  }
+  function whHref(ref) { return 'https://www.wowhead.com/forever/' + ref; }   // ref: item=<id>, or an enchant's spell=<id> / item=<id> (WL.ENCHANTS .wh)
+  function whA(ref, inner) { return '<a class="v3wh" href="' + whHref(ref) + '" target="_blank" rel="noopener" tabindex="-1">' + inner + '</a>'; }
+  function whName(id, it) { return whA('item=' + (+id), esc(it.name)); }
   // A plain click on a name does what the slot or row does (the link must not take you away); with Ctrl / Cmd / Shift
   // the browser opens Wowhead and the pane does nothing.
   function whClick(e) {
@@ -137,13 +138,24 @@
     return false;
   }
 
+  // Writes a list that holds Wowhead links. Only when it changed: a link replaced under the mouse never gets its
+  // mouseout, so Wowhead's tooltip would stay on screen (seen in Edge). When it did change, the hovered link says
+  // goodbye first, so its tooltip hides.
+  function setHtml(el, html) {
+    if (!el || el._v3html === html) return;
+    var hov = el.querySelector('a.v3wh:hover');
+    if (hov) hov.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+    el._v3html = html;
+    el.innerHTML = html;
+  }
+
   function slotHtml(s, right) {
     if (s === 'shirt' || s === 'tabard') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>' + LABEL[s] + '</small><b>—</b></span></button>';
     var g = gearB(), main = itemOf(g.slots.mainHand);
     if (s === 'offHand' && main && main.slot === 'twoHand') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>Off hand</small><b>Two-handed weapon</b></span></button>';
     var it = itemOf(g.slots[s]), en = enchantOf((g.enchants || {})[s]);
     return '<button type="button" class="v3slot' + right + '" data-v3slot="' + s + '" aria-expanded="' + (picking === s) + '" title="' + esc(it ? it.name + ' — click to change' : 'Click to choose an item') + '">' +
-      iconHtml(it) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(g.slots[s].id, it) : 'Empty') + '</b>' +
+      (it ? whA('item=' + (+g.slots[s].id), iconHtml(it)) : iconHtml(null)) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(g.slots[s].id, it) : 'Empty') + '</b>' +
       (en ? '<em>' + esc(en.name) + '</em>' : '') + '</span></button>';
   }
 
@@ -170,9 +182,9 @@
     if (!root || !A) return;
     var bl = builds();
     if (!buildKey || !bl.some(function (b) { return b.key === buildKey; })) buildKey = (A.results && A.results[0] && A.results[0].build.key) || bl[0].key;
-    $('v3dL').innerHTML = SLOTS_L.map(function (s) { return slotHtml(s, ''); }).join('');
-    $('v3dR').innerHTML = SLOTS_R.map(function (s) { return slotHtml(s, ' r'); }).join('');
-    $('v3dW').innerHTML = SLOTS_W.map(function (s) { return slotHtml(s, ''); }).join('');
+    setHtml($('v3dL'), SLOTS_L.map(function (s) { return slotHtml(s, ''); }).join(''));
+    setHtml($('v3dR'), SLOTS_R.map(function (s) { return slotHtml(s, ' r'); }).join(''));
+    setHtml($('v3dW'), SLOTS_W.map(function (s) { return slotHtml(s, ''); }).join(''));
     var sel = $('v3dBuild');
     sel.innerHTML = bl.map(function (b) { return '<option value="' + esc(b.key) + '"' + (b.key === buildKey ? ' selected' : '') + '>' + esc(b.short || b.name) + '</option>'; }).join('');
     var b = bl.filter(function (x) { return x.key === buildKey; })[0] || bl[0], e = estimate(buildKey), race = chosenRace();
@@ -215,17 +227,21 @@
     var w = weightsFor(buildKey, row) || { sp: 1 };
     var b = builds().filter(function (x) { return x.key === buildKey; })[0] || {};
     $('v3pTitle').textContent = LABEL[s] + ' · sorted for ' + (b.short || b.name || '');
-    $('v3pCur').innerHTML = iconHtml(cur) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + (cur ? whName(g.slots[s].id, cur) : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
-      (cur ? '<button type="button" class="ghost sm" data-v3remove>Take off</button>' : '');
+    setHtml($('v3pCur'), (cur ? whA('item=' + (+g.slots[s].id), iconHtml(cur)) : iconHtml(null)) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + (cur ? whName(g.slots[s].id, cur) : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
+      (cur ? '<button type="button" class="ghost sm" data-v3remove>Take off</button>' : ''));
     var types = typesOf(s), E = WL.ENCHANTS || {};
     var curEn = (g.enchants || {})[s];
-    var opts = Object.keys(E).filter(function (id) {
+    // the slot's enchants: from WL.ENCHANTS, so one added for a slot later (a belt one) shows up by itself; the Phase choice
+    // filters them as it does items (WL.enchantPhase), the worn one always listed
+    var ench = Object.keys(E).filter(function (id) {
       var e = E[id];
       if (!(e.stats && e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }))) return false;
       return (curEn && +curEn.id === +id) || !(phase && WL.enchantPhase && WL.enchantPhase(id) > phase);
     });
-    $('v3pEnch').innerHTML = !opts.length ? '<option value="">No enchants for this slot</option>' : '<option value="">No enchant</option>' + opts.map(function (id) { return '<option value="' + id + '"' + (curEn && +curEn.id === +id ? ' selected' : '') + '>' + esc(E[id].name) + '</option>'; }).join('');
-    $('v3pEnch').disabled = !opts.length;
+    $('v3pEnchN').textContent = '(' + ench.length + ')';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-v3tab]'), function (t) { t.setAttribute('aria-selected', String(t.getAttribute('data-v3tab') === ptab)); t.setAttribute('aria-pressed', String(t.getAttribute('data-v3tab') === ptab)); });
+    $('v3pFind').placeholder = ptab === 'ench' ? 'Enchant name or where it comes from' : 'Item name or where it drops';
+    if (ptab === 'ench') { renderEnchants(s, ench, curEn, w); return; }
     var q = $('v3pFind').value.trim().toLowerCase();
     var curVal = value(cur && cur.stats, w);
     // A two-hander empties the off hand, so the off hand's value counts against it.
@@ -236,13 +252,32 @@
     }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(it.stats, w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
       .sort(function (x, y) { return y[2] - x[2]; }).slice(0, 60);
     var worn = g.slots[s] && g.slots[s].id;
-    $('v3pList').innerHTML = list.map(function (x) {
+    setHtml($('v3pList'), list.map(function (x) {
       var on = +x[0] === +worn, gain = x[2];
-      return '<button type="button" class="v3cand' + (on ? ' on' : '') + '" data-v3item="' + x[0] + '">' + iconHtml(x[1]) +
-        '<b class="' + (QCLASS[x[1].quality] || '') + '">' + whName(x[0], x[1]) + '</b>' +
+      return '<a class="v3cand v3wh' + (on ? ' on' : '') + '" href="' + whHref('item=' + (+x[0])) + '" target="_blank" rel="noopener" role="button" data-v3item="' + x[0] + '">' + iconHtml(x[1]) +
+        '<b class="' + (QCLASS[x[1].quality] || '') + '">' + esc(x[1].name) + '</b>' +
         '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'worn' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
-        '<small>' + esc(statLine(x[1].stats) + (x[1].from ? ' — ' + x[1].from : '') + ((x[1].phase || 1) > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[x[1].phase] || 'Phase ' + x[1].phase) : '')) + '</small></button>';
-    }).join('') || '<p class="v3muted">No items match.</p>';
+        '<small>' + esc(statLine(x[1].stats) + (x[1].from ? ' — ' + x[1].from : '') + ((x[1].phase || 1) > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[x[1].phase] || 'Phase ' + x[1].phase) : '')) + '</small></a>';
+    }).join('') || '<p class="v3muted">No items match.</p>');
+  }
+
+  // The Enchants tab: "No enchant" first, then the slot's enchants by DPS gain over the worn one. A slot with none says so.
+  function renderEnchants(s, ench, curEn, w) {
+    var E = WL.ENCHANTS || {}, q = $('v3pFind').value.trim().toLowerCase(), wornId = curEn ? +curEn.id : 0;
+    var curV = value(wornId && E[wornId] ? E[wornId].stats : null, w);
+    if (!ench.length) { setHtml($('v3pList'), '<p class="v3muted v3p-none">No enchants for this slot.</p>'); return; }
+    var rows = ench.filter(function (id) { return !q || (E[id].name + ' ' + (E[id].from || '')).toLowerCase().indexOf(q) >= 0; })
+      .map(function (id) { return [id, E[id], value(E[id].stats, w) - curV]; }).sort(function (x, y) { return y[2] - x[2]; });
+    setHtml($('v3pList'), '<button type="button" class="v3cand' + (wornId ? '' : ' on') + '" data-v3ench=""><span class="v3ic empty"></span><b>No enchant</b>' +
+        '<span class="g">' + (wornId ? '' : 'on') + '</span><small>Nothing on the ' + esc(LABEL[s]) + ' slot</small></button>' +
+      rows.map(function (x) {
+        var on = +x[0] === wornId, gain = x[2], e = x[1], ph = WL.enchantPhase ? WL.enchantPhase(x[0]) : 1;
+        var inner = iconHtml({ icon: e.icon, quality: 'uncommon' }) + '<b class="q2">' + esc(e.name) + '</b>' +
+          '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'on' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
+          '<small>' + esc(statLine(e.stats) + (e.from ? ' — ' + e.from : '') + (ph > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[ph] || 'Phase ' + ph) : '')) + '</small>';
+        return e.wh ? '<a class="v3cand v3wh' + (on ? ' on' : '') + '" href="' + whHref(e.wh) + '" target="_blank" rel="noopener" role="button" data-v3ench="' + x[0] + '">' + inner + '</a>'
+          : '<button type="button" class="v3cand' + (on ? ' on' : '') + '" data-v3ench="' + x[0] + '">' + inner + '</button>';
+      }).join('') + (rows.length ? '' : '<p class="v3muted">No enchants match.</p>'));
   }
 
   // ---------- changes, all through app.js ----------
@@ -313,7 +348,7 @@
     pick.innerHTML = '<div class="v3p-h"><div class="v3p-row"><h2 id="v3pTitle"></h2><button type="button" class="v3p-x" data-v3close aria-label="Close">✕</button></div>' +
       '<div class="v3p-cur" id="v3pCur"></div><div class="v3p-tools"><label class="v3d-f v3p-find">Search<input id="v3pFind" placeholder="Item name or where it drops"></label>' +
       '<label class="v3d-f">Phase<select id="v3pPhase">' + (WL.PHASE_CHOICES || []).map(function (c) { return '<option value="' + c.v + '"' + (c.v === phase ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="v3d-f">Enchant<select id="v3pEnch"></select></label></div></div><div class="v3p-list" id="v3pList"></div>' +
+'</div><div class="v3seg v3p-tabs" role="tablist"><button type="button" role="tab" data-v3tab="items">Items</button><button type="button" role="tab" data-v3tab="ench">Enchants <span id="v3pEnchN"></span></button></div></div><div class="v3p-list" id="v3pList"></div>' +
       '<p class="v3p-foot">Sorted by DPS from this build\'s stat weights: a quick guide (set bonuses and the hit cap are not in it). Sim! gives the exact numbers.</p>';
     document.body.appendChild(pick);
 
@@ -327,12 +362,16 @@
       }
       var t = e.target.closest('[data-v3slot],[data-v3build]');
       if (!t) return;
-      if (t.hasAttribute('data-v3slot')) { var s = t.getAttribute('data-v3slot'); picking = picking === s ? null : s; $('v3pFind').value = ''; queue(); }
+      if (t.hasAttribute('data-v3slot')) { var s = t.getAttribute('data-v3slot'); picking = picking === s ? null : s; ptab = 'items'; $('v3pFind').value = ''; queue(); }
       else setBuild(t.getAttribute('data-v3build'));
     });
     $('v3dBuild').addEventListener('change', function (e) { setBuild(e.target.value); });
     pick.addEventListener('click', function (e) {
       if (whClick(e)) return;
+      var tab = e.target.closest('[data-v3tab]');
+      if (tab) { ptab = tab.getAttribute('data-v3tab'); $('v3pFind').value = ''; renderPicker(); return; }
+      var en = e.target.closest('[data-v3ench]');
+      if (en) { setEnchant(picking, en.getAttribute('data-v3ench')); queue(); return; }
       var t = e.target.closest('[data-v3item],[data-v3close],[data-v3remove]');
       if (!t) return;
       if (t.hasAttribute('data-v3close')) picking = null;
@@ -346,7 +385,6 @@
       try { localStorage.setItem('wfs.v3phase', String(phase)); } catch (x) { /* storage blocked: this visit only */ }
       renderPicker();
     });
-    $('v3pEnch').addEventListener('change', function (e) { setEnchant(picking, e.target.value); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && picking) { picking = null; queue(); } });
     var mr = $('myRace');
     if (mr) mr.addEventListener('change', queue);
@@ -354,12 +392,36 @@
     document.addEventListener('click', function (e) { if (e.target.closest('#v3views [data-v3]') && picking) { picking = null; queue(); } });
   }
 
+  function fitPanel() {
+    var cb = $('cbody'), c = document.querySelector('#v3doll .v3d-center');
+    if (!cb || !c || !cb.clientHeight) return;
+    var top = c.getBoundingClientRect().top - cb.getBoundingClientRect().top + cb.scrollTop;   // where the panel starts inside #cbody
+    $('v3doll').style.setProperty('--v3panelH', Math.max(240, Math.round(cb.clientHeight - Math.min(top, 90) - 8)) + 'px');
+  }
+
+  // ---------- the tour (user: "the tour needs to be updated"): v3's own steps. app/new/charts.js hands these to app.js on
+  // v3.html (it would give layout M's); a fourth field is the view the step is in, which charts.js's tourShow opens first
+  // (core allows one override per name, and that one is charts.js's). ----------
+  WL.V3_TOUR = [
+    [null, 'Welcome to Xn\'s Warlock Sim - Fork by Bock', 'A short look around. Move with the buttons or the arrow keys, and skip it any time: "Tour" at the top starts it again.'],
+    ['#v3views', 'Three views', 'Character: your gear. Raid & fight: buffs, consumables and the fight. Results: every build ranked, with its analytics. On a phone they sit at the bottom.', 'char'],
+    ['#v3dBar', 'Gear sets', 'Save what you wear under a name of your own and put it back on in one click, also after closing the browser. The Phase 1 BiS lists are here too.', 'char'],
+    ['#v3dL', 'Your gear', 'Click a slot to change it. The picker lists the items by how much DPS they add for your build, with a Phase filter, and the slot\'s enchants on their own tab. Hover an item for its Wowhead tooltip.', 'char'],
+    ['#v3doll .v3d-center', 'Your character', 'Your race and build, the build\'s DPS in this gear (an estimate after a change, until you press Sim!), your stats with buffs or gear only, and every build in your gear. It scrolls on its own.', 'char'],
+    ['#simBar', 'Sim!', 'Simulates every build with your settings. While it runs you see how far it is; afterwards the bar says whether the results still match your settings.', 'char'],
+    ['#char', 'Raid & fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
+    ['#buildPanel', 'Results', 'Every build with every race, simulated over many fights. Click a row: its numbers show in the analytics beside it: damage by spell, the fights, stat weights, upgrades.', 'res'],
+  ];
+
   N.module('v3char', {
     ready: function (api) {
       A = api;
       build();
       ['render', 'renderGear', 'renderTotals', 'renderSimStatus'].forEach(function (n) { N.on('after:' + n, queue); });
       render();
+      fitPanel();
+      var cb = $('cbody');
+      if (cb && window.ResizeObserver) new ResizeObserver(fitPanel).observe(cb);
     },
   });
 })();
