@@ -38,6 +38,8 @@
     // Intellect, cfg.combat.manaPerInt; 15 health per Stamina), shown as "+" so they do not read as the whole pool
     ['maxMana', 'Maximum mana', '', function (g) { return (g.int || 0) * ((A.cfg.combat || {}).manaPerInt || 15); }, 'From your gear\'s Intellect: 15 mana per point'],
     ['maxHealth', 'Maximum health', '', function (g) { return (g.sta || 0) * 15; }, 'From your gear\'s Stamina: 15 health per point']];
+  var phase = WL.PHASE_NOW || 0;   // 0 = all items
+  try { var ph = localStorage.getItem('wfs.v3phase'); if (ph != null && (WL.PHASE_CHOICES || []).some(function (c) { return String(c.v) === ph; })) phase = +ph; } catch (e) { /* storage blocked: the phase now */ }
   var gearOnly = false;
   try { gearOnly = localStorage.getItem('wfs.v3statsGear') === '1'; } catch (e) { /* storage blocked: totals */ }
   var SHORT = { sp: 'SP', shadowSp: 'Shadow', fireSp: 'Fire', hitPct: 'Hit', critPct: 'Crit', hastePct: 'Haste', int: 'Int',
@@ -119,13 +121,29 @@
   }
 
   // ---------- drawing ----------
+  // An item's name as a link to its Wowhead Forever page: hovering it shows Wowhead's tooltip (user: "we would also want
+  // wowhead linked tooltips"; the script is loaded by v3.html, see tools/build-new-html.js). tabindex -1: the slot or
+  // row around it is what the keyboard reaches; the link is for the mouse.
+  function whName(id, it) {
+    return '<a class="v3wh" href="https://www.wowhead.com/forever/item=' + (+id) + '" target="_blank" rel="noopener" tabindex="-1">' + esc(it.name) + '</a>';
+  }
+  // A plain click on a name does what the slot or row does (the link must not take you away); with Ctrl / Cmd / Shift
+  // the browser opens Wowhead and the pane does nothing.
+  function whClick(e) {
+    var a = e.target.closest && e.target.closest('a.v3wh');
+    if (!a) return false;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return true;
+    e.preventDefault();
+    return false;
+  }
+
   function slotHtml(s, right) {
     if (s === 'shirt' || s === 'tabard') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>' + LABEL[s] + '</small><b>—</b></span></button>';
     var g = gearB(), main = itemOf(g.slots.mainHand);
     if (s === 'offHand' && main && main.slot === 'twoHand') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>Off hand</small><b>Two-handed weapon</b></span></button>';
     var it = itemOf(g.slots[s]), en = enchantOf((g.enchants || {})[s]);
     return '<button type="button" class="v3slot' + right + '" data-v3slot="' + s + '" aria-expanded="' + (picking === s) + '" title="' + esc(it ? it.name + ' — click to change' : 'Click to choose an item') + '">' +
-      iconHtml(it) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + esc(it ? it.name : 'Empty') + '</b>' +
+      iconHtml(it) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(g.slots[s].id, it) : 'Empty') + '</b>' +
       (en ? '<em>' + esc(en.name) + '</em>' : '') + '</span></button>';
   }
 
@@ -197,12 +215,16 @@
     var w = weightsFor(buildKey, row) || { sp: 1 };
     var b = builds().filter(function (x) { return x.key === buildKey; })[0] || {};
     $('v3pTitle').textContent = LABEL[s] + ' · sorted for ' + (b.short || b.name || '');
-    $('v3pCur').innerHTML = iconHtml(cur) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + esc(cur ? cur.name : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
+    $('v3pCur').innerHTML = iconHtml(cur) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + (cur ? whName(g.slots[s].id, cur) : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
       (cur ? '<button type="button" class="ghost sm" data-v3remove>Take off</button>' : '');
     var types = typesOf(s), E = WL.ENCHANTS || {};
-    var opts = Object.keys(E).filter(function (id) { var e = E[id]; return e.stats && e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }); });
     var curEn = (g.enchants || {})[s];
-    $('v3pEnch').innerHTML = '<option value="">No enchant</option>' + opts.map(function (id) { return '<option value="' + id + '"' + (curEn && +curEn.id === +id ? ' selected' : '') + '>' + esc(E[id].name) + '</option>'; }).join('');
+    var opts = Object.keys(E).filter(function (id) {
+      var e = E[id];
+      if (!(e.stats && e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }))) return false;
+      return (curEn && +curEn.id === +id) || !(phase && WL.enchantPhase && WL.enchantPhase(id) > phase);
+    });
+    $('v3pEnch').innerHTML = !opts.length ? '<option value="">No enchants for this slot</option>' : '<option value="">No enchant</option>' + opts.map(function (id) { return '<option value="' + id + '"' + (curEn && +curEn.id === +id ? ' selected' : '') + '>' + esc(E[id].name) + '</option>'; }).join('');
     $('v3pEnch').disabled = !opts.length;
     var q = $('v3pFind').value.trim().toLowerCase();
     var curVal = value(cur && cur.stats, w);
@@ -210,16 +232,16 @@
     var offVal = s === 'mainHand' ? value((itemOf(g.slots.offHand) || {}).stats, w) : 0;
     var list = Object.keys(WL.ITEMS).filter(function (id) {
       var it = WL.ITEMS[id];
-      return types.indexOf(it.slot) >= 0 && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
+      return types.indexOf(it.slot) >= 0 && !(phase && (it.phase || 1) > phase) && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
     }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(it.stats, w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
       .sort(function (x, y) { return y[2] - x[2]; }).slice(0, 60);
     var worn = g.slots[s] && g.slots[s].id;
     $('v3pList').innerHTML = list.map(function (x) {
       var on = +x[0] === +worn, gain = x[2];
       return '<button type="button" class="v3cand' + (on ? ' on' : '') + '" data-v3item="' + x[0] + '">' + iconHtml(x[1]) +
-        '<b class="' + (QCLASS[x[1].quality] || '') + '">' + esc(x[1].name) + '</b>' +
+        '<b class="' + (QCLASS[x[1].quality] || '') + '">' + whName(x[0], x[1]) + '</b>' +
         '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'worn' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
-        '<small>' + esc(statLine(x[1].stats) + (x[1].from ? ' — ' + x[1].from : '')) + '</small></button>';
+        '<small>' + esc(statLine(x[1].stats) + (x[1].from ? ' — ' + x[1].from : '') + ((x[1].phase || 1) > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[x[1].phase] || 'Phase ' + x[1].phase) : '')) + '</small></button>';
     }).join('') || '<p class="v3muted">No items match.</p>';
   }
 
@@ -289,12 +311,14 @@
     var pick = document.createElement('aside');
     pick.id = 'v3pick'; pick.className = 'v3pick'; pick.setAttribute('aria-label', 'Choose an item');
     pick.innerHTML = '<div class="v3p-h"><div class="v3p-row"><h2 id="v3pTitle"></h2><button type="button" class="v3p-x" data-v3close aria-label="Close">✕</button></div>' +
-      '<div class="v3p-cur" id="v3pCur"></div><div class="v3p-tools"><label class="v3d-f">Search<input id="v3pFind" placeholder="Item name or where it drops"></label>' +
+      '<div class="v3p-cur" id="v3pCur"></div><div class="v3p-tools"><label class="v3d-f v3p-find">Search<input id="v3pFind" placeholder="Item name or where it drops"></label>' +
+      '<label class="v3d-f">Phase<select id="v3pPhase">' + (WL.PHASE_CHOICES || []).map(function (c) { return '<option value="' + c.v + '"' + (c.v === phase ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="v3d-f">Enchant<select id="v3pEnch"></select></label></div></div><div class="v3p-list" id="v3pList"></div>' +
       '<p class="v3p-foot">Sorted by DPS from this build\'s stat weights: a quick guide (set bonuses and the hit cap are not in it). Sim! gives the exact numbers.</p>';
     document.body.appendChild(pick);
 
     root.addEventListener('click', function (e) {
+      if (whClick(e)) return;
       var m = e.target.closest('[data-v3stats]');
       if (m) {
         gearOnly = m.getAttribute('data-v3stats') === 'gear';
@@ -308,6 +332,7 @@
     });
     $('v3dBuild').addEventListener('change', function (e) { setBuild(e.target.value); });
     pick.addEventListener('click', function (e) {
+      if (whClick(e)) return;
       var t = e.target.closest('[data-v3item],[data-v3close],[data-v3remove]');
       if (!t) return;
       if (t.hasAttribute('data-v3close')) picking = null;
@@ -316,6 +341,11 @@
       queue();
     });
     $('v3pFind').addEventListener('input', renderPicker);
+    $('v3pPhase').addEventListener('change', function (e) {
+      phase = +e.target.value;
+      try { localStorage.setItem('wfs.v3phase', String(phase)); } catch (x) { /* storage blocked: this visit only */ }
+      renderPicker();
+    });
     $('v3pEnch').addEventListener('change', function (e) { setEnchant(picking, e.target.value); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && picking) { picking = null; queue(); } });
     var mr = $('myRace');

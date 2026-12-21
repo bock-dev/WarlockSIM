@@ -45,7 +45,11 @@ function build(read) {
 // found exactly once: when the shell changes under it, the build stops instead of writing a v3.html without its layout.
 const V3_OUT = path.join(ROOT, 'v3.html');
 const V3_EDITS = [
-  ['<link rel="stylesheet" href="app/new/charts.css">', '<link rel="stylesheet" href="app/new/charts.css">\n<link rel="stylesheet" href="app/v3/v3.css">'],
+  // v3.css, then Wowhead's tooltip script (user: "wowhead linked tooltips"): it shows an item's tooltip over any link to its
+  // wowhead.com/forever/item=<id> page (app/v3/char.js makes item names such links); no colours, icons or renaming of
+  // its own. Without the network it just does not load and the names stay plain links.
+  ['<link rel="stylesheet" href="app/new/charts.css">', '<link rel="stylesheet" href="app/new/charts.css">\n<link rel="stylesheet" href="app/v3/v3.css">\n' +
+    '<script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>\n<script src="https://wow.zamimg.com/js/tooltips.js" async></script>'],
   ['<script src="app/new/boot.js"></script>', '<script src="app/v3/v3.js"></script>\n<script src="app/v3/char.js"></script>\n<script src="app/new/boot.js"></script>'],
   ['<body>', '<body class="v3">'],
   // one font on v3 (v3.css sets the titles in IBM Plex Sans), so Cinzel is not downloaded
