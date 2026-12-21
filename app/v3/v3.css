@@ -31,7 +31,7 @@ body.v3 #nLayoutBtn, body.v3 #layoutPop { display: none !important; }   /* the L
 .v3views [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Import, the mockup's button: a menu of the ways in */
 .v3imp { position: relative; margin-left: auto; align-self: center; padding-bottom: 6px; }
-.v3impbtn { border: 1px solid var(--v3on); background: var(--surface); color: var(--v3on); font: inherit; font-weight: 700; padding: 5px 14px; border-radius: 8px; cursor: pointer; }
+.v3impbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--v3on); background: var(--surface); color: var(--v3on); font: inherit; font-weight: 700; padding: 5px 14px; border-radius: 8px; cursor: pointer; }
 .v3impbtn[aria-expanded="true"], .v3impbtn:hover { background: var(--v3on); color: #fff; }
 .v3menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 80; width: 330px; display: flex; flex-direction: column; padding: 6px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
@@ -59,8 +59,25 @@ body.v3[data-v3view="char"] #pane_gear { display: block !important; }
 body.v3[data-v3view="raid"] #buildPanel, body.v3[data-v3view="raid"] #dock, body.v3[data-v3view="raid"] #cfoot { display: none; }
 /* readable (user: "the text ... is small and difficult to read"): classic.css sizes follow --fz and M's follow the --fs
    tokens, which :root resolved already, so they are set again here from the larger --fz */
-body.v3[data-v3view="raid"] #char { --fz: 1.2; --fs-xs: 12.5px; --fs-s: calc(11px * var(--fz)); --fs-m: calc(12px * var(--fz));
+body.v3[data-v3view="raid"] #char { --fz: 1.3; --fs-xs: 13px; --fs-s: calc(11px * var(--fz)); --fs-m: calc(12px * var(--fz));
   --fs-l: calc(13px * var(--fz)); --fs-xl: calc(15px * var(--fz)); font-size: calc(12.5px * var(--fz)); }
+/* the stats card and the buffs / consumables / fight card side by side on wide windows (user: fill the space beside the
+   stats table) */
+@media (min-width: 1300px) {
+  body.v3[data-v3view="raid"] #settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  body.v3[data-v3view="raid"] #settings > .card { margin: 0; min-width: 0; }
+}
+/* a consumable slot's list opens under its own button (user: Blasted Lands, on the right, opened its list on the left
+   across the card): each slot is its own cell again, not display: contents */
+body.v3 #consBoxes.cslots { align-items: start; }
+body.v3 #consBoxes .cslot { display: block; }
+body.v3 #consBoxes .cslot > .cslotbtn { width: 100%; }
+body.v3 #consBoxes .cslotmenu { grid-column: auto; margin-top: 3px; }
+/* talent trees much larger (user): the build editor's cells, and the analytics' trees as a whole */
+body.v3 #editor .trees { --tc: 38px; }
+body.v3 .dock .treebox .tree { zoom: 1.6; }
+/* the race list keeps its name readable at the larger type */
+body.v3 #t_race { min-width: 8.5em; height: auto; min-height: 1.9em; line-height: 1.3; padding-top: 1px; padding-bottom: 1px; }
 /* headings with contrast (user: "the headers don't have a clear contrast") */
 body.v3[data-v3view="raid"] #char legend, body.v3[data-v3view="raid"] #char .sechead, body.v3[data-v3view="raid"] #char h3 {
   color: var(--ink); opacity: 1; font-size: 14px; font-weight: 700; letter-spacing: .03em; border-left: 3px solid var(--v3on); padding-left: 8px; }
@@ -92,6 +109,8 @@ body.v3[data-v3view="res"] #dock { grid-column: 2; }
 /* biome gear: its zone, highlighted when the fight is set there, greyed when not (char.js zoneTag) */
 .v3zone { font-style: normal; }
 .v3zone.on { color: var(--good, #2f9e44); font-weight: 700; }
+.v3zone[data-v3zones] { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+.v3zone[data-v3zones]:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); text-decoration: none; }
 .v3zone.off { color: var(--muted); font-weight: 400; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
 
 /* ---------- the character pane (char.js) ---------- */

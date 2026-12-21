@@ -50,6 +50,8 @@ const V3_EDITS = [
   // its own. Without the network it just does not load and the names stay plain links.
   ['<link rel="stylesheet" href="app/new/charts.css">', '<link rel="stylesheet" href="app/new/charts.css">\n<link rel="stylesheet" href="app/v3/v3.css">\n' +
     '<script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>\n<script src="https://wow.zamimg.com/js/tooltips.js" async></script>'],
+  // before the modules start: v3 ignores layout M's saved region layout (app/v3/early.js)
+  ['<script src="app/new/core.js"></script>', '<script src="app/new/core.js"></script>\n<script src="app/v3/early.js"></script>'],
   ['<script src="app/new/boot.js"></script>', '<script src="app/v3/v3.js"></script>\n<script src="app/v3/char.js"></script>\n<script src="app/new/boot.js"></script>'],
   ['<body>', '<body class="v3">'],
   // the fork's name and repository (user: "Change the title to Xn's Warlock Sim - Fork by Bock"; "the github link should be

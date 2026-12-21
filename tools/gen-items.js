@@ -446,7 +446,9 @@ const enchants = {}, enchDropped = { noSlot: 0, otherClass: 0, noStat: 0 };
   const w = whOf(e); if (w) en.wh = w;
   enchants[e.id] = en;
 });
-Object.keys(enchants).forEach(id => { if (!ENCH_USEFUL.some(k => enchants[id].stats[k]) && !(WL.ENCHANT_FX && WL.ENCHANT_FX[id])) { delete enchants[id]; enchDropped.noStat++; } });   // round 166; round 167: an enchant with an effect in data/trinkets.js stays
+// 2026-12-21 (user: "non-combat / dps increasing enchants should be included (ie. speed, resistances etc)"): an enchant
+// with no stat the sim uses is kept, flagged noDps (rounds 166–: left out), so the gear builder can still put it on.
+Object.keys(enchants).forEach(id => { if (!ENCH_USEFUL.some(k => enchants[id].stats[k]) && !(WL.ENCHANT_FX && WL.ENCHANT_FX[id])) { enchants[id].noDps = 1; enchDropped.noStat++; } });   // round 166; round 167: an enchant with an effect in data/trinkets.js stays
 Object.keys(enchants).forEach(id => { const e = enchants[id]; e.slots.sort((a, b) => WL.GEAR_SLOTS.findIndex(s => s.key === a) - WL.GEAR_SLOTS.findIndex(s => s.key === b)); e.from = e.from.join(', '); if (e.mh.length && e.mh.every(Boolean)) e.twoHand = true; delete e.mh; });   // twoHand: only on a two-handed weapon
 
 // What changed since the last file

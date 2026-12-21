@@ -41,7 +41,7 @@
   var phase = WL.PHASE_NOW || 0;   // 0 = all items
   try { var ph = localStorage.getItem('wfs.v3phase'); if (ph != null && (WL.PHASE_CHOICES || []).some(function (c) { return String(c.v) === ph; })) phase = +ph; } catch (e) { /* storage blocked: the phase now */ }
   var ptab = 'items';   // the picker's tab: items | ench
-  var gearOnly = false;
+  var gearOnly = false, statsRace = null;
   try { gearOnly = localStorage.getItem('wfs.v3statsGear') === '1'; } catch (e) { /* storage blocked: totals */ }
   var SHORT = { sp: 'SP', shadowSp: 'Shadow', fireSp: 'Fire', hitPct: 'Hit', critPct: 'Crit', hastePct: 'Haste', int: 'Int',
     spi: 'Spi', sta: 'Sta', mp5: 'MP5', pierce: 'Pierce', spellPen: 'Pen' };
@@ -167,8 +167,17 @@
     var ks = zonesOf(id);
     if (!ks.length) return '';
     var on = ks.some(zoneOn);
-    return '<span class="v3zone ' + (on ? 'on' : 'off') + '" title="' + (on ? 'Counts: the fight is set in this zone' : 'Does not count: the fight is not set in this zone (Buffs & fight → Fight & pets → Zone)') + '">' +
-      esc(text || ks.map(zoneName).join(' · ')) + '</span>';
+    return '<span class="v3zone ' + (on ? 'on' : 'off') + '" role="button" tabindex="0" data-v3zones="' + esc(ks.join(',')) + '" title="' +
+      (on ? 'Counts: the fight is set here. Click to take these zones off the fight.' : 'Does not count: the fight is not set here. Click to set the fight in these zones.') + '">' +
+      esc(text || ks.map(zoneName).join(' & ')) + '</span>';
+  }
+  // A zone tag's click: its zones on (or, when it already counts, off) in the fight (user: "clicking the crossed out bonus
+  // zone ... activates those zones"). Through #zone, so app.js reads it as any other change.
+  function toggleZones(keys, on) {
+    var sel = $('zone');
+    if (!sel) return;
+    Array.prototype.forEach.call(sel.options, function (o) { if (keys.indexOf(o.value) >= 0) o.selected = on; });
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
   }
   // The stats to value an item on: a trinket whose bonus needs a zone (equip.zones) counts it only when the fight is there
   // (WL.ITEMS' stats always count it, as Wowhead's list does; the trinket's own stats are WL.TRINKET_FX .stats).
@@ -184,7 +193,7 @@
     var q = f.equip;
     if (q && q.zones && f.stats) {
       var bonus = q.sp ? '+' + q.sp + ' SP' : q.spellPen ? '+' + q.spellPen + ' Spell Penetration' : q.mp5 ? '+' + q.mp5 + ' MP5' : 'Bonus';
-      return esc(statLine(f.stats)) + ' · ' + zoneTag(id, bonus + ' in ' + ks.map(zoneName).join(' / '));
+      return esc(statLine(f.stats)) + ' · ' + zoneTag(id, bonus + ' in ' + ks.map(zoneName).join(' & '));
     }
     return esc(statLine(it.stats)) + ' · ' + zoneTag(id);
   }
@@ -203,7 +212,10 @@
   // race this pane shows, so the table and the big DPS number are about the same character.
   function renderStats(race) {
     var tr = $('t_race');
-    if (tr && race && tr.value !== race && tr.querySelector('option[value="' + race + '"]')) { tr.value = race; A.renderTotals(); return; }   // renderTotals re-renders this pane
+    if (tr && race && race !== statsRace && tr.querySelector('option[value="' + race + '"]')) {
+      statsRace = race;                                   // only when the pane's race changes: the build editor sets it too
+      if (tr.value !== race) { tr.value = race; A.renderTotals(); return; }   // renderTotals re-renders this pane
+    }
     var g = A.cfg.gear || {};
     $('v3dStatsFor').textContent = gearOnly ? 'Your gear alone.' : 'Gear, ' + ((WL.RACES[tr && tr.value] || {}).name || 'race') + ', buffs and consumables. Talents are added per build when it fights.';
     Array.prototype.forEach.call(document.querySelectorAll('#v3dStatsMode button'), function (bt) { bt.setAttribute('aria-pressed', String((bt.getAttribute('data-v3stats') === 'gear') === gearOnly)); });
@@ -275,7 +287,7 @@
     // filters them as it does items (WL.enchantPhase), the worn one always listed
     var ench = Object.keys(E).filter(function (id) {
       var e = E[id];
-      if (!(e.stats && e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }))) return false;
+      if (!(e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }))) return false;   // no stats too (speed, resistances)
       return (curEn && +curEn.id === +id) || !(phase && WL.enchantPhase && WL.enchantPhase(id) > phase);
     });
     $('v3pEnchN').textContent = '(' + ench.length + ')';
@@ -307,14 +319,15 @@
     var curV = value(wornId && E[wornId] ? E[wornId].stats : null, w);
     if (!ench.length) { setHtml($('v3pList'), '<p class="v3muted v3p-none">No enchants for this slot.</p>'); return; }
     var rows = ench.filter(function (id) { return !q || (E[id].name + ' ' + (E[id].from || '')).toLowerCase().indexOf(q) >= 0; })
-      .map(function (id) { return [id, E[id], value(E[id].stats, w) - curV]; }).sort(function (x, y) { return y[2] - x[2]; });
+      .map(function (id) { return [id, E[id], value(E[id].stats || {}, w) - curV]; })
+      .sort(function (x, y) { return (!!x[1].noDps - !!y[1].noDps) || (y[2] - x[2]); });   // the ones with no DPS effect last
     setHtml($('v3pList'), '<button type="button" class="v3cand' + (wornId ? '' : ' on') + '" data-v3ench=""><span class="v3ic empty"></span><b>No enchant</b>' +
         '<span class="g">' + (wornId ? '' : 'on') + '</span><small>Nothing on the ' + esc(LABEL[s]) + ' slot</small></button>' +
       rows.map(function (x) {
         var on = +x[0] === wornId, gain = x[2], e = x[1], ph = WL.enchantPhase ? WL.enchantPhase(x[0]) : 1;
         var inner = iconHtml({ icon: e.icon, quality: 'uncommon' }) + '<b class="q2">' + esc(e.name) + '</b>' +
-          '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'on' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
-          '<small>' + esc(statLine(e.stats) + (e.from ? ' — ' + e.from : '') + (ph > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[ph] || 'Phase ' + ph) : '')) + '</small>';
+          '<span class="g ' + (on || e.noDps ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'on' : e.noDps ? '<small>no DPS effect</small>' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
+          '<small>' + esc((e.noDps ? (e.text || '') : statLine(e.stats || {})) + (e.from ? ' — ' + e.from : '') + (ph > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[ph] || 'Phase ' + ph) : '')) + '</small>';
         return e.wh ? '<a class="v3cand v3wh' + (on ? ' on' : '') + '" href="' + whHref(e.wh) + '" target="_blank" rel="noopener" role="button" data-v3ench="' + x[0] + '">' + inner + '</a>'
           : '<button type="button" class="v3cand' + (on ? ' on' : '') + '" data-v3ench="' + x[0] + '">' + inner + '</button>';
       }).join('') + (rows.length ? '' : '<p class="v3muted">No enchants match.</p>'));
@@ -392,6 +405,14 @@
       '<p class="v3p-foot">Sorted by DPS from this build\'s stat weights: a quick guide (set bonuses and the hit cap are not in it). Sim! gives the exact numbers.</p>';
     document.body.appendChild(pick);
 
+    // a zone tag (in a slot or a picker row) switches its zones, and does nothing else
+    document.addEventListener('click', function (e) {
+      var z = e.target.closest && e.target.closest('.v3zone[data-v3zones]');
+      if (!z) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleZones(z.getAttribute('data-v3zones').split(','), !z.classList.contains('on'));
+    }, true);
     root.addEventListener('click', function (e) {
       if (whClick(e)) return;
       var m = e.target.closest('[data-v3stats]');
@@ -467,12 +488,12 @@
   // (core allows one override per name, and that one is charts.js's). ----------
   WL.V3_TOUR = [
     [null, 'Welcome to Xn\'s Warlock Sim - Fork by Bock', 'A short look around. Move with the buttons or the arrow keys, and skip it any time: "Tour" at the top starts it again.'],
-    ['#v3views', 'Three views', 'Character: your gear. Buffs & fight: buffs, consumables and the fight. Results: every build ranked, with its analytics. On a phone they sit at the bottom.', 'char'],
+    ['#v3views', 'Three views', 'Character: your gear. Buffs & Fight: buffs, consumables and the fight. Results: every build ranked, with its analytics. On a phone they sit at the bottom.', 'char'],
     ['#v3dBar', 'Gear sets', 'Save what you wear under a name of your own and put it back on in one click, also after closing the browser. The Phase 1 BiS lists are here too.', 'char'],
     ['#v3dL', 'Your gear', 'Click a slot to change it. The picker lists the items by how much DPS they add for your build, with a Phase filter, and the slot\'s enchants on their own tab. Hover an item for its Wowhead tooltip.', 'char'],
     ['#v3doll .v3d-center', 'Your character', 'Your race and build, the build\'s DPS in this gear (an estimate after a change, until you press Sim!), your stats with buffs or gear only, and every build in your gear. It scrolls on its own.', 'char'],
     ['#simBar', 'Sim!', 'Simulates every build with your settings. While it runs you see how far it is; afterwards the bar says whether the results still match your settings.', 'char'],
-    ['#char', 'Buffs & fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
+    ['#char', 'Buffs & Fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
     ['#buildPanel', 'Results', 'Every build with every race, simulated over many fights. Click a row: its numbers show in the analytics beside it: damage by spell, the fights, stat weights, upgrades.', 'res'],
   ];
 

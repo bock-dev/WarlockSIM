@@ -15,7 +15,7 @@
   // Set at load, long before anyone can open the Presets menu.
   WL.PRESET_KEEPS_GEAR = true;
   // 'raid' keeps its key (stored views, the tour, CSS); its name says what is in it (user: "should be renamed to something more clear")
-  var VIEWS = [['char', 'Character'], ['raid', 'Buffs & fight'], ['res', 'Results']];
+  var VIEWS = [['char', 'Character'], ['raid', 'Buffs & Fight'], ['res', 'Results']];
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var view = 'char';
   function $(id) { return document.getElementById(id); }
@@ -87,7 +87,9 @@
     ['settings', 'Settings code', 'A whole setup someone shared: buffs, consumables, fight, gear'],
   ];
   function importHtml() {
-    return '<div class="v3imp"><button type="button" id="v3import" class="v3impbtn" aria-haspopup="true" aria-expanded="false" aria-controls="v3importMenu">Import ▾</button>' +
+    // the usual import mark: an arrow down into a tray
+    return '<div class="v3imp"><button type="button" id="v3import" class="v3impbtn" aria-haspopup="true" aria-expanded="false" aria-controls="v3importMenu">' +
+      '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.75v8.5M4.5 7 8 10.5 11.5 7M2.25 10.5v3.75h11.5V10.5"/></svg> Import</button>' +
       '<div class="v3menu" id="v3importMenu" role="menu" hidden>' + IMPORTS.map(function (x) {
         return '<button type="button" role="menuitem" data-v3imp="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>';
       }).join('') + '</div></div>';
@@ -128,24 +130,64 @@
   // ---------- Buffs & fight: long help notes fold into an (i) button (user: "a lot of text that feels cluttered") ----------
   // The note stays where app.js keeps it (and keeps updating it); it is only hidden until its button is pressed.
   var INFO_SEL = '#char p.meta, #char .critwhy, #char p.hx';
+  // One (i) per run of notes (user: two side by side under the stats "is confusing"), and never an (i) inside a note that
+  // is itself behind one (user: "a (i) should not have another (i) within it").
+  function infoButton(el) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'v3info';
+    b.textContent = 'i';
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-label', 'More about this');
+    b._v3notes = [];
+    b.addEventListener('click', function () {
+      var on = b.getAttribute('aria-expanded') !== 'true';
+      b._v3notes.forEach(function (n) { n.classList.toggle('v3open', on); });
+      b.setAttribute('aria-expanded', String(on));
+    });
+    el.parentNode.insertBefore(b, el);
+    return b;
+  }
+  function addNote(b, el) {
+    el.setAttribute('data-v3info', '');
+    el.classList.add('v3infotext');
+    b._v3notes.push(el);
+    b.title = b._v3notes.map(function (n) { return n.textContent.trim(); }).join('\n\n').slice(0, 500);
+  }
   function infoize() {
+    // the stats card's short "Sheet = … · Total = …" line says what "More about these numbers" says in full: it goes in there
+    var sc = document.querySelector('#settings .statcard'), more = sc && sc.querySelector(':scope > details.cmore'), line = sc && sc.querySelector(':scope > p.meta');
+    if (more && line) more.insertBefore(line, more.querySelector('summary').nextSibling);
     Array.prototype.forEach.call(document.querySelectorAll(INFO_SEL), function (el) {
       if (el.hasAttribute('data-v3info') || el.closest('#pane_gear') || el.textContent.trim().length < 40) return;
-      el.setAttribute('data-v3info', '');
-      el.classList.add('v3infotext');
+      if (el.closest('details')) return;                  // already folded away: no (i) inside a fold (user: no nested (i))
+      if (el.parentElement && el.parentElement.closest('.v3infotext')) return;          // inside a note already behind an (i)
+      Array.prototype.forEach.call(el.querySelectorAll('.v3info'), function (x) { x.remove(); });   // an (i) made inside it before
+      Array.prototype.forEach.call(el.querySelectorAll('.v3infotext'), function (x) { x.classList.remove('v3infotext', 'v3open'); x.removeAttribute('data-v3info'); });
+      var prev = el.previousElementSibling, b = prev && prev.classList.contains('v3infotext') && prev._v3btn;
+      if (!b) b = infoButton(el);
+      el._v3btn = b;
+      addNote(b, el);
+    });
+    // a heading's "(…)" (Pet scaling's "(10% SP / 1 AP per 6 SP — measured in Forever)"), with its hover text
+    Array.prototype.forEach.call(document.querySelectorAll('#char legend'), function (lg) {
+      if (lg.hasAttribute('data-v3info') || lg.closest('#pane_gear') || lg.children.length) return;
+      var m = lg.textContent.match(/^(.*?)\s*\((.+)\)\s*$/);
+      if (!m) return;
+      lg.setAttribute('data-v3info', '');
+      var note = document.createElement('p');
+      note.className = 'meta';
+      note.textContent = m[2] + (lg.title ? '. ' + lg.title : '');
+      lg.textContent = m[1] + ' ';
+      lg.parentNode.insertBefore(note, lg.nextSibling);
       var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'v3info';
-      b.textContent = 'i';
-      b.setAttribute('aria-expanded', 'false');
-      b.setAttribute('aria-label', 'More about this');
-      b.title = el.textContent.trim().slice(0, 300);
-      b.addEventListener('click', function () {
-        var on = !el.classList.contains('v3open');
-        el.classList.toggle('v3open', on);
-        b.setAttribute('aria-expanded', String(on));
-      });
-      el.parentNode.insertBefore(b, el);
+      b.type = 'button'; b.className = 'v3info'; b.textContent = 'i'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this');
+      b._v3notes = [note];
+      b.title = note.textContent.slice(0, 500);
+      b.addEventListener('click', function () { var on = b.getAttribute('aria-expanded') !== 'true'; note.classList.toggle('v3open', on); b.setAttribute('aria-expanded', String(on)); });
+      lg.appendChild(b);
+      note.setAttribute('data-v3info', '');
+      note.classList.add('v3infotext');
     });
   }
 
@@ -286,6 +328,7 @@
       zoneChips();
       // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
       ['render', 'renderTotals', 'initSettings', 'renderSetupBar'].forEach(function (n) { N.on('after:' + n, function () { infoize(); zoneChips(); }); });
+      document.addEventListener('change', function (e) { if (e.target && e.target.id === 'zone') zoneChips(); });
     },
   });
 })();
