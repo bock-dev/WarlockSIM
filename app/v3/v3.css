@@ -96,7 +96,10 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3doll .up { color: var(--good, #2f9e44); } .v3doll .down { color: var(--bad, #d64545); }
 .v3d-stats { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); }
 .v3d-stats h3, .v3d-rail h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
-.v3d-stats dl { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 3px 10px; margin: 0; font-size: 13px; }
+.v3d-stats dl { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: 0; font-size: 13px; }   /* one stat per row: name left, value right (user) */
+.v3d-stats dt, .v3d-stats dd { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.v3d-stats dd { padding-left: 10px; }   /* spacing inside the cell, not a column gap: the row lines run unbroken */
+.v3d-stats dt:last-of-type, .v3d-stats dd:last-of-type { border-bottom: 0; }
 .v3d-stats dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .v3d-rail { position: sticky; top: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
@@ -150,5 +153,4 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
   body.v3 .app { padding-bottom: 60px; }
   .v3d-doll { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c" "l" "r" "w"; padding: 8px; }
   .v3d-weap { grid-template-columns: minmax(0, 1fr); }
-  .v3d-stats dl { grid-template-columns: 1fr auto; }
 }
