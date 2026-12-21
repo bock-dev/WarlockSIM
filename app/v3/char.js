@@ -34,7 +34,10 @@
     ['spi', 'Spirit', '', function (g) { return g.spi; }], ['sta', 'Stamina', '', function (g) { return g.sta; }],
     ['mp5', 'MP5', '', function (g) { return g.mp5; }], ['pierce', 'Spell Pierce', '', function (g) { return g.pierce; }],
     ['spellPen', 'Spell Penetration', '', function (g) { return g.spellPen; }],
-    ['maxMana', 'Maximum mana', '', null], ['maxHealth', 'Maximum health', '', null]];
+    // gear has no mana or health of its own: these are what its Intellect and Stamina add (engine/stats.js: 15 mana per
+    // Intellect, cfg.combat.manaPerInt; 15 health per Stamina), shown as "+" so they do not read as the whole pool
+    ['maxMana', 'Maximum mana', '', function (g) { return (g.int || 0) * ((A.cfg.combat || {}).manaPerInt || 15); }, 'From your gear\'s Intellect: 15 mana per point'],
+    ['maxHealth', 'Maximum health', '', function (g) { return (g.sta || 0) * 15; }, 'From your gear\'s Stamina: 15 health per point']];
   var gearOnly = false;
   try { gearOnly = localStorage.getItem('wfs.v3statsGear') === '1'; } catch (e) { /* storage blocked: totals */ }
   var SHORT = { sp: 'SP', shadowSp: 'Shadow', fireSp: 'Fire', hitPct: 'Hit', critPct: 'Crit', hastePct: 'Haste', int: 'Int',
@@ -138,7 +141,8 @@
       var v;
       if (gearOnly) { var n = +(x[3](g) || 0); v = x[2] ? n.toFixed(1).replace(/\.0$/, '') : fmt(n); }   // percentages to one decimal, as the Stats card
       else { var el = $('tv_' + x[0]); v = el ? el.textContent : '–'; }
-      return '<dt>' + x[1] + '</dt><dd>' + esc(v) + (x[2] && v !== '–' ? x[2] : '') + '</dd>';
+      var added = gearOnly && x[4];
+      return '<dt' + (added ? ' title="' + esc(x[4]) + '"' : '') + '>' + x[1] + '</dt><dd>' + (added ? '+' : '') + esc(v) + (x[2] && v !== '–' ? x[2] : '') + '</dd>';
     }).join('');
   }
 
