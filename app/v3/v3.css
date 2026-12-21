@@ -96,6 +96,13 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3doll .up { color: var(--good, #2f9e44); } .v3doll .down { color: var(--bad, #d64545); }
 .v3d-stats { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); }
 .v3d-stats h3, .v3d-rail h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+/* one stat table: the Sim bar's chips would repeat it, so they are hidden in this view (they stay in the others) */
+body.v3[data-v3view="char"] .simbar #statbar { display: none; }
+.v3d-sh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.v3d-sh h3 { margin: 0; }
+.v3seg { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.v3seg button { border: 0; background: none; color: inherit; font: inherit; font-size: 12px; padding: 2px 10px; border-radius: 5px; cursor: pointer; opacity: .7; }
+.v3seg button[aria-pressed="true"] { opacity: 1; background: var(--accent); color: #fff; font-weight: 600; }
 .v3d-stats dl { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: 0; font-size: 13px; }   /* one stat per row: name left, value right (user) */
 .v3d-stats dt, .v3d-stats dd { padding: 3px 0; border-bottom: 1px solid var(--line); }
 .v3d-stats dd { padding-left: 10px; }   /* spacing inside the cell, not a column gap: the row lines run unbroken */
@@ -110,16 +117,6 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3fit[aria-current="true"] { background: var(--ground); border-color: var(--line); }
 .v3fit span { font-weight: 600; } .v3fit b { text-align: right; font-variant-numeric: tabular-nums; }
 .v3fit i { grid-column: 1 / -1; display: block; height: 6px; border-radius: 3px; background: var(--accent); opacity: .75; }
-.v3d-sheet { margin-bottom: 16px; }
-/* the Sim bar's chips as a table in the rail (char.js moves #statbar here): label left, value right, a line between rows */
-.v3d-rail #statbar { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; }   /* classic.css's .statbar box */
-.v3d-rail #statbar .for { display: block; padding: 0 0 6px; margin: 0; border: 0; font-weight: 600; }
-.v3d-rail #statbar .gw { display: inline; }
-/* each chip is <b>value</b><span>label</span>: a row, reversed so the label is on the left */
-.v3d-rail #statbar .chip { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px solid var(--line); box-shadow: none; border-left: 0; border-radius: 0; background: none; }   /* classic.css's chip edge and fill */
-.v3d-rail #statbar .chip::after { content: none; }
-.v3d-rail #statbar .chip > span { font-size: 13px; text-transform: none; letter-spacing: 0; color: inherit; }
-.v3d-rail #statbar .chip > b { font-size: 13px; color: inherit; }
 .v3d-more { margin-top: 14px; }
 .v3d-more > summary { cursor: pointer; padding: 6px 2px; opacity: .8; }
 

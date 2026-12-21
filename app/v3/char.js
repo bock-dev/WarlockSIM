@@ -21,9 +21,22 @@
     trinket1: 'Trinket', trinket2: 'Trinket', mainHand: 'Main hand', offHand: 'Off hand', ranged: 'Wand' };
   var TYPES = { finger1: ['finger'], finger2: ['finger'], trinket1: ['trinket'], trinket2: ['trinket'],
     mainHand: ['mainHand', 'oneHand', 'twoHand'], offHand: ['offHand'] };
-  var STATS = [['sp', 'Spell power'], ['shadowSp', 'Shadow power'], ['fireSp', 'Fire power'], ['hitPct', 'Hit', '%'],
-    ['critPct', 'Crit', '%'], ['hastePct', 'Haste', '%'], ['int', 'Intellect'], ['spi', 'Spirit'], ['sta', 'Stamina'],
-    ['mp5', 'MP5'], ['pierce', 'Spell Pierce']];
+  // The one stat table (user: "just one stat table, that takes everything into account - gear and buffs", with a toggle
+  // to gear only, total the default). Rows and totals are app.js's Stats card (TOTAL_ROWS, painted live into #tv_<key>
+  // by renderTotals, so they follow every gear, buff and consumable change without a Sim!). Gear only uses the same
+  // formulas as that card's Sheet column; the school rows include plain spell power in both, as the card's do.
+  var STATS = [
+    ['sp', 'Spell power', '', function (g) { return g.sp; }],
+    ['shadowSp', 'Shadow spell power', '', function (g) { return (g.sp || 0) + (g.shadowSp || 0); }],
+    ['fireSp', 'Fire spell power', '', function (g) { return (g.sp || 0) + (g.fireSp || 0); }],
+    ['hitPct', 'Hit', '%', function (g) { return g.hitPct; }], ['critPct', 'Crit', '%', function (g) { return g.critPct; }],
+    ['hastePct', 'Haste', '%', function (g) { return g.hastePct; }], ['int', 'Intellect', '', function (g) { return g.int; }],
+    ['spi', 'Spirit', '', function (g) { return g.spi; }], ['sta', 'Stamina', '', function (g) { return g.sta; }],
+    ['mp5', 'MP5', '', function (g) { return g.mp5; }], ['pierce', 'Spell Pierce', '', function (g) { return g.pierce; }],
+    ['spellPen', 'Spell Penetration', '', function (g) { return g.spellPen; }],
+    ['maxMana', 'Maximum mana', '', null], ['maxHealth', 'Maximum health', '', null]];
+  var gearOnly = false;
+  try { gearOnly = localStorage.getItem('wfs.v3statsGear') === '1'; } catch (e) { /* storage blocked: totals */ }
   var SHORT = { sp: 'SP', shadowSp: 'Shadow', fireSp: 'Fire', hitPct: 'Hit', critPct: 'Crit', hastePct: 'Haste', int: 'Int',
     spi: 'Spi', sta: 'Sta', mp5: 'MP5', pierce: 'Pierce', spellPen: 'Pen' };
   var QCLASS = { poor: 'gbq0', uncommon: 'q2', rare: 'q3', epic: 'q4', legendary: 'q5' };   // base.css's theme colours
@@ -113,6 +126,22 @@
       (en ? '<em>' + esc(en.name) + '</em>' : '') + '</span></button>';
   }
 
+  // The totals are for one race (app.js's Stats race, #t_race, which changes only that card, never a run): keep it on the
+  // race this pane shows, so the table and the big DPS number are about the same character.
+  function renderStats(race) {
+    var tr = $('t_race');
+    if (tr && race && tr.value !== race && tr.querySelector('option[value="' + race + '"]')) { tr.value = race; A.renderTotals(); return; }   // renderTotals re-renders this pane
+    var g = A.cfg.gear || {};
+    $('v3dStatsFor').textContent = gearOnly ? 'Your gear alone.' : 'Gear, ' + ((WL.RACES[tr && tr.value] || {}).name || 'race') + ', buffs and consumables. Talents are added per build when it fights.';
+    Array.prototype.forEach.call(document.querySelectorAll('#v3dStatsMode button'), function (bt) { bt.setAttribute('aria-pressed', String((bt.getAttribute('data-v3stats') === 'gear') === gearOnly)); });
+    $('v3dStats').innerHTML = STATS.filter(function (x) { return !gearOnly || x[3]; }).map(function (x) {
+      var v;
+      if (gearOnly) { var n = +(x[3](g) || 0); v = x[2] ? n.toFixed(1).replace(/\.0$/, '') : fmt(n); }   // percentages to one decimal, as the Stats card
+      else { var el = $('tv_' + x[0]); v = el ? el.textContent : '–'; }
+      return '<dt>' + x[1] + '</dt><dd>' + esc(v) + (x[2] && v !== '–' ? x[2] : '') + '</dd>';
+    }).join('');
+  }
+
   function render() {
     queued = false;
     var root = $('v3doll');
@@ -141,8 +170,7 @@
     }
     var mode = A.cfg.gearMode && MODE[A.cfg.gearMode];
     $('v3dMode').textContent = mode ? 'Gear: ' + mode + ', each build in its own list (shown: ' + (b.short || b.name) + '\'s). Change any slot to make it your own gear.' : '';
-    var st = A.cfg.gear || {};
-    $('v3dStats').innerHTML = STATS.map(function (x) { return '<dt>' + x[1] + '</dt><dd>' + (+(+st[x[0]] || 0).toFixed(2)) + (x[2] || '') + '</dd>'; }).join('');
+    renderStats(e ? e.row.race : race);
     var fits = bl.map(function (x) { return [x, estimate(x.key)]; }).filter(function (p) { return p[1]; }).sort(function (p, q) { return q[1].dps - p[1].dps; });
     if (fits.length) {
       var hi = fits[0][1].dps, lo = fits[fits.length - 1][1].dps * 0.95;
@@ -238,13 +266,14 @@
           '<div class="v3d-stage"><div class="v3d-race" id="v3dRace"></div><div class="v3d-spec" id="v3dSpec"></div>' +
             '<div class="v3d-dps" id="v3dDps"></div><div class="v3d-delta" id="v3dDelta"></div><div class="v3d-hint" id="v3dHint"></div>' +
             '<div class="v3d-mode" id="v3dMode"></div></div>' +
-          '<div class="v3d-stats"><h3>Stats from gear</h3><dl id="v3dStats"></dl></div>' +
+          '<div class="v3d-stats"><div class="v3d-sh"><h3>Stats</h3><span class="v3seg" id="v3dStatsMode" role="group" aria-label="Which stats">' +
+            '<button type="button" data-v3stats="all" aria-pressed="true">Everything</button><button type="button" data-v3stats="gear" aria-pressed="false">Gear only</button></span></div>' +
+            '<p class="v3muted" id="v3dStatsFor"></p><dl id="v3dStats"></dl></div>' +
         '</div>' +
         '<div class="v3d-col r" id="v3dR"></div>' +
         '<div class="v3d-weap" id="v3dW"></div>' +
       '</div>' +
-      '<aside class="v3d-rail"><div class="v3d-sheet" id="v3dSheet"><h3>Stats in the fight</h3><p class="v3muted">Gear, talents and buffs, as last simmed.</p></div>' +
-      '<h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></aside></div>' +
+      '<aside class="v3d-rail"><h3>Your gear in every build</h3><p class="v3muted">DPS of each build in this gear, <span id="v3dFitsFor"></span>. Pick one to look at it.</p><div id="v3dFits"></div></aside></div>' +
       '<details class="v3d-more" id="v3dMore"><summary>More gear tools: gear modes, gear codes, the armory, the optimizer, trinket timing</summary></details>';
     pane.insertBefore(root, top);
     $('v3dMore').appendChild(top);                     // M's whole gear card, ids and listeners intact
@@ -261,6 +290,12 @@
     document.body.appendChild(pick);
 
     root.addEventListener('click', function (e) {
+      var m = e.target.closest('[data-v3stats]');
+      if (m) {
+        gearOnly = m.getAttribute('data-v3stats') === 'gear';
+        try { localStorage.setItem('wfs.v3statsGear', gearOnly ? '1' : '0'); } catch (x) { /* storage blocked: this visit only */ }
+        queue(); return;
+      }
       var t = e.target.closest('[data-v3slot],[data-v3build]');
       if (!t) return;
       if (t.hasAttribute('data-v3slot')) { var s = t.getAttribute('data-v3slot'); picking = picking === s ? null : s; $('v3pFind').value = ''; queue(); }
@@ -284,28 +319,12 @@
     document.addEventListener('click', function (e) { if (e.target.closest('#v3views [data-v3]') && picking) { picking = null; queue(); } });
   }
 
-  // The Sim bar's stat chips (#statbar: SP, Hit, Crit... of the simmed row, gear plus talents and buffs) sit across the top
-  // right of the page. In the Character view they move into the rail as a table, one stat per row (user: "a vertical
-  // table, stats left, values right"); in the other views they go back to the Sim bar. Moving the node keeps its id,
-  // so app.js and header.js keep painting it wherever it is.
-  var barHome = null;
-  function placeStatbar() {
-    var bar = $('statbar'), sheet = $('v3dSheet');
-    if (!bar || !sheet) return;
-    if (!barHome) { barHome = document.createComment('statbar'); bar.parentNode.insertBefore(barHome, bar); }
-    var inChar = document.body.getAttribute('data-v3view') === 'char';
-    if (inChar && bar.parentNode !== sheet) sheet.appendChild(bar);
-    else if (!inChar && bar.parentNode === sheet) barHome.parentNode.insertBefore(bar, barHome.nextSibling);
-  }
-
   N.module('v3char', {
     ready: function (api) {
       A = api;
       build();
       ['render', 'renderGear', 'renderTotals', 'renderSimStatus'].forEach(function (n) { N.on('after:' + n, queue); });
       render();
-      placeStatbar();
-      new MutationObserver(placeStatbar).observe(document.body, { attributes: true, attributeFilter: ['data-v3view'] });
     },
   });
 })();
