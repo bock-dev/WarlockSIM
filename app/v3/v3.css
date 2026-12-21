@@ -1,0 +1,63 @@
+/* app/v3/v3.css: the v3 page's views (app/v3/v3.js sets body[data-v3view] = char | raid | res). Loaded after every layout M
+   stylesheet and scoped to body.v3, so index.html never sees it. It only shows, hides and re-grids M's regions; their
+   insides keep M's look. M's colour variables are used throughout, so the theme button still works. */
+
+/* ---------- the view switch in the header ---------- */
+.v3views { display: flex; gap: 2px; padding: 3px; margin: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--ground); }
+.v3views button { border: 0; background: none; color: inherit; opacity: .7; padding: 5px 14px; border-radius: 7px; font: inherit; cursor: pointer; white-space: nowrap; }
+.v3views button:hover { opacity: 1; }
+.v3views button[aria-current="page"] { opacity: 1; background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
+
+/* ---------- one region per view: #work becomes a single cell (M's column width, side, fold and drag do not apply) ---------- */
+body.v3 .work, body.v3 .work.cleft, body.v3 .work.cfold { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+body.v3 .work > * { grid-column: 1; grid-row: 1; }
+body.v3 .work > .char, body.v3 .work.cfold > .char { display: grid; contain: none; border: 1px solid var(--line); border-radius: 10px; }
+body.v3 #crail, body.v3 #cGrip, body.v3 #cFoldBtn, body.v3 .widetog { display: none !important; }
+
+/* The Builds toolbar and the step row (.topcard) are about the ranking: Results only. #work is pinned to the last row
+   of .app's grid, or with .topcard gone it would slide into the "auto" row and lose its fit-to-the-window height. */
+body.v3 .app > .work { grid-row: 4; }
+body.v3[data-v3view="char"] .app > .topcard, body.v3[data-v3view="raid"] .app > .topcard { display: none; }
+
+/* Character: only the gear builder. !important on #settings and the tab row: M's scripts show them inline. */
+body.v3[data-v3view="char"] #buildPanel, body.v3[data-v3view="char"] #dock { display: none; }
+body.v3[data-v3view="char"] #char > .chead, body.v3[data-v3view="char"] #char .cvrow { display: none; }
+body.v3[data-v3view="char"] #settings, body.v3[data-v3view="char"] #char .tabs { display: none !important; }
+body.v3[data-v3view="char"] #pane_gear { display: block !important; }
+/* the column's footer explains M's numbered steps, which this view does not show */
+body.v3[data-v3view="char"] #cfoot { display: none; }
+
+/* Raid & fight: the column's settings and its other views, never the gear (that is the Character view) */
+body.v3[data-v3view="raid"] #buildPanel, body.v3[data-v3view="raid"] #dock { display: none; }
+body.v3[data-v3view="raid"] #tab_gear, body.v3[data-v3view="raid"] #pane_gear { display: none !important; }
+
+/* Results: ranking and analytics side by side on wide windows, stacked below that */
+body.v3[data-v3view="res"] #char { display: none; }
+body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+body.v3[data-v3view="res"] #dock { grid-column: 2; }
+
+/* ---------- the character pane: slots left and right, sums in the middle, weapons along the bottom ---------- */
+body.v3 .v3who { display: flex; align-items: center; gap: 8px; padding: 6px 2px 10px; }
+body.v3 .v3who label { display: flex; align-items: center; gap: 8px; }
+body.v3 .v3who .lbl { font-weight: 600; }
+body.v3 #gear .gbdoll { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(240px, 1.15fr) minmax(190px, 1fr);
+  grid-template-areas: "l m r" "w w w"; gap: 10px 14px; align-items: start; }
+body.v3 #gbLeft { grid-area: l; }
+body.v3 #gbMid { grid-area: m; min-width: 0; }
+body.v3 #gbRight { grid-area: r; }
+body.v3 #gbWeap { grid-area: w; justify-self: center; }
+
+@media (max-width: 1100px) {
+  body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  body.v3[data-v3view="res"] #dock { grid-column: 1; grid-row: 2; }
+  body.v3 #gear .gbdoll { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "m m" "l r" "w w"; }
+}
+/* Phones: the view switch becomes a bottom tab bar (the header wraps to several rows there, and the switch should not
+   scroll away with it). */
+@media (max-width: 640px) {
+  body.v3 .v3views { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; border-radius: 0; border-width: 1px 0 0;
+    justify-content: space-around; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--surface); }
+  body.v3 .v3views button { flex: 1; padding: 9px 4px; }
+  body.v3 .app { padding-bottom: 60px; }
+  body.v3 #gear .gbdoll { grid-template-columns: minmax(0, 1fr); grid-template-areas: "m" "l" "r" "w"; }
+}

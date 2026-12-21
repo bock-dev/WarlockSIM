@@ -38,37 +38,67 @@ function build(read) {
   return { html: html, used: used };
 }
 
+// v3.html (2026-12-21, user: "the gear selection panel should mimic wow character pane in game and should be the main
+// focus"): layout M with one more stylesheet and one more module, app/v3/. Same partials, same ids, same app.js, so every
+// feature keeps working; v3.js only arranges the regions into the Character / Raid & fight / Results views. It is a
+// transform of index.html's text rather than a second shell, so the two pages can never drift apart. Each anchor must be
+// found exactly once: when the shell changes under it, the build stops instead of writing a v3.html without its layout.
+const V3_OUT = path.join(ROOT, 'v3.html');
+const V3_EDITS = [
+  ['<link rel="stylesheet" href="app/new/charts.css">', '<link rel="stylesheet" href="app/new/charts.css">\n<link rel="stylesheet" href="app/v3/v3.css">'],
+  ['<script src="app/new/boot.js"></script>', '<script src="app/v3/v3.js"></script>\n<script src="app/new/boot.js"></script>'],
+  ['<body>', '<body class="v3">'],
+  [BANNER, BANNER.replace('makes index.html', 'makes index.html and v3.html').replace('Do not edit index.html', 'Do not edit index.html or v3.html')],
+];
+function toV3(html) {
+  return V3_EDITS.reduce(function (out, e) {
+    const n = out.split(e[0]).length - 1;
+    if (n !== 1) throw new Error('v3.html: expected "' + e[0].split('\n')[0].slice(0, 60) + '" once in the page, found it ' + n + ' times');
+    return out.replace(e[0], function () { return e[1]; });
+  }, html);
+}
+
+// Writes through a temporary file, then renames: several builders may run at once and a reader never sees half a file.
+function writeAtomic(file, text) {
+  const tmp = file + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, text);
+  try { fs.renameSync(tmp, file); } catch (e) { fs.copyFileSync(tmp, file); fs.unlinkSync(tmp); }
+}
+
+// Compares a committed page with what the partials make; returns a problem line or null.
+function stale(file, want) {
+  const name = path.basename(file);
+  const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
+  if (have == null) return name + ' does not exist: run node tools/build-new-html.js';
+  if (have === want) return null;
+  const a = have.split('\n'), b = want.split('\n');
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return name + ' is out of date (first difference at line ' + (i + 1) + '): run node tools/build-new-html.js' +
+    '\n  ' + name + ':      ' + JSON.stringify((a[i] || '').slice(0, 120)) + '\n  the partials:  ' + JSON.stringify((b[i] || '').slice(0, 120));
+}
+
 function partials() { return fs.readdirSync(DIR).filter(function (f) { return /\.html$/.test(f); }).sort(); }
 function readPartial(name) { const p = path.join(DIR, name); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; }
 
 function main() {
   const check = process.argv.indexOf('--check') >= 0, problems = [];
-  let res;
-  try { res = build(readPartial); } catch (e) { console.log('build-new-html: ' + e.message); process.exit(1); }
+  let res, v3;
+  try { res = build(readPartial); v3 = toV3(res.html); } catch (e) { console.log('build-new-html: ' + e.message); process.exit(1); }
   partials().forEach(function (f) {
     if (!res.used[f]) problems.push(f + ' is not included anywhere (its markup would be missing from index.html)');
     else if (res.used[f] > 1) problems.push(f + ' is included ' + res.used[f] + ' times (its ids would be doubled)');
   });
   if (!check) {
     if (problems.length) { problems.forEach(function (p) { console.log('build-new-html: ' + p); }); process.exit(1); }
-    // written to a temporary file first, then renamed: several builders may run at once and a reader never sees half a file
-    const tmp = OUT + '.' + process.pid + '.tmp';
-    fs.writeFileSync(tmp, res.html);
-    try { fs.renameSync(tmp, OUT); } catch (e) { fs.copyFileSync(tmp, OUT); fs.unlinkSync(tmp); }
-    console.log('build-new-html: wrote index.html (' + res.html.length + ' characters from ' + Object.keys(res.used).length + ' partials)');
+    writeAtomic(OUT, res.html);
+    writeAtomic(V3_OUT, v3);
+    console.log('build-new-html: wrote index.html (' + res.html.length + ' characters from ' + Object.keys(res.used).length + ' partials) and v3.html');
     return;
   }
-  const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : null;
-  if (have == null) problems.push('index.html does not exist: run node tools/build-new-html.js');
-  else if (have !== res.html) {
-    const a = have.split('\n'), b = res.html.split('\n');
-    let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
-    problems.push('index.html is out of date (first difference at line ' + (i + 1) + '): run node tools/build-new-html.js' +
-      '\n  index.html:      ' + JSON.stringify((a[i] || '').slice(0, 120)) + '\n  the partials:  ' + JSON.stringify((b[i] || '').slice(0, 120)));
-  }
+  [stale(OUT, res.html), stale(V3_OUT, v3)].forEach(function (p) { if (p) problems.push(p); });
   if (problems.length) { problems.forEach(function (p) { console.log('build-new-html --check: ' + p); }); process.exit(1); }
-  console.log('build-new-html --check: index.html is up to date (' + Object.keys(res.used).length + ' partials)');
+  console.log('build-new-html --check: index.html and v3.html are up to date (' + Object.keys(res.used).length + ' partials)');
 }
 
 if (require.main === module) main();
-else module.exports = { build: build, BANNER: BANNER, SHELL: SHELL };
+else module.exports = { build: build, toV3: toV3, BANNER: BANNER, SHELL: SHELL };
