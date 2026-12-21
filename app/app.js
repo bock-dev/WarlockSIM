@@ -3752,8 +3752,14 @@
         presetMsg('Loaded the gear of "' + p.name + '" — press Sim!', false, 'Loaded the gear of "' + p.name + '" (' + gearText(cfg.gear) + '); buffs, consumables and fight settings are unchanged. Press Sim!');
         return;
       }
-      var o = WL.decodeSettings(p.code); WL.applySettings(cfg, o); initSettings(); $('t_race').value = race; renderTotals(); markDirty();
-      presetMsg('Loaded "' + p.name.replace(/ \(.*$/, '') + '" — press Sim!', false, 'Loaded "' + p.name + '": ' + WL.describeSettings(o) + '. Press Sim!');
+      // 2026-12-21 (v3 layout, user: "split gear sets and presets"): on a page that sets WL.PRESET_KEEPS_GEAR (v3.html), a
+      // preset is buffs, consumables and the fight only: the gear mode, the gear builder's items and the sheet's gear values
+      // stay as they are, the way the race already does. Gear has its own named sets there. index.html loads whole setups.
+      var keep = WL.PRESET_KEEPS_GEAR ? JSON.parse(JSON.stringify({ gear: cfg.gear, gearMode: cfg.gearMode, gearBuilder: cfg.gearBuilder })) : null;
+      var o = WL.decodeSettings(p.code); WL.applySettings(cfg, o);
+      if (keep) { cfg.gear = keep.gear; cfg.gearMode = keep.gearMode; cfg.gearBuilder = keep.gearBuilder; }
+      initSettings(); $('t_race').value = race; renderTotals(); markDirty();
+      presetMsg('Loaded "' + p.name.replace(/ \(.*$/, '') + '" — press Sim!', false, 'Loaded "' + p.name + '": ' + WL.describeSettings(o) + (keep ? ' (your gear is unchanged)' : '') + '. Press Sim!');
     } catch (e) { presetMsg(e.message, true); }
   }
   function savePreset() {
@@ -4472,6 +4478,15 @@
     var gb0 = JSON.parse(localStorage.getItem(GB_STORE) || 'null');
     if (gb0 && typeof gb0 === 'object') cfg.gearBuilder = { on: false, slots: gb0.slots || {}, enchants: gb0.enchants || {}, manual: {} };
   } catch (e) { /* nothing kept */ }
+  // 2026-12-21 (v3 layout, user: "saved gear sets should persist ... if you open the sim again after closing your browser"):
+  // v3.html starts in your own gear when you left it wearing your own gear ('wfs.v3own', kept by app/v3/v3.js), instead of
+  // the page's gear mode with the builder off. Settings in the address (a share link) are read later and still win.
+  // index.html starts as before.
+  try {
+    if (document.body.classList.contains('v3') && localStorage.getItem('wfs.v3own') === '1' && Object.keys(gb().slots).length) {
+      cfg.gearMode = null; gb().on = true;
+    }
+  } catch (e) { /* storage blocked: start as index.html does */ }
   function gbSave() {
     preBisCheck();                      // round 211: a change to the Pre-BiS list makes it your own gear
     if (listMode(cfg)) return;   // the lists are not your items: what you kept in this browser stays
