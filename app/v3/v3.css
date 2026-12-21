@@ -289,3 +289,8 @@ body.v3 .wowhead-tooltip { pointer-events: none !important; }
   .v3d-center { width: auto; }   /* a phone is narrower than the panel */
   .v3d-weap { grid-template-columns: minmax(0, 1fr); }
 }
+/* the main-hand picker's 1-hand / 2-hand filter (char.js) */
+.v3p-hands { display: inline-flex; align-items: center; gap: 12px; border: 0; margin: 0; padding: 0 2px; align-self: end; min-height: 30px; }
+.v3p-hands[hidden] { display: none; }
+.v3p-hands label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.v3sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

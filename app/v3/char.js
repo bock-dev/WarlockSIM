@@ -38,6 +38,11 @@
     // Intellect, cfg.combat.manaPerInt; 15 health per Stamina), shown as "+" so they do not read as the whole pool
     ['maxMana', 'Maximum mana', '', function (g) { return (g.int || 0) * ((A.cfg.combat || {}).manaPerInt || 15); }, 'From your gear\'s Intellect: 15 mana per point'],
     ['maxHealth', 'Maximum health', '', function (g) { return (g.sta || 0) * 15; }, 'From your gear\'s Stamina: 15 health per point']];
+  // The main-hand list's weapon filter (user: "a filter for 1h, 2h or both, as check boxes"): one-hand weapons (the
+  // mainHand and oneHand item slots) and two-hand weapons (twoHand, the staves). Both on by default; kept in this browser.
+  var hands = { one: true, two: true };
+  try { var hk = JSON.parse(localStorage.getItem('wfs.v3hands') || 'null'); if (hk && typeof hk === 'object') hands = { one: hk.one !== false, two: hk.two !== false }; } catch (e) { /* storage blocked or bad: both */ }
+  function handOk(it) { return it.slot === 'twoHand' ? hands.two : (it.slot === 'mainHand' || it.slot === 'oneHand') ? hands.one : true; }
   var phase = WL.PHASE_NOW || 0;   // 0 = all items
   try { var ph = localStorage.getItem('wfs.v3phase'); if (ph != null && (WL.PHASE_CHOICES || []).some(function (c) { return String(c.v) === ph; })) phase = +ph; } catch (e) { /* storage blocked: the phase now */ }
   var ptab = 'items';   // the picker's tab: items | ench
@@ -293,6 +298,7 @@
     $('v3pEnchN').textContent = '(' + ench.length + ')';
     Array.prototype.forEach.call(box.querySelectorAll('[data-v3tab]'), function (t) { t.setAttribute('aria-selected', String(t.getAttribute('data-v3tab') === ptab)); t.setAttribute('aria-pressed', String(t.getAttribute('data-v3tab') === ptab)); });
     $('v3pFind').placeholder = ptab === 'ench' ? 'Enchant name or where it comes from' : 'Item name or where it drops';
+    $('v3pHands').hidden = !(picking === 'mainHand' && ptab === 'items');   // weapons only
     if (ptab === 'ench') { renderEnchants(s, ench, curEn, w); return; }
     var q = $('v3pFind').value.trim().toLowerCase();
     var curVal = value(cur && statsFor(g.slots[s].id, cur), w);
@@ -300,7 +306,7 @@
     var offVal = s === 'mainHand' ? value((itemOf(g.slots.offHand) || {}).stats, w) : 0;
     var list = Object.keys(WL.ITEMS).filter(function (id) {
       var it = WL.ITEMS[id];
-      return types.indexOf(it.slot) >= 0 && !(phase && (it.phase || 1) > phase) && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
+      return types.indexOf(it.slot) >= 0 && (s !== 'mainHand' || handOk(it)) && !(phase && (it.phase || 1) > phase) && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
     }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(statsFor(id, it), w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
       .sort(function (x, y) { return y[2] - x[2]; }).slice(0, 60);
     var worn = g.slots[s] && g.slots[s].id;
@@ -310,7 +316,7 @@
         '<b class="' + (QCLASS[x[1].quality] || '') + '">' + esc(x[1].name) + '</b>' +
         '<span class="g ' + (on ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'worn' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
         '<small>' + statHtml(x[0], x[1]) + esc((x[1].from ? ' — ' + x[1].from : '') + ((x[1].phase || 1) > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[x[1].phase] || 'Phase ' + x[1].phase) : '')) + '</small></a>';
-    }).join('') || '<p class="v3muted">No items match.</p>');
+    }).join('') || '<p class="v3muted">' + (s === 'mainHand' && !hands.one && !hands.two ? 'Tick 1-hand or 2-hand to see weapons.' : 'No items match.') + '</p>');
   }
 
   // The Enchants tab: "No enchant" first, then the slot's enchants by DPS gain over the worn one. A slot with none says so.
@@ -401,6 +407,9 @@
     pick.innerHTML = '<div class="v3p-h"><div class="v3p-row"><h2 id="v3pTitle"></h2><button type="button" class="v3p-x" data-v3close aria-label="Close">✕</button></div>' +
       '<div class="v3p-cur" id="v3pCur"></div><div class="v3p-tools"><label class="v3d-f v3p-find">Search<input id="v3pFind" placeholder="Item name or where it drops"></label>' +
       '<label class="v3d-f">Phase<select id="v3pPhase">' + (WL.PHASE_CHOICES || []).map(function (c) { return '<option value="' + c.v + '"' + (c.v === phase ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></label>' +
+      '<fieldset class="v3p-hands" id="v3pHands" hidden><legend class="v3sr">Weapon type</legend>' +
+      '<label><input type="checkbox" data-v3hand="one"' + (hands.one ? ' checked' : '') + '> 1-hand</label>' +
+      '<label><input type="checkbox" data-v3hand="two"' + (hands.two ? ' checked' : '') + '> 2-hand</label></fieldset>' +
 '</div><div class="v3seg v3p-tabs" role="tablist"><button type="button" role="tab" data-v3tab="items">Items</button><button type="button" role="tab" data-v3tab="ench">Enchants <span id="v3pEnchN"></span></button></div></div><div class="v3p-list" id="v3pList"></div>' +
       '<p class="v3p-foot">Sorted by DPS from this build\'s stat weights: a quick guide (set bonuses and the hit cap are not in it). Sim! gives the exact numbers.</p>';
     document.body.appendChild(pick);
@@ -441,6 +450,13 @@
       queue();
     });
     $('v3pFind').addEventListener('input', renderPicker);
+    $('v3pHands').addEventListener('change', function (e) {
+      var k = e.target.getAttribute('data-v3hand');
+      if (!k) return;
+      hands[k] = e.target.checked;
+      try { localStorage.setItem('wfs.v3hands', JSON.stringify(hands)); } catch (x) { /* storage blocked: this visit only */ }
+      renderPicker();
+    });
     $('v3pPhase').addEventListener('change', function (e) {
       phase = +e.target.value;
       try { localStorage.setItem('wfs.v3phase', String(phase)); } catch (x) { /* storage blocked: this visit only */ }
