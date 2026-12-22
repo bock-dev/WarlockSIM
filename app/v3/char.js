@@ -350,22 +350,57 @@
 
   // ---------- changes, all through app.js ----------
   function ensureOn() { if (!gearB().on) A.gbSwitch(true); }   // a slot change means you are giving your own gear
+  // The one-hand weapon enchant you used last (user: "swapping back to a 1h should auto equip the last equipped or best
+  // possible enchant"): kept when a two-hander replaces the one-hander (its +65 takes the slot) and when you pick one.
+  var OH_KEY = 'wfs.v3ohEnchant';
+  function keepOneHandEnchant(entry, weapon) {
+    if (!entry || !weapon || weapon.slot === 'twoHand' || !WL.enchantFits('mainHand', entry, weapon)) return;
+    try { localStorage.setItem(OH_KEY, JSON.stringify(entry)); } catch (e) { /* not kept */ }
+  }
+  // The enchant a one-hander gets back: the last one you used if it still fits, else the one worth the most DPS for the
+  // build shown (the picker's own weights and Phase filter; enchants with no DPS effect never win).
+  function oneHandEnchantFor(weapon) {
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem(OH_KEY) || 'null'); } catch (e) { last = null; }
+    if (last && (last.custom || (WL.ENCHANTS || {})[last.id]) && WL.enchantFits('mainHand', last, weapon)) return { entry: last, why: 'your last one' };
+    var E = WL.ENCHANTS || {}, w = weightsFor(buildKey, rowFor(buildKey)) || { sp: 1 }, types = typesOf('mainHand'), best = null, bv = 0;
+    Object.keys(E).forEach(function (id) {
+      var e = E[id];
+      if (e.noDps || !(e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === 'mainHand'; }))) return;
+      if (!WL.enchantFits('mainHand', +id, weapon) || (phase && WL.enchantPhase && WL.enchantPhase(id) > phase)) return;
+      var v = value(e.stats || {}, w);
+      if (v > bv) { bv = v; best = +id; }
+    });
+    return best ? { entry: { id: best }, why: 'the best for ' + ((builds().filter(function (x) { return x.key === buildKey; })[0] || {}).short || 'this build') } : null;
+  }
   function putOn(s, id) {
     ensureOn();
     var it = WL.ITEMS[id], g = gearB();
     if (it && it.slot === 'twoHand') { delete g.slots.offHand; if (g.enchants) delete g.enchants.offHand; }
     var was = s === 'mainHand' && g.enchants && g.enchants.mainHand, wasEn = was && !was.custom ? (WL.ENCHANTS || {})[was.id] : null;
+    if (s === 'mainHand') keepOneHandEnchant(was, itemOf(g.slots.mainHand));
     A.gbPutOn(s, id);
     // app.js (WL.gearFixWeapon) takes a two-hand-only enchant off a one-hander; its note goes to the old builder's message
-    // line, which this page does not show, so the toast says it.
+    // line, which this page does not show, so the toast says it — and the one-hander gets an enchant back.
     var now = (gearB().enchants || {}).mainHand;
-    if (wasEn && wasEn.twoHand && !now && N.toast) N.toast(enchName(was.id, wasEn) + ' is for two-handed weapons only: taken off the ' + (it ? it.name : 'weapon') + '.');
+    if (wasEn && wasEn.twoHand && !now) {
+      var back = it && it.slot !== 'twoHand' ? oneHandEnchantFor(it) : null, off = enchName(was.id, wasEn) + ' is for two-handed weapons only';
+      if (back) {
+        var g2 = gearB(), ben = back.entry.custom ? null : (WL.ENCHANTS || {})[back.entry.id];
+        g2.enchants = g2.enchants || {};
+        g2.enchants.mainHand = JSON.parse(JSON.stringify(back.entry));
+        var nm = ben ? enchName(back.entry.id, ben) : 'Your own enchant';
+        A.gbChanged(nm + ' is on the ' + (it ? it.name : 'main hand') + '.');
+        if (N.toast) N.toast(off + ': ' + nm + ' (' + back.why + ') is on the ' + (it ? it.name : 'weapon') + ' instead.', 4000);
+      } else if (N.toast) N.toast(off + ': taken off the ' + (it ? it.name : 'weapon') + '.');
+    }
   }
   function setEnchant(s, id) {
     ensureOn();
     var g = gearB();
     if (!g.enchants) g.enchants = {};
     if (id) g.enchants[s] = { id: +id }; else delete g.enchants[s];
+    if (s === 'mainHand' && id) keepOneHandEnchant(g.enchants[s], itemOf(g.slots.mainHand));
     var en = id ? (WL.ENCHANTS || {})[id] : null;
     A.gbChanged(en ? enchName(id, en) + ' is on the ' + LABEL[s] + ' slot.' : 'No enchant on the ' + LABEL[s] + ' slot.');
   }
