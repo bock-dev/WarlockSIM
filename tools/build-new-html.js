@@ -58,6 +58,12 @@ const V3_EDITS = [
   // updated to this fork's URL"). The patch notes and rule book links still go to the original repository's files.
   // several zones at once (user); app/v3/v3.js shows it as pills, app.js reads and writes it either way
   ['Zone<select id="zone"></select>', 'Zone<select id="zone" multiple></select>'],
+  // "Show all races" is "Compare races" (user: "unclear what this is supposed to achieve"): in v3 it opens every build's
+  // race sub-rows (app/new/ranking.js), and your race stays the one picked on the Character view
+  ['<label class="c" for="allRaces" title="Open every build\'s other races and its no-race baseline under its row. The pill next to each race still opens or closes one build."><input id="allRaces" type="checkbox"> Show all races</label>',
+    '<label class="c" for="allRaces" title="Compare races: under every build, a row for each other race and one with no race (the baseline), with its DPS and how it compares to the build\'s own row. Your race (Character view) does not change. The +4 races pill on a build opens or closes just that build."><input id="allRaces" type="checkbox"> Compare races</label>'],
+  ['Show all races opens them for every build.', 'Compare races (above the table) opens them for every build.'],
+  ['(or Show all races above the table)', '(or Compare races above the table)'],
   ["<title>Xn's Forever Warlock Sim</title>", "<title>Xn's Warlock Sim - Fork by Bock</title>"],
   ["<h1>Xn's Forever Warlock Sim</h1>", "<h1>Xn's Warlock Sim - Fork by Bock</h1>"],
   ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],

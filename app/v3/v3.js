@@ -196,6 +196,28 @@
     document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
   }
+  // The box "Share this build" and Copy results open (#shareOut, app.js fills it) had a plain "Close" word under its
+  // message (user: "the close button is not obvious or in an intuitive location"). It gets the popovers' head instead (a
+  // title and the ✕ at its top right, as Keyboard and "since" have), and Esc or a click outside closes it, as they do.
+  // The ✕ is app.js's own #shareClose, moved, so its handler keeps working.
+  function shareBox() {
+    var box = $('shareOut'), x = $('shareClose');
+    if (!box || !x || box.querySelector('.v3shph')) return;
+    var head = document.createElement('div');
+    head.className = 'ph v3shph';
+    head.innerHTML = '<b>Share</b>';
+    x.className = 'ghost xs x';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'Close');
+    x.title = 'Close (Esc)';
+    head.appendChild(x);
+    box.insertBefore(head, box.firstChild);
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Share');
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) box.hidden = true; });
+    // pointerdown, not click: the click that opens the box (Share this build) comes after it, so it is never closed at once
+    document.addEventListener('pointerdown', function (e) { if (!box.hidden && !box.contains(e.target)) box.hidden = true; });
+  }
   function rankNotes() {
     var tn = document.querySelector('#buildPanel .tnote');
     if (!tn || tn.querySelector(':scope > .v3info')) return;
@@ -486,15 +508,120 @@
     rb.appendChild(help);
   }
 
-  // the analytics' tab row sticks under the Sim bar (both stuck at the top before: the Sim bar covered the tabs)
+  // ---------- Timeline & log: legends drawn with the charts' own marks, the rotation log's height ----------
+  // The two charts' legends were sentences ("Coloured = DoT up; red = down …") (user: "actually show the colours, textures,
+  // patterns or icons and not just be text"). Each mark is drawn by the chart's own markup and classes (.dtrack's b / u /
+  // s / i / em; the timeline's svg classes), so a legend swatch can never drift from what the chart draws. The sentences,
+  // every word, move behind an (i) on the card's heading (a <p> without .meta: help.js does not fold it again).
+  function legendItem(swatch, label, tip) {
+    return '<span class="v3lgi"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + swatch + '<span>' + label + '</span></span>';
+  }
+  function legendCard(h3Re, noteRe, build) {
+    var h = Array.prototype.filter.call(document.querySelectorAll('#dockbody .box > h3'), function (x) { return h3Re.test(x.textContent.trim()); })[0];
+    var box = h && h.parentNode, note = box && Array.prototype.filter.call(box.querySelectorAll(':scope > p.meta'), function (p) { return noteRe.test(p.textContent.trim()); })[0];
+    if (!note) return;                                       // not drawn, or done since its last render
+    Array.prototype.forEach.call(box.querySelectorAll(':scope > .v3lg, :scope > .v3lgnote, :scope > h3 > .v3info'), function (x) { x.remove(); });
+    var text = note.textContent.replace(/\s+/g, ' ').trim(), lg = document.createElement('div');
+    lg.className = 'v3lg';
+    lg.innerHTML = build(box, text);
+    var txt = document.createElement('p');
+    txt.className = 'v3lgnote';
+    txt.textContent = text;
+    note.parentNode.replaceChild(lg, note);
+    lg.parentNode.insertBefore(txt, lg.nextSibling);
+    var b = infoButton(txt);
+    b.setAttribute('aria-label', 'How to read this chart');
+    h.appendChild(b);
+    addNote(b, txt);
+  }
+  function dotsLegend() {
+    legendCard(/^DoTs on the target/, /^Coloured = DoT up/, function (box, text) {
+      var colorOf = function (sel, dflt) { var el = box.querySelector(sel); return el && el.style.background ? el.style.background : dflt; };
+      var ex = (text.match(/execute phase \(below (\d+%)\)/) || [])[1] || '35%';
+      var tr = function (inner, cls) { return '<span class="dtrack v3lgt' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + inner + '</span>'; };
+      var bar = '<b style="left:2px;width:calc(100% - 4px);background:' + colorOf('.dtrack > b:not(.dfill)', 'var(--sch-shadow)') + '"></b>';
+      var h = legendItem(tr(bar), 'DoT up') +
+        legendItem(tr('<u style="left:2px;width:calc(100% - 4px)"></u>'), 'down', 'Down after it was first applied') +
+        legendItem(tr('<u class="endgap" style="left:2px;width:calc(100% - 4px)"></u>'), 'down at the end', 'Not re-applied near the end: it no longer paid off before the boss dies') +
+        legendItem(tr('<i class="dapp" style="left:50%"></i>', 'v3lgmark'), 'applied') +
+        legendItem(tr('<i class="dapp early" style="left:50%"></i>', 'v3lgmark'), 'early refresh', 'Re-applied while it still had time left: the rest of the old one is lost') +
+        legendItem(tr('<s style="left:40%"></s><s style="left:60%"></s>', 'v3lgmark'), 'tick') +
+        legendItem(tr('<s class="crit" style="left:50%"></s>', 'v3lgmark'), 'crit tick') +
+        legendItem(tr('<em style="left:50%"></em>', 'v3lgmark'), 'execute (below ' + ex + ')');
+      if (/Filler rows/.test(text)) {
+        var fc = colorOf('.dtrack > b.dfill', 'var(--sch-shadow)');
+        h += legendItem(tr('<b class="dfill" style="left:3px;width:9px;background:' + fc + '"></b><b class="dfill" style="left:15px;width:9px;background:' + fc + '"></b>'), 'filler cast', 'One block per cast, as long as its cast or channel') +
+          legendItem(tr('<b class="dfill" style="left:9px;width:9px;opacity:.5;background:' + fc + '"></b>'), 'instant filler');
+      }
+      return h;
+    });
+  }
+  function timelineLegend() {
+    legendCard(/^Timeline\b/, /^Boss health falls evenly/, function (box, text) {
+      // the first two colours of "Your casts" (bars with rx and no opacity: not the auras, instants or hover areas)
+      var svg = box.querySelector('.tl-wrap svg'), cols = [];
+      if (svg) Array.prototype.some.call(svg.querySelectorAll('rect[fill][rx]:not([opacity])'), function (r) { var f = r.getAttribute('fill'); if (f && f !== 'transparent' && cols.indexOf(f) < 0) cols.push(f); return cols.length > 1; });
+      var ex = (text.match(/below (\d+%)/) || [])[1] || '35%';
+      var sw = function (inner) { return '<svg class="v3lgsvg" width="28" height="14" viewBox="0 0 28 14" aria-hidden="true">' + inner + '</svg>'; };
+      var c = cols[0] || 'var(--sch-shadow)', c2 = cols[1] || c;
+      var h = legendItem(sw('<polygon class="hp-ok" points="0,1 28,4 28,14 0,14"/>'), 'boss health', 'Falls evenly over the fight') +
+        legendItem(sw('<polygon class="hp-ex" points="0,8 28,11 28,14 0,14"/>'), 'execute (below ' + ex + ')', 'Where Decimation gives its Soul Fire buff') +
+        legendItem(sw('<line x1="14" x2="14" y1="0" y2="14" class="exline"/>'), 'execute starts');
+      if (svg && svg.querySelector('.tl-mana')) h += legendItem(sw('<polygon class="tl-mana" points="0,6 9,3 19,8 28,5 28,14 0,14"/>'), 'mana');
+      h += legendItem(sw('<rect x="1" y="2" width="12" height="10" rx="2" fill="' + esc(c) + '"/><rect x="15" y="2" width="12" height="10" rx="2" fill="' + esc(c2) + '"/>'), 'a cast', 'In the spell\'s colour from the damage split') +
+        legendItem(sw('<rect x="8" y="2" width="12" height="10" rx="2" opacity=".6" fill="' + esc(c) + '"/>'), 'instant (its GCD)');
+      if (svg && svg.querySelector('.tl-gcd')) h += legendItem(sw('<rect x="2" y="10" width="24" height="3" class="tl-gcd"/>'), 'global cooldown');
+      return h + '<span class="v3lgi meta">hover a bar for details</span>';
+    });
+  }
+  // Rotation log: about 20 rows before it scrolls (was 15; user: "make the minimum number of rows displayed a little
+  // more"), and "Show all rows" lets the whole log flow in the page, so the page's own scroll reads it (user: "if they
+  // scroll the entire web page, they can basically see the full page as this log"). Remembered (wfs.new.v3logAll).
+  var LOG_ROWS = 20;
+  function logRows() {
+    var box = document.querySelector('#dockbody .logbox'), log = box && box.querySelector(':scope > .log');
+    if (!log) return;
+    var all = !!N.store('v3logAll');
+    box.classList.toggle('v3logall', all);
+    var row = log.querySelector('tbody tr'), rh = row ? row.getBoundingClientRect().height : 0;
+    // measured on a shown row (a hidden tab measures 0): the type size follows the page's font size setting
+    if (rh > 0) document.body.style.setProperty('--v3logRowH', rh.toFixed(2) + 'px');
+    var n = log.querySelectorAll('tbody tr').length, btn = box.querySelector('.v3logtog');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ghost sm v3logtog';
+      btn.addEventListener('click', function () {
+        var on = !N.store('v3logAll');
+        N.store('v3logAll', on ? 1 : null);
+        logRows();
+        // collapsing from far down the page: keep the log's head in view rather than leaving the reader below it
+        if (!on) { var b = document.querySelector('#dockbody .logbox'); if (b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' }); }
+      });
+      var seg = box.querySelector(':scope > .seg');
+      if (seg) seg.parentNode.insertBefore(btn, seg.nextSibling); else box.insertBefore(btn, log);
+    }
+    btn.hidden = n <= LOG_ROWS;
+    var label = all ? 'Collapse ▴' : 'Show all ' + n + ' rows ▾';
+    if (btn.textContent !== label) btn.textContent = label;   // a same-text write is still a mutation: run() would loop
+    btn.setAttribute('aria-expanded', String(all));
+    btn.title = all ? 'Back to a scrolling box of about ' + LOG_ROWS + ' rows' : 'Show the whole log in the page (the page scrolls instead of the box)';
+  }
+
+  // the analytics' tab row sticks under the Sim bar (both stuck at the top before: the Sim bar covered the tabs); the
+  // whole rotation log's head row sticks under both
   function stickUnderSimBar() {
-    var bar = $('simBar');
+    var bar = $('simBar'), dbar = $('dockbar');
     if (!bar || !window.ResizeObserver) return;
-    new ResizeObserver(function () { document.body.style.setProperty('--v3simH', bar.offsetHeight + 'px'); }).observe(bar);
+    new ResizeObserver(function () {
+      document.body.style.setProperty('--v3simH', bar.offsetHeight + 'px');
+      if (dbar) document.body.style.setProperty('--v3dockbarH', dbar.offsetHeight + 'px');
+    }).observe(bar);
+    if (dbar) new ResizeObserver(function () { document.body.style.setProperty('--v3dockbarH', dbar.offsetHeight + 'px'); }).observe(dbar);
   }
   function watchResults() {
     var pend = false;
-    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); }
+    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); dotsLegend(); timelineLegend(); logRows(); }
     var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
     ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
     run();
@@ -811,6 +938,7 @@
       show(view);
       infoize();
       shareMenu();
+      shareBox();
       rankNotes();
       wireStartFrom();
       watchResults();

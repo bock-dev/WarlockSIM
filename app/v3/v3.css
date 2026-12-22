@@ -392,3 +392,24 @@ body.v3 #dockbody .v3about li > ul { margin-top: 2px; }
    reads #cbody's padding, so the character pane's own scrolling panel keeps the same room. #app: above the views' rules. */
 body.v3 { --v3end: 28px; }
 body.v3 #app :is(#cbody, #dockbody) { padding-bottom: var(--v3end); }
+
+/* ---------- Results: the Share box, the race switch, the timeline legends, the rotation log ----------
+   The Share box (#shareOut) gets the popovers' head: title and ✕ at its top right (v3.js shareBox). */
+body.v3 .shareout .v3shph { display: flex; align-items: center; gap: 6px; }
+body.v3 .shareout .v3shph b { font-size: var(--fs-m); }
+body.v3 .shareout .v3shph .x { margin-left: auto; }
+body.v3 .shareout #shareMsg { line-height: 1.4; }
+/* the legends (v3.js dotsLegend / timelineLegend): the chart's own marks, each with its name */
+body.v3 #dockbody .v3lg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 10px 0 2px; font-size: var(--fs-s); color: var(--muted); }
+body.v3 #dockbody .v3lgi { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+body.v3 #dockbody .v3lg .dtrack.v3lgt { display: inline-block; flex: none; width: 30px; }
+body.v3 #dockbody .v3lg .dtrack.v3lgmark { width: 18px; }
+body.v3 #dockbody .v3lg .v3lgsvg { flex: none; display: block; background: var(--sunk); border-radius: 3px; }
+body.v3 #dockbody .v3lgnote { font-size: var(--fs-s); color: var(--muted); max-width: 90ch; }
+/* Rotation log: about 20 rows (the head row and LOG_ROWS in v3.js; the row height measured by v3.js) before it scrolls;
+   "Show all rows" (.v3logall) lets it flow in the page, its head row stuck under the Sim bar and the tab row */
+body.v3 #dockbody .logbox > .seg { vertical-align: middle; }
+body.v3 #dockbody .logbox > .v3logtog { margin: 0 0 8px 10px; vertical-align: middle; }
+body.v3 #dockbody .logbox .log { max-height: calc(var(--v3logRowH, 23.3px) * 21 + 2px); }
+body.v3 #dockbody .logbox.v3logall .log { max-height: none; overflow: visible; }
+body.v3 #dockbody .logbox.v3logall .log th { top: calc(var(--v3simH, 0px) + var(--v3dockbarH, 0px)); z-index: 2; }

@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="app/new/gear.css?v=9aa5124925">
 <link rel="stylesheet" href="app/new/editor.css?v=af3dd4d71a">
 <link rel="stylesheet" href="app/new/charts.css?v=86bbf93921">
-<link rel="stylesheet" href="app/v3/v3.css?v=2c5156b3ec">
+<link rel="stylesheet" href="app/v3/v3.css?v=e4768eaf83">
 <script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <!-- app/new/help.js: long help notes fold behind "ⓘ more". Deferred, so it starts after app/new/boot.js; it links its own
@@ -97,7 +97,7 @@
         <span class="meta qmsg" id="quickMsg" role="status"></span>
       </div>
       <label class="c" for="myRace" title="Rank the builds for the race you play. Each build's best race: every build is listed with whichever race does the most damage with it."><span class="lbl">Rank for</span> <select id="myRace"></select></label>
-      <label class="c" for="allRaces" title="Open every build's other races and its no-race baseline under its row. The pill next to each race still opens or closes one build."><input id="allRaces" type="checkbox"> Show all races</label>
+      <label class="c" for="allRaces" title="Compare races: under every build, a row for each other race and one with no race (the baseline), with its DPS and how it compares to the build's own row. Your race (Character view) does not change. The +4 races pill on a build opens or closes just that build."><input id="allRaces" type="checkbox"> Compare races</label>
       <span class="tools">
         <span class="refbar" id="refBar"></span>
         <button type="button" id="shareBtn" class="ghost sm" title="Copies a link that opens the sim with these settings loaded">Share link</button>
@@ -133,7 +133,7 @@
     <div class="tbox"><table id="results" class="rk"><thead><tr>
       <th class="pin" title="Pin a row: it stays shown whatever the cut-off. The first four pins (A to D) can be compared (P)"></th>
       <th class="no">#</th>
-      <th class="bh" title="The race the build is listed with: its best race, or your race if you picked one in Rank for (above the table). The +4 races pill shows the other races and the no-race baseline; Show all races opens them for every build.">Build</th>
+      <th class="bh" title="The race the build is listed with: its best race, or your race if you picked one in Rank for (above the table). The +4 races pill shows the other races and the no-race baseline; Compare races (above the table) opens them for every build.">Build</th>
       <th class="pc">Pets</th>
       <th class="race on dh">DPS<span class="fac">± error</span></th>
       <th class="vs">vs #1</th>
@@ -150,7 +150,7 @@
       <div class="meta" id="runMeta">Starting…</div>
       <div class="foot" hidden>
         <p>Click a row for talents, stats, the DoT chart, per-spell numbers, race comparison and the full rotation log: they open in the analytics under the table. The "+4 races" pill next to the race
-          (or Show all races above the table) shows the build's other races. Stat weights: DPS per 1 spell power; hit / crit / haste / Int shown as the spell power they are worth,
+          (or Compare races above the table) shows the build's other races. Stat weights: DPS per 1 spell power; hit / crit / haste / Int shown as the spell power they are worth,
           computed on each build's best race with common random numbers (hit/haste carry some noise). Data: Wowhead Forever (beta 1.60.1).</p>
         <p>The stat weights are in the Stat weights tab under the table (hover a name for its unit):
           <span class="wname" style="--c:var(--c-sp)" title="DPS per 1 spell power">SP</span> ·
@@ -894,7 +894,7 @@
 <script src="app/new/core.js?v=32ccd7f1a0"></script>
 <script src="app/v3/early.js?v=c4bae68ff5"></script>
 <script src="app/new/header.js?v=c6b696af7e"></script>
-<script src="app/new/ranking.js?v=13d5bcb8ba"></script>
+<script src="app/new/ranking.js?v=3137343a67"></script>
 <script src="app/new/dock.js?v=3c7bf215c4"></script>
 <script src="app/new/dock-extra.js?v=37981d6c94"></script>
 <script src="app/new/column.js?v=9bdb65c156"></script>
@@ -902,7 +902,7 @@
 <script src="app/new/editor.js?v=223ae7f71e"></script>
 <script src="app/new/charts.js?v=c8cfd21966"></script>
 <script src="app/app.js?v=935c473c52"></script>
-<script src="app/v3/v3.js?v=393fff13fd"></script>
+<script src="app/v3/v3.js?v=1617116126"></script>
 <script src="app/v3/char.js?v=06163b06a6"></script>
 <script src="app/new/boot.js?v=120d45da9e"></script>
 </body>
