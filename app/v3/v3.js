@@ -1029,6 +1029,15 @@
     var g = (WL.APP && WL.APP.cfg && WL.APP.cfg.gearBuilder) || {};
     return { slots: g.slots || {}, enchants: g.enchants || {} };
   }
+  // A built-in list (Phase 1 BiS, Pre-raid BiS, Max Pre-BiS: "p1:", "bis:", "max:") is compared with what you wore right
+  // after it went on, not with the list's data: app.js adds to it on loading (a pre-raid list keeps your other enchants,
+  // a staff gets its +65), so the data alone would call a freshly worn list "changed". Kept for the next visit.
+  var BUILTIN_KEY = 'wfs.v3builtinWorn';
+  function builtinWorn() { try { return JSON.parse(localStorage.getItem(BUILTIN_KEY) || 'null'); } catch (e) { return null; } }
+  function keepBuiltinWorn(v) {
+    try { localStorage.setItem(BUILTIN_KEY, JSON.stringify({ v: v, worn: canon(wearing()) })); } catch (e) { /* not kept */ }
+  }
+  function isBuiltin(v) { return /^(p1|bis|max):/.test(v || ''); }
   function updateSetBar() {
     var sel = $('gbSetSel'), save = $('v3SetSave'), note = $('v3SetDirty');
     if (!sel || !save || !note) return;
@@ -1051,6 +1060,14 @@
       var co = Array.prototype.filter.call(sel.options, function (o) { return o.value === chosen && o.id !== 'v3SetChanged'; })[0];
       note.textContent = co ? 'Each build fights in its own list now. Choose a set in the list to wear it.' : '';
       showChanged(sel, s, !!co, co ? co.textContent.replace(/\s*\(\d+ items?\)$/, '') + ' · not worn' : '');
+    } else if (isBuiltin(chosen)) {
+      // user: re-choosing must put back every set, the built-in lists too. A list is never overwritten: Save stays off.
+      var bw = builtinWorn(), bo = Array.prototype.filter.call(sel.options, function (o) { return o.value === chosen && o.id !== 'v3SetChanged'; })[0];
+      if (!bw || bw.v !== chosen) { keepBuiltinWorn(chosen); bw = builtinWorn(); }   // first visit with this choice: as worn
+      var bdirty = !!bo && !!bw && bw.worn !== canon(wearing());
+      save.disabled = true;
+      note.textContent = bdirty ? 'What you wear differs from "' + bo.textContent + '": choose it again in the list to put it back on, or Save as new.' : '';
+      showChanged(sel, null, bdirty, bo ? bo.textContent + ' · changed' : '');
     } else {
       var dirty = !!s && (canon(s.slots || {}) !== canon(w.slots) || canon(s.enchants || {}) !== canon(w.enchants));
       save.disabled = !dirty;
@@ -1098,6 +1115,7 @@
       if (hasOption(sel, chosen)) sel.value = chosen;
       var load = $('gbSetLoad');
       if (load && !load.disabled) load.click();
+      if (isBuiltin(chosen)) keepBuiltinWorn(chosen);       // app.js's load is synchronous: this is the list as worn
       updateSetBar();
     });
     // before app.js's own handlers (capture): Wear it and Delete act on the chosen set; Save as new picks the new one
