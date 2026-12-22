@@ -376,7 +376,8 @@
   // the items' tooltips do (the user's own example: crit 9.79, hit 6.4). Shadow / Fire spell power alone are worth spell
   // power times the build's share of damage of that school: the same rule as app.js's Pawn scale and WL.gearValue, so the
   // site ranks items as the sim's own upgrade list does. Stats the sim gives no DPS worth (health, hp5, max mana) are 0,
-  // as are Spirit, MP5, Spell Penetration and Stamina when they were not measured (they are optional weights).
+  // as are Spirit, MP5 and Stamina when they were not measured (they are optional weights). spellPen is the sim's Pierce:
+  // that is the penetration stat the items carry ("3 Pierce"), and sixtyupgrades values item stats (Pawn maps it the same).
   var SIXTY_KEYS = ['intellect', 'spirit', 'stamina', 'mana', 'health', 'hp5', 'spellDamage', 'spellPen', 'mp5', 'fireDamage', 'shadowDamage', 'hit', 'crit', 'haste'];
   function sixtyRound(x) {
     if (x == null || !isFinite(x)) return 0;
@@ -388,7 +389,7 @@
     if (!w || !(w.w.sp > 1e-9)) return '';
     var sp = w.w.sp, share = (A.gbShareOf && A.gbShareOf(key)) || {};
     var per = function (k) { return w.w[k] != null ? w.w[k] / sp : 0; };
-    var v = { intellect: per('int'), spirit: per('spi'), stamina: per('sta'), mana: 0, health: 0, hp5: 0, spellDamage: 1, spellPen: per('spellPen'),
+    var v = { intellect: per('int'), spirit: per('spi'), stamina: per('sta'), mana: 0, health: 0, hp5: 0, spellDamage: 1, spellPen: per('pierce'),
       mp5: per('mp5'), fireDamage: share.fire || 0, shadowDamage: share.shadow || 0, hit: per('hitPct'), crit: per('critPct'), haste: per('hastePct') };
     var o = {};
     SIXTY_KEYS.forEach(function (k) { o[k] = sixtyRound(v[k]); });
