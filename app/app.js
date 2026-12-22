@@ -557,6 +557,15 @@
     gbSync();                                             // gear builder on (a loaded code): its sums into the sheet
     armorNote(); renderTotals(); tabCounts(); renderCdTl(); advNote(); renderGear(); renderGearEdit();
   }
+  // The fight's zones (comma-joined) from the zone box. The v3 page's box is a multiple select; new.html's and classic.html's
+  // single one shows only the first of several zones set on the v3 page, so while it still shows that first zone the
+  // others are kept: writing its one value back would drop zones that page cannot show. Choosing another zone there
+  // replaces them all, as the box shows.
+  function zoneOfBox(z, was) {
+    if (z.multiple) return Array.prototype.filter.call(z.selectedOptions, function (o) { return o.value; }).map(function (o) { return o.value; }).join(',');
+    was = String(was || '');
+    return z.value === was.split(',')[0] ? was : z.value;
+  }
   // Round 177: a consumable's tooltip (the slots and their lists) and the slots' faces from the check boxes.
   function conTip(k) {
     var o = cfg.consumables[k];
@@ -910,7 +919,7 @@
     cfg.options.activesPolicy = $('o_actives').value;
     cfg.fight.precast = $('precast').value;
     cfg.fight.durationVarMode = $('durVarMode').value === 'sec' ? 'sec' : 'pct';   // round 315
-    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = $('zone').multiple ? Array.prototype.filter.call($('zone').selectedOptions, function (o) { return o.value; }).map(function (o) { return o.value; }).join(',') : $('zone').value;   // round 209; several zones: v3.html
+    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = zoneOfBox($('zone'), cfg.fight.zone);   // round 209; several zones: v3.html
     gbSync();
     armorNote(); renderTotals(); tabCounts(); renderCdTl();
     if (gb().on) renderGear();

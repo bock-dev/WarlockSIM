@@ -1001,6 +1001,10 @@
   // "<set> · changed" (a hidden option), so choosing the set again is a change and puts it back on (user: "I can't simply
   // equip set 1 again by selecting it to restore the setup" — re-choosing the selected option fires no change event).
   var chosen = null, adoptNext = false, CHANGED = 'v3changed';
+  // Your sets are keyed by their place in the list (app.js splices on delete), so after a delete the next set takes the
+  // deleted one's value: the name of a deleted chosen set is kept here so the bar shows that nothing is chosen, rather
+  // than comparing your gear with (and letting Save overwrite) the set that moved into its place.
+  var deletedName = null, delBefore = null;
   function hasOption(sel, v) { return v != null && Array.prototype.some.call(sel.options, function (o) { return o.value === v && o.id !== 'v3SetChanged'; }); }
   function chosenOwn() {
     var v = chosen;
@@ -1044,7 +1048,8 @@
     if (!sel || !save || !note) return;
     // app.js re-renders the options (its own value then falls back to the first set): the choice is ours. "Save as new"
     // and a deleted set are the times app.js's value is the new choice.
-    if (adoptNext || !hasOption(sel, chosen)) { if (sel.value !== CHANGED) chosen = sel.value; adoptNext = false; }
+    if (adoptNext) deletedName = null;
+    if (deletedName == null && (adoptNext || !hasOption(sel, chosen))) { if (sel.value !== CHANGED) chosen = sel.value; adoptNext = false; }
     var s = chosenOwn(), w = wearing(), c = WL.APP && WL.APP.cfg;
     // In a gear mode (each build in its own list) the builder shows a list, not what you wear: saving it into your set
     // would overwrite the set with that list, so Save is off and the note says how to wear the set again.
@@ -1052,7 +1057,12 @@
     var row = sel.closest('.gbsets'), load = $('gbSetLoad');
     if (row) row.classList.toggle('v3list', !!(c && c.gearMode));
     if (load) load.textContent = 'Wear it';
-    if (c && c.gearMode) {
+    if (deletedName != null) {
+      // The placeholder keeps the list off any set until you choose one, and choosing then is a change that wears it.
+      save.disabled = true;
+      note.textContent = 'Gear set "' + deletedName + '" deleted: choose a set in the list to wear it.';
+      showChanged(sel, null, true, 'No set chosen');
+    } else if (c && c.gearMode) {
       save.disabled = true;
       // Only about a set of yours: with a built-in list chosen, the pane's own line already explains the gear mode.
       // Each build fights in its own list, so nothing chosen here is worn: the list says so ("… · not worn"), and choosing
@@ -1076,7 +1086,8 @@
       showChanged(sel, s, dirty);
     }
     if (note.title !== note.textContent) note.title = note.textContent;   // the line is cut to one line (v3.css)
-    try { if (chosen != null) localStorage.setItem(SET_KEY, chosen); } catch (e) { /* not kept */ }
+    // A deleted choice is forgotten too: its index now names another set, which the next visit would take as yours.
+    try { if (chosen != null) localStorage.setItem(SET_KEY, chosen); else localStorage.removeItem(SET_KEY); } catch (e) { /* not kept */ }
   }
   // Whether you are wearing your own gear (Custom with the gear builder on) rather than one of the gear modes' lists. app.js
   // reads it at start ('wfs.v3own') to put you back in your own gear on the next visit.
@@ -1107,7 +1118,7 @@
     chosen = sel.value;
     sel.addEventListener('change', function () {
       if (sel.value === CHANGED) return;
-      chosen = sel.value;
+      chosen = sel.value; deletedName = null;
       var opt = $('v3SetChanged');
       if (opt) opt.remove();
       // In a gear mode (each build in its own BiS list) nothing in the builder is worn: Custom first (the toolbar's own
@@ -1126,7 +1137,18 @@
       if (!b) return;
       realValue();
       if (b.id === 'gbSetSave') adoptNext = true;
+      // The first Delete click only arms it (app.js's two-click delete): whether a set went is known after its handler.
+      if (b.id === 'gbSetDel') delBefore = { v: sel.value, len: ownSets().length, name: (ownSets()[+sel.value] || {}).name };
     }, true);
+    // after app.js's own handler (bubble): a set was deleted when the list got shorter
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#gbSetDel'), d = delBefore;
+      delBefore = null;
+      if (!b || !d || ownSets().length >= d.len) return;
+      if (d.v === chosen) { chosen = null; deletedName = d.name || 'set'; }
+      else if (/^\d+$/.test(chosen || '') && +chosen > +d.v) chosen = String(+chosen - 1);   // a set below it moved up
+      updateSetBar();
+    });
     save.addEventListener('click', function () {
       var s = chosenOwn();
       if (!s || !name || !saveAs) return;

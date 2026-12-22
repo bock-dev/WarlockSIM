@@ -104,28 +104,32 @@
     });
     return best;
   }
-  // The build's stat weights in DPS per point, with spell power split by its own spell damage per school.
-  function weightsFor(k, row) {
+  // The build's stat weights in DPS per point. Shadow / Fire spell power count as spell power times that school's share
+  // of ALL the build's damage (app.js's gbShareOf: pet, items and the like are in the total), as WL.gearValue does, so
+  // the picker, the gear-change estimate, Upgrades and the sixtyupgrades weights agree.
+  function weightsFor(k) {
     var W = (A.weights || {})[k] || ((WL.DEFAULT_RESULTS || {}).weights || {})[k];
     if (!W || !W.w) return null;
-    var w = W.w, sch = { shadow: 0, fire: 0 };
-    Object.keys((row && row.bySpell) || {}).forEach(function (s) {
-      var sp = WL.SPELLS[s];
-      if (sp && sch[sp.school] != null) sch[sp.school] += row.bySpell[s].dmg || 0;
-    });
-    var tot = sch.shadow + sch.fire;
-    return { sp: w.sp || 0, shadowSp: tot ? (w.sp || 0) * sch.shadow / tot : 0, fireSp: tot ? (w.sp || 0) * sch.fire / tot : 0,
+    var w = W.w, sp = w.sp || 0, share = (A.gbShareOf && A.gbShareOf(k)) || {};
+    return { sp: sp, shadowSp: sp * (share.shadow || 0), fireSp: sp * (share.fire || 0),
       hitPct: w.hitPct || 0, critPct: w.critPct || 0, hastePct: w.hastePct || 0, int: w.int || 0, pierce: w.pierce || 0,
-      sta: w.sta || 0, spi: w.spi || 0, mp5: w.mp5 || 0 };
+      spellPen: w.spellPen || 0, sta: w.sta || 0, spi: w.spi || 0, mp5: w.mp5 || 0 };
   }
   function value(st, w) { return Object.keys(st || {}).reduce(function (s, k) { return s + (w[k] || 0) * (+st[k] || 0); }, 0); }
+  // An enchant entry's worth: a listed enchant ({ id }) by WL.ENCHANTS, one you typed in ({ custom }) by its own stats.
+  function enchVal(entry, w) { var e = WL.gearEnchant(entry); return e ? value(e.stats, w) : 0; }
   // { dps, exact, row } for build k in the gear you wear now.
   function estimate(k) {
     var row = rowFor(k);
     if (!row) return null;
     if (!A.dirty) return { dps: row.dps, exact: true, row: row };
-    var w = weightsFor(k, row), now = A.cfg.gear || {}, then = (A.runCfg && A.runCfg.gear) || {}, d = {};
+    // In a gear mode (Phase 1 BiS and the like) every build fights in its OWN list, while cfg.gear holds only the list of
+    // the build on show: WL.cfgFor (the engine's own step) gives each build the gear it was simmed in, and the gear it
+    // would fight in now (its list again, or your own gear once a slot change made it Custom). Outside a gear mode it
+    // hands back the config as it is, so this is cfg.gear − runCfg.gear as before.
+    var w = weightsFor(k), b = row.build, d = {};
     if (!w) return { dps: row.dps, exact: false, row: row };
+    var now = WL.cfgFor(b, A.cfg).gear || {}, then = (A.runCfg && WL.cfgFor(b, A.runCfg).gear) || {};
     Object.keys(w).forEach(function (s) { d[s] = (+now[s] || 0) - (+then[s] || 0); });
     return { dps: row.dps + value(d, w), exact: false, row: row };
   }
@@ -136,7 +140,10 @@
   // row around it is what the keyboard reaches; the link is for the mouse.
   function whHref(ref) { return 'https://www.wowhead.com/forever/' + ref; }   // ref: item=<id>, or an enchant's spell=<id> / item=<id> (WL.ENCHANTS .wh)
   function whA(ref, inner) { return '<a class="v3wh" href="' + whHref(ref) + '" target="_blank" rel="noopener" tabindex="-1">' + inner + '</a>'; }
-  function whName(id, it) { return whA('item=' + (+id), esc(it.name)); }
+  // Only a real item id gets a link: an item you typed in yourself ({ custom }) has none, and "item=NaN" leads nowhere.
+  function whItem(id, inner) { return +id > 0 ? whA('item=' + (+id), inner) : inner; }
+  function whName(id, it) { return whItem(id, esc(it.name)); }
+  function entryId(e) { return e && (e.custom ? e.custom.id : e.id); }   // an imported item typed in may carry its id
   // A plain click on a name does what the slot or row does (the link must not take you away); with Ctrl / Cmd / Shift
   // the browser opens Wowhead and the pane does nothing.
   function whClick(e) {
@@ -215,7 +222,7 @@
     // an enchant kept from before the two-hand check (a saved state, an old link) on a one-hander: say that it adds nothing
     var enT = en ? enchName(ee.id, en) + (WL.enchantFits(s, ee, it) ? '' : ' (two-handed weapons only: adds nothing)') : '';
     return '<button type="button" class="v3slot' + right + '" data-v3slot="' + s + '" aria-expanded="' + (picking === s) + '" title="' + esc(it ? it.name + ' — click to change' : 'Click to choose an item') + '">' +
-      (it ? whA('item=' + (+g.slots[s].id), iconHtml(it)) : iconHtml(null)) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(g.slots[s].id, it) : 'Empty') + '</b>' +
+      (it ? whItem(entryId(g.slots[s]), iconHtml(it)) : iconHtml(null)) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(entryId(g.slots[s]), it) : 'Empty') + '</b>' +
       (en || zt ? '<em>' + esc(enT) + (en && zt ? ' · ' : '') + zt + '</em>' : '') + '</span></button>';
   }
 
@@ -248,8 +255,11 @@
     setHtml($('v3dL'), SLOTS_L.map(function (s) { return slotHtml(s, ''); }).join(''));
     setHtml($('v3dR'), SLOTS_R.map(function (s) { return slotHtml(s, ' r'); }).join(''));
     setHtml($('v3dW'), SLOTS_W.map(function (s) { return slotHtml(s, ''); }).join(''));
-    var sel = $('v3dBuild');
-    sel.innerHTML = bl.map(function (b) { return '<option value="' + esc(b.key) + '"' + (b.key === buildKey ? ' selected' : '') + '>' + esc(b.short || b.name) + '</option>'; }).join('');
+    // Rewritten only when the builds changed: render runs on every change, and new options close a list that is open
+    // (and a click on the rail landing between two writes was lost). The value is set apart, so it needs no rewrite.
+    var sel = $('v3dBuild'), opts = bl.map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.short || b.name) + '</option>'; }).join('');
+    if (sel._v3html !== opts) { sel._v3html = opts; sel.innerHTML = opts; }
+    if (sel.value !== buildKey) sel.value = buildKey;
     var b = bl.filter(function (x) { return x.key === buildKey; })[0] || bl[0], e = estimate(buildKey), race = chosenRace();
     var raceName = e ? ((WL.RACES[e.row.race] || {}).name || e.row.race) : (race ? (WL.RACES[race] || {}).name : '');
     $('v3dRace').textContent = raceName || 'Your character';
@@ -282,11 +292,11 @@
     var fits = bl.map(function (x) { return [x, estimate(x.key)]; }).filter(function (p) { return p[1]; }).sort(function (p, q) { return q[1].dps - p[1].dps; });
     if (fits.length) {
       var hi = fits[0][1].dps, lo = fits[fits.length - 1][1].dps * 0.95;
-      $('v3dFits').innerHTML = fits.map(function (p) {
+      setHtml($('v3dFits'), fits.map(function (p) {
         return '<button type="button" class="v3fit" data-v3build="' + esc(p[0].key) + '" aria-current="' + (p[0].key === buildKey) + '"><span>' + esc(p[0].short || p[0].name) + '</span><b>' + fmt(p[1].dps) + '</b>' +
           '<i style="width:' + Math.max(2, (p[1].dps - lo) / ((hi - lo) || 1) * 100) + '%"></i></button>';
-      }).join('');
-    } else $('v3dFits').innerHTML = '<p class="v3muted">Press Sim! to compare the builds in your gear.</p>';
+      }).join(''));
+    } else setHtml($('v3dFits'), '<p class="v3muted">Press Sim! to compare the builds in your gear.</p>');
     $('v3dFitsFor').textContent = race ? 'as ' + (WL.RACES[race] || {}).name : 'each in its best race';
     renderPicker();
   }
@@ -298,10 +308,10 @@
     box.classList.toggle('open', !!picking);
     if (!picking) return;
     var s = picking, g = gearB(), cur = itemOf(g.slots[s]), row = rowFor(buildKey);
-    var w = weightsFor(buildKey, row) || { sp: 1 };
+    var w = weightsFor(buildKey) || { sp: 1 };
     var b = builds().filter(function (x) { return x.key === buildKey; })[0] || {};
     $('v3pTitle').textContent = LABEL[s] + ' · sorted for ' + (b.short || b.name || '');
-    setHtml($('v3pCur'), (cur ? whA('item=' + (+g.slots[s].id), iconHtml(cur)) : iconHtml(null)) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + (cur ? whName(g.slots[s].id, cur) : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
+    setHtml($('v3pCur'), (cur ? whItem(entryId(g.slots[s]), iconHtml(cur)) : iconHtml(null)) + '<span class="v3st"><small>Wearing</small><b class="' + (cur ? QCLASS[cur.quality] || '' : '') + '">' + (cur ? whName(entryId(g.slots[s]), cur) : 'Nothing') + '</b><small>' + esc(cur ? statLine(cur.stats) : '') + '</small></span>' +
       (cur ? '<button type="button" class="ghost sm" data-v3remove>Take off</button>' : ''));
     var types = typesOf(s), E = WL.ENCHANTS || {};
     var curEn = (g.enchants || {})[s];
@@ -322,12 +332,25 @@
     if (ptab === 'ench') { renderEnchants(s, ench, curEn, w); return; }
     var q = $('v3pFind').value.trim().toLowerCase();
     var curVal = value(cur && statsFor(g.slots[s].id, cur), w);
-    // A two-hander empties the off hand, so the off hand's value counts against it.
-    var offVal = s === 'mainHand' ? value((itemOf(g.slots.offHand) || {}).stats, w) : 0;
+    // A two-hander empties the off hand, so the off hand's value (its item and its enchant) counts against it.
+    var offE = g.slots.offHand, offIt = itemOf(offE);
+    var offVal = s === 'mainHand' && offIt ? value(statsFor(offE.id, offIt), w) + enchVal((g.enchants || {}).offHand, w) : 0;
+    // Putting on a weapon also changes its enchant, as putOn does (WL.gearFixWeapon): a two-hander gets +65 Spell Power, a
+    // one-hander loses a two-hand-only enchant and gets one back (oneHandEnchantFor). So a weapon is worth its stats plus
+    // the enchant it will end up with, minus the enchant on now; else a staff would rank 65 spell power too low.
+    var curEnVal = s === 'mainHand' && cur && WL.enchantFits('mainHand', curEn, cur) ? enchVal(curEn, w) : 0, ohBack;
+    function weaponGain(it) {
+      var ne = WL.weaponEnchantFor(it, curEn || null), ce = curEn && !curEn.custom ? E[curEn.id] : null;
+      if (!ne && it.slot !== 'twoHand' && ce && ce.twoHand) {
+        if (ohBack === undefined) ohBack = oneHandEnchantFor(it);   // the same for every one-hander: worked out once
+        ne = ohBack && ohBack.entry;
+      }
+      return enchVal(ne, w) - curEnVal - (it.slot === 'twoHand' ? offVal : 0);
+    }
     var list = Object.keys(WL.ITEMS).filter(function (id) {
       var it = WL.ITEMS[id];
       return types.indexOf(it.slot) >= 0 && (s !== 'mainHand' || handOk(it)) && !(phase && (it.phase || 1) > phase) && (!q || (it.name + ' ' + (it.from || '')).toLowerCase().indexOf(q) >= 0);
-    }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(statsFor(id, it), w) - curVal - (it.slot === 'twoHand' ? offVal : 0)]; })
+    }).map(function (id) { var it = WL.ITEMS[id]; return [id, it, value(statsFor(id, it), w) - curVal + (s === 'mainHand' ? weaponGain(it) : 0)]; })
       .sort(function (x, y) { return y[2] - x[2]; }).slice(0, 60);
     var worn = g.slots[s] && g.slots[s].id;
     setHtml($('v3pList'), list.map(function (x) {
@@ -374,7 +397,7 @@
     var last = null;
     try { last = JSON.parse(localStorage.getItem(OH_KEY) || 'null'); } catch (e) { last = null; }
     if (last && (last.custom || (WL.ENCHANTS || {})[last.id]) && WL.enchantFits('mainHand', last, weapon)) return { entry: last, why: 'your last one' };
-    var E = WL.ENCHANTS || {}, w = weightsFor(buildKey, rowFor(buildKey)) || { sp: 1 }, types = typesOf('mainHand'), best = null, bv = 0;
+    var E = WL.ENCHANTS || {}, w = weightsFor(buildKey) || { sp: 1 }, types = typesOf('mainHand'), best = null, bv = 0;
     Object.keys(E).forEach(function (id) {
       var e = E[id];
       if (e.noDps || !(e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === 'mainHand'; }))) return;
@@ -575,6 +598,10 @@
     ['#char', 'Buffs & Fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
     ['#buildPanel', 'Results', 'Every build with every race, simulated over many fights. Click a row: its numbers show in the analytics beside it: damage by spell, the fights, stat weights, upgrades.', 'res'],
   ];
+
+  // The numbers behind the pane, for tests/test-v3-review.js: the weights and estimates are easy to get subtly wrong
+  // (school shares, gear-mode lists) and the drawn text rounds them.
+  WL.V3CHAR = { weightsFor: weightsFor, estimate: estimate };
 
   N.module('v3char', {
     ready: function (api) {
