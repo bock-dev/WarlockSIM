@@ -55,7 +55,7 @@
   function viewFor(t) {
     if (!t || !t.closest) return null;
     if (t.closest('#buildPanel, #dock, .topcard')) return 'res';
-    if (t.closest('#pane_gear, #v3doll, #v3pick')) return 'char';
+    if (t.closest('#pane_gear, #v3doll, #v3pick, #tab_gear')) return 'char';   // #tab_gear: the 5 key (core's step 5)
     if (t.closest('#char')) return 'raid';
     return null;
   }
@@ -170,6 +170,12 @@
     return b;
   }
   function addNote(b, el) {
+    // help.js may have folded it behind its own "ⓘ more" first: that was a second (i) inside this one (user: "there's a
+    // nested info button"). Its nodes go back in place; help.js skips .v3infotext from now on.
+    var more = el.querySelector(':scope > .hx-more'), tog = el.querySelector(':scope > .hx-tog');
+    if (more) { while (more.firstChild) el.insertBefore(more.firstChild, more); more.remove(); }
+    if (tog) tog.remove();
+    if (more || tog) el.classList.remove('hx', 'hx-cut', 'hx-open');
     el.setAttribute('data-v3info', '');
     el.classList.add('v3infotext');
     b._v3notes.push(el);
@@ -800,7 +806,7 @@
   }
   function watchResults() {
     var pend = false;
-    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); dotsLegend(); timelineLegend(); logRows(); sixtyButtons(); }
+    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); dotsLegend(); timelineLegend(); logRows(); sixtyButtons(); dockRanks(); }
     var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
     ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
     run();
@@ -908,6 +914,11 @@
       el._v3btn = b;
       addNote(b, el);
     });
+    // Consumables' (i) goes on its tool row, after "one per group · click a slot to choose", instead of on a line of its
+    // own; v3.css shows its note right under that row (column.css put the note under all the slots: user, "the text for
+    // the consumables info button is at the bottom of the page").
+    var cb = document.querySelector('#pane_cons > .v3info'), cmeta = document.querySelector('#pane_cons > .ptools > .meta');
+    if (cb && cmeta) cmeta.parentNode.insertBefore(cb, cmeta.nextSibling);
     // a heading's "(…)" (Pet scaling's "(10% SP / 1 AP per 6 SP — measured in Forever)"), with its hover text
     Array.prototype.forEach.call(document.querySelectorAll('#char legend'), function (lg) {
       if (lg.hasAttribute('data-v3info') || lg.closest('#pane_gear') || lg.children.length) return;
@@ -1105,6 +1116,54 @@
     updateSetBar();
   }
 
+  // ---------- the keys 1-7 show their number where they go (user: "add a number (similar to build editor)") ----------
+  // 1-4 are the build editor's numbered steps already; 5 is the gear (the Character view, its gear set bar), 6 the Buffs &
+  // consumables tab, 7 Fight & pets (core's focusStep targets). Same round badge as the editor's steps.
+  function keyBadges() {
+    var sel = $('gbSetSel');
+    [[sel && sel.closest('.gbsets'), 5], [$('tab_buffs'), 6], [$('tab_fight'), 7]].forEach(function (x) {
+      var el = x[0];
+      if (!el || el.querySelector(':scope > .v3key')) return;
+      var i = document.createElement('i');
+      i.className = 'v3key'; i.textContent = x[1]; i.setAttribute('aria-hidden', 'true');
+      i.title = 'Key ' + x[1];
+      el.insertBefore(i, el.firstChild);
+      el.setAttribute('aria-keyshortcuts', String(x[1]));
+    });
+  }
+
+  // ---------- Buffs & consumables: "Approx. DPS value" (user), the switch for the numbers on the tiles and slots ----------
+  function worthLabels() {
+    Array.prototype.forEach.call(document.querySelectorAll('#char label.cworth'), function (l) {
+      Array.prototype.forEach.call(l.childNodes, function (t) {
+        if (t.nodeType === 3 && t.nodeValue.trim() === 'DPS worth') t.nodeValue = ' Approx. DPS value';
+      });
+    });
+  }
+
+  // ---------- Fight & pets: the columns at least as wide as "Healed for [1000] hp every [10] sec." (user) ----------
+  // The sentence keeps one line (v3.css), so the columns' width is its own: measured once it is shown (0 while the tab or
+  // the view is hidden), again when the font size changes it. Its width does not depend on the columns, so no loop.
+  function fightColumns() {
+    var row = document.querySelector('#pane_fight .v3heal'), cols = row && row.closest('.fcols');
+    if (!row || !cols || !window.ResizeObserver) return;
+    new ResizeObserver(function () {
+      var w = Math.ceil(row.getBoundingClientRect().width);
+      if (w > 0 && cols.style.getPropertyValue('--v3fcol') !== w + 'px') cols.style.setProperty('--v3fcol', w + 'px');
+    }).observe(row);
+  }
+
+  // ---------- talents: a rank not at its maximum shows at a glance (user: "without mousing over the talent first") ----------
+  // The editor's badge reads "2/5" (v3.css shows its "/5"); the dock's Talents & rotation trees had only "2" (dock.js, the
+  // rank in its tooltip): the same "2/5" there. Written only while it still lacks the "/5".
+  function dockRanks() {
+    Array.prototype.forEach.call(document.querySelectorAll('#dockbody .treebox .tcell .rk'), function (rk) {
+      if (rk.querySelector('i')) return;
+      var m = /^(\d+)\/(\d+)$/.exec(rk.title || '');
+      if (m && rk.textContent.trim() === m[1]) rk.innerHTML = '<b>' + m[1] + '</b><i>/' + m[2] + '</i>';
+    });
+  }
+
   N.module('v3', {
     init: function () {
       buildNav();
@@ -1114,8 +1173,11 @@
       arrangeCharacter();
       arrangeGearSets();
       mergeConsumables();
+      keyBadges();
+      worthLabels();
       show(view);
       infoize();
+      fightColumns();
       shareMenu();
       shareBox();
       rankNotes();

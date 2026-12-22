@@ -69,6 +69,19 @@ const V3_EDITS = [
   ['you have off">What each raid buff and debuff is worth</button>', 'you have off">Raid buff &amp; debuff value</button>'],
   ['<option value="buffs">What each raid buff and debuff is worth</option>', '<option value="buffs">Raid buff &amp; debuff value</option>'],
   ['<b>What each raid buff and debuff is worth</b>', '<b>Raid buff &amp; debuff value</b>'],
+  // Fight & pets (user): "Iterations" for the fight count, and the healing as one sentence, "Healed for [1000] hp every
+  // [10] sec." (v3.css keeps it on one line and app/v3/v3.js makes its column at least that wide). Same ids, so app.js
+  // and column.js read and mark them as before.
+  ['<label class="f" for="iterations">Fights per combo<input',
+    '<label class="f" for="iterations" title="How many fights are simulated for each build and race. More iterations give steadier numbers (a smaller ±) but a slower Sim!.">Iterations<input'],
+  ['<label class="f" for="healAmount" title="Health you are healed for each time. 0 = nobody heals you.">Healed for (health)<input id="healAmount" type="number" min="0" step="100"></label>',
+    '<div class="v3heal"><label for="healAmount" title="Health you are healed for each time. 0 = nobody heals you.">Healed for <input id="healAmount" type="number" min="0" step="100"></label> <span>hp</span>'],
+  ['<label class="f" for="healEvery" title="Seconds between two heals; the first one comes after this many seconds.">… every (s)<input id="healEvery" type="number" min="0" step="1"></label>',
+    '<label for="healEvery" title="Seconds between two heals; the first one comes after this many seconds.">every <input id="healEvery" type="number" min="0" step="1"></label> <span>sec.</span></div>'],
+  // the keys 1-7 (user: every place they go shows its number): in v3 the gear has a view of its own (Character), so 5
+  // goes there and this view of the column is 6-7 (app/v3/v3.js puts the numbers on the gear set bar and the tabs)
+  ['data-view="char" aria-selected="true">Character &amp; fight<span class="sn" aria-hidden="true">5–7</span>',
+    'data-view="char" aria-selected="true">Character &amp; fight<span class="sn" aria-hidden="true">6–7</span>'],
   ["<title>Xn's Forever Warlock Sim</title>", "<title>Xn's Warlock Sim - Fork by Bock</title>"],
   ["<h1>Xn's Forever Warlock Sim</h1>", "<h1>Xn's Warlock Sim - Fork by Bock</h1>"],
   ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],

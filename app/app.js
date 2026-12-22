@@ -2609,7 +2609,7 @@
     };
     var verdict = '<div class="wide cmpverdict"><p><b>' + (Math.abs(gap) < 0.05 ? 'A and B are level' : 'B is ' + fmt(Math.abs(gap), 1) + ' DPS (' + Math.abs(gapPct).toFixed(2) + '%) ' + (gap > 0 ? 'ahead of' : 'behind') + ' A') + '</b> — ' +
       (clear ? 'a clear difference' : 'too close to call') + ': together the two results are good to about ±' + fmt(margin, 1) + ' DPS' +
-      (clear ? '.' : '. More fights per combo (Fight &amp; pets) would narrow that.') + '</p>' +
+      (clear ? '.' : '. More ' + (document.body.classList.contains('v3') ? 'iterations' : 'fights per combo') + ' (Fight &amp; pets) would narrow that.') + '</p>' +   // v3 names that field Iterations
       (swings.length ? '<p class="meta">Where B gains: ' + (top3(1) || '–') + '<br>Where B loses: ' + (top3(-1) || '–') + '</p>' : '') + '</div>';
 
     // ---- where the time goes: seconds per fight spent on each spell (cast, channel or GCD), Life Tap, idle (round 115) ----

@@ -25,12 +25,12 @@
 <link rel="stylesheet" href="app/new/gear.css?v=9aa5124925">
 <link rel="stylesheet" href="app/new/editor.css?v=af3dd4d71a">
 <link rel="stylesheet" href="app/new/charts.css?v=86bbf93921">
-<link rel="stylesheet" href="app/v3/v3.css?v=790a121d10">
+<link rel="stylesheet" href="app/v3/v3.css?v=53baf77af2">
 <script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <!-- app/new/help.js: long help notes fold behind "ⓘ more". Deferred, so it starts after app/new/boot.js; it links its own
      app/new/help.css (the style-file list above is fixed by tests/test-new-layout.js). -->
-<script src="app/new/help.js?v=f61af2a1ba" defer></script>
+<script src="app/new/help.js?v=41100f2c6c" defer></script>
 </head>
 <body class="v3">
 <div class="app" id="app">
@@ -368,7 +368,7 @@
     </div>
     <div class="cvrow">
     <div class="cviews" id="cviews" role="tablist" aria-label="Your character, the build editor, codes and batch">
-      <button type="button" role="tab" data-view="char" aria-selected="true">Character &amp; fight<span class="sn" aria-hidden="true">5–7</span></button>
+      <button type="button" role="tab" data-view="char" aria-selected="true">Character &amp; fight<span class="sn" aria-hidden="true">6–7</span></button>
       <button type="button" role="tab" data-view="build" aria-selected="false">Build editor<span class="sn" aria-hidden="true">1–4</span><span class="dot" data-cdraft hidden title="Your draft has changes"> •</span></button>
       <button type="button" role="tab" data-view="io" aria-selected="false">Codes &amp; batch</button>
     </div>
@@ -438,13 +438,13 @@
         <div class="fcols">
         <fieldset><legend>Fight</legend>
           <label class="f" for="duration">Duration (s)<input id="duration" type="number" min="10" step="10"></label>
-          <label class="f" for="iterations">Fights per combo<input id="iterations" type="number" min="10" step="100"></label>
+          <label class="f" for="iterations" title="How many fights are simulated for each build and race. More iterations give steadier numbers (a smaller ±) but a slower Sim!.">Iterations<input id="iterations" type="number" min="10" step="100"></label>
           <label class="f" for="executePct">Execute below (% HP)<input id="executePct" type="number" min="0" max="100"></label>
           <label class="f" for="precast" style="grid-template-columns: minmax(0, 96px) minmax(56px, 114px)" title="A precast is a spell you start before the pull so that its cast finishes as the fight timer starts. It lands at second 0, its cast time costs no fight time, its mana is already spent and its cooldown starts at second 0. Only spells with a cast bar can be precast. A build that cannot precast the chosen spell (Incinerate without the talent, Corruption made instant by talents) starts the fight as usual. Your cooldowns are not used for it.">Precast<select id="precast"></select></label>
         </fieldset>
         <fieldset><legend title="Your health is simulated: Life Tap costs 424 health, Hellfire burns you every second, a Demonic Rune costs 800 and a Goblin Sapper hurts you too. Drain Life, Siphon Life, Death Coil and Touch of the Grave give health back (their damage × the leech factor below). Items with health per 5 seconds, your Demon Armor (below), and a Troll's Regeneration (a fifth of it), keep regenerating in combat every 2.02 s. Without enough health a Life Tap has to wait. Damage from the boss is not simulated.">Healing you receive</legend>
-          <label class="f" for="healAmount" title="Health you are healed for each time. 0 = nobody heals you.">Healed for (health)<input id="healAmount" type="number" min="0" step="100"></label>
-          <label class="f" for="healEvery" title="Seconds between two heals; the first one comes after this many seconds.">… every (s)<input id="healEvery" type="number" min="0" step="1"></label>
+          <div class="v3heal"><label for="healAmount" title="Health you are healed for each time. 0 = nobody heals you.">Healed for <input id="healAmount" type="number" min="0" step="100"></label> <span>hp</span>
+          <label for="healEvery" title="Seconds between two heals; the first one comes after this many seconds.">every <input id="healEvery" type="number" min="0" step="1"></label> <span>sec.</span></div>
           <label class="f" for="leechFactor" title="Drain Life, Siphon Life, Death Coil and Touch of the Grave heal you for their damage times this factor, which the target sets: 1.0 on a level 60 creature in combat logs, about 0.73 on a level 61, mostly 0.5 to 1.0. A level 63 boss is not measured: 1 (the full heal) by default.">Leech heals (× damage)<input id="leechFactor" type="number" min="0" max="2" step="0.05"></label>
           <label class="c" for="o_demonArmor" title="Your own Demon Armor, kept up the whole fight (cast before the pull). In the game: 570 armor, 15 Shadow resistance and 15 health per 5 seconds; Demonic Aegis raises all three by 15% / 30%. Only the health counts here: it regenerates in combat every 2.02 s like the health per 5 seconds of items (0.404 of it a tick). The armor and the Shadow resistance do nothing, because the boss does not hit you. Off: no Demon Armor."><input id="o_demonArmor" type="checkbox"> Demon Armor (yours)</label>
         </fieldset>
@@ -901,8 +901,8 @@
 <script src="app/new/gear.js?v=17c4c801fe"></script>
 <script src="app/new/editor.js?v=223ae7f71e"></script>
 <script src="app/new/charts.js?v=c8cfd21966"></script>
-<script src="app/app.js?v=4ef8aae605"></script>
-<script src="app/v3/v3.js?v=46ab9b562c"></script>
+<script src="app/app.js?v=24230f41ee"></script>
+<script src="app/v3/v3.js?v=2712beb7ae"></script>
 <script src="app/v3/char.js?v=06163b06a6"></script>
 <script src="app/new/boot.js?v=120d45da9e"></script>
 </body>
