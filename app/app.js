@@ -383,7 +383,7 @@
     if (t.id && t.id.indexOf('b_') === 0 && t.checked) {               // raid buffs of one group do not stack either (round 118)
       var bg = (cfg.buffs[t.id.slice(2)] || {}).group;
       if (bg) Object.keys(cfg.buffs).forEach(function (k) { if (cfg.buffs[k].group === bg && 'b_' + k !== t.id) $('b_' + k).checked = false; });
-      var bt = cfg.buffs[t.id.slice(2)];                             // … nor do buffs that cannot be up together (`excl` tags; none today)
+      var bt = cfg.buffs[t.id.slice(2)];                             // … nor do buffs that cannot be up together (`excl` tags: Moonkin Aura / Leader of the Pack)
       if (bt) Object.keys(cfg.buffs).forEach(function (k) { if (WL.buffsClash(bt, cfg.buffs[k])) $('b_' + k).checked = false; });
     }
     if (t.id === 'cdSelT') cdSetSelTime(parseFloat(t.value));          // seconds box of the selected timeline block (round 92)
@@ -484,7 +484,7 @@
     ['o_petSpellLock', 'fight', 'petSpellLock'], ['o_petSoothingKiss', 'fight', 'petSoothingKiss']];
   function initSettings() {
     preBisShow();                       // round 211: Pre-BiS → the gear builder holds the list of the build under "Value for"
-    // Buffs that cannot be up together (`excl` tags, none today): a loaded code may have several of them on. Show what the
+    // Buffs that cannot be up together (`excl` tags: Moonkin Aura / Leader of the Pack): a loaded code may have several of them on. Show what the
     // sim counts — the first listed — not a tick that does nothing.
     var actB = WL.activeBuffs(cfg);
     Object.keys(cfg.buffs).forEach(function (k) { var b = cfg.buffs[k]; if (b.on && b.excl && actB.indexOf(b) < 0) b.on = false; });
