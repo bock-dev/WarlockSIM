@@ -107,18 +107,22 @@
 
         T.group('v3 review: the estimate in each build\'s own list');
         // The run was in a gear mode (each build in its own list); wearing a set made the gear Custom.
-        var rc = A.runCfg, off = 0, okAll = true, bad = [];
+        var rc = A.runCfg, off = 0, okAll = true, bad = [], intMoved = 0, cpi = A.cfg.combat.critPerInt;
         T.ok(!!(w.WL.isGearListMode(rc.gearMode) && !A.cfg.gearMode && A.dirty), 'the last run was in a gear mode, the gear is Custom now', rc.gearMode + ' / ' + A.cfg.gearMode);
         A.results.map(function (r) { return r.build.key; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).forEach(function (bk) {
           var e = V.estimate(bk), wb = V.weightsFor(bk);
           if (!e || !wb) return;
-          var then = w.WL.cfgFor(e.row.build, rc).gear, want = 0;
-          Object.keys(wb).forEach(function (s) { want += wb[s] * ((+A.cfg.gear[s] || 0) - (+then[s] || 0)); });
+          var then = w.WL.cfgFor(e.row.build, rc).gear, want = 0, dd = {};
+          Object.keys(wb).forEach(function (s) { dd[s] = (+A.cfg.gear[s] || 0) - (+then[s] || 0); });
+          // the sheet's crit holds Intellect's crit, which the Int weight already counts: taken out once (2026-12-22)
+          if (dd.int) { intMoved++; dd.critPct -= dd.int * cpi; }
+          Object.keys(wb).forEach(function (s) { want += wb[s] * dd[s]; });
           if (JSON.stringify(then) !== JSON.stringify(rc.gear)) off++;
           if (!near(e.dps - e.row.dps, want, 1e-6)) { okAll = false; bad.push(bk + ' ' + (e.dps - e.row.dps) + ' vs ' + want); }
         });
         T.ok(off > 0, 'some builds were simmed in a list other than the shown build\'s (' + off + ')');
-        T.ok(okAll, 'every build\'s estimate is from its own list: weights × (your gear − the list it was simmed in)', bad.join('; '));
+        T.ok(okAll, 'every build\'s estimate is from its own list: weights × (your gear − the list it was simmed in), Intellect\'s crit counted once', bad.join('; '));
+        T.ok(intMoved > 0, 'some builds\' Intellect changed, so the crit-from-Intellect rule was exercised (' + intMoved + ')');
 
         T.group('v3 review: a typed-in item has no Wowhead link');
         var g = A.cfg.gearBuilder;

@@ -5244,7 +5244,11 @@
     var C = gbCmp; if (!C || C.slot !== gbSel) { box.innerHTML = ''; return; }
     if (C.same) { box.innerHTML = '<p class="meta">' + esc(C.item) + ' changes none of your stats here: nothing to compare.</p>'; return; }
     var dtext = WL.GEAR_STAT_KEYS.filter(function (k) { return C.delta[k]; }).map(function (k) { return (C.delta[k] > 0 ? '+' : '') + gbNum(C.delta[k], k) + (isPctStat(k) ? '% ' : ' ') + statLabel(k).replace(/ %$/, ''); }).join(', ');
-    var pp = C.prepull || {}, ppText = Object.keys(pp).filter(function (k) { return pp[k]; }).map(function (k) { return (pp[k] > 0 ? '+' : '') + pp[k] + ' ' + statLabel(k); }).join(', '), all = Object.assign({}, C.delta);   // round 300
+    var pp = C.prepull || {}, ppText = Object.keys(pp).filter(function (k) { return pp[k]; }).map(function (k) { return (pp[k] > 0 ? '+' : '') + pp[k] + ' ' + statLabel(k); }).join(', '), all = Object.assign({}, C.delta);
+    // C.delta is the sheet's change, and the sheet's crit holds your Intellect's crit, which the Int weight already counts
+    // (a weight run adds Int and the engine turns it into crit): take that share out of the crit change, or "Weights say"
+    // counts an Intellect item's crit twice (2026-12-22, code review).
+    if (all.int && all.critPct != null) all.critPct = WL.gearRound(all.critPct - all.int * cfg.combat.critPerInt);   // round 300
     Object.keys(pp).forEach(function (k) { if (pp[k]) all[k] = (all[k] || 0) + pp[k]; });
     var h = '<h4>' + esc(C.item) + ' instead of ' + (C.cur ? esc(C.cur) : 'nothing') + '</h4><p class="meta">Your sheet changes by: ' + esc(dtext || 'nothing') + '.' + (ppText ? ' Use before the pull: ' + esc(ppText) + '.' : '') + '</p>';
     if (C.busy) { box.innerHTML = h + '<p class="meta">' + esc(C.busy) + '</p>'; return; }

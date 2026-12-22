@@ -131,6 +131,10 @@
     if (!w) return { dps: row.dps, exact: false, row: row };
     var now = WL.cfgFor(b, A.cfg).gear || {}, then = (A.runCfg && WL.cfgFor(b, A.runCfg).gear) || {};
     Object.keys(w).forEach(function (s) { d[s] = (+now[s] || 0) - (+then[s] || 0); });
+    // cfg.gear.critPct is the sheet total, which holds the crit your Intellect gives (engine/stats.js), while the Int
+    // weight was measured with that crit in it (a weight run adds Int on top of the sheet, and the engine turns it into
+    // crit): without this the crit from a change in Int counted twice.
+    if (d.int && d.critPct != null) d.critPct -= d.int * ((A.cfg.combat || {}).critPerInt || 0);
     return { dps: row.dps + value(d, w), exact: false, row: row };
   }
 
