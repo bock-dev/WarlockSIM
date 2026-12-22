@@ -1,8 +1,15 @@
-# Xn's Forever Warlock Sim — fork by Bock
+# Xn's Forever Warlock Sim — UI/UX fork by Bock
 
-A fork of [Xn's Warlock Sim](https://github.com/XNWLK/WarlockSIM) with a reworked interface: a character-pane-first page
-(gear on a paper doll, saved gear sets, Buffs & Fight, Results) on top of the same simulation engine. The original layouts
-are still there as `new.html` and `classic.html`. All simulation work and data are Xn's; see the original repository.
+> **This is not a new simulator.** It is [Xn's Forever Warlock Sim](https://github.com/XNWLK/WarlockSIM), the source of
+> everything here: the simulation engine, the mechanics research, the item, talent and buff data, the rotation logic and
+> the original layouts are Xn's work. This fork only adds a user interface / user experience update on top of it.
+> For the simulator itself, bug reports about its numbers and its history, go to
+> [the original repository](https://github.com/XNWLK/WarlockSIM).
+
+What the fork changes is the interface: a character-pane-first front page (gear on a paper doll, saved gear sets, an
+import menu, one Buffs & Fight view, a tidier Results page) built on top of Xn's engine. Xn's layouts are still
+here as `new.html` and `classic.html`. The few non-UI changes (Leader of the Pack, two-hand-only enchants, a separate
+Grassland zone) are listed in the fork's pull requests.
 
 A DPS simulator for the Warlock in WoW Forever at level 60 against a level-63 raid boss. It simulates every build
 × race thousands of times (pets as their own actors, DoTs, procs, mana, Life Tap, execute phase, consumables, raid
