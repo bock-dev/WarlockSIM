@@ -259,11 +259,16 @@
       $('v3dDelta').textContent = '';
       $('v3dHint').textContent = 'Press Sim! to see this build\'s DPS in your gear.';
     } else {
-      $('v3dDps').innerHTML = fmt(e.dps) + ' <small>DPS</small>';
+      // The big number is always the simmed one and changes only with a new Sim! (user: "when gear is changed, the main
+      // sim number shouldn't immediately change … show a comparison (ie +/- the dps gain)"); a change since the run is
+      // shown under it as an estimated gain. The estimate covers gear stats only: a buff, talent or fight change moves
+      // nothing here, so it says so instead of showing +0.
+      $('v3dDps').innerHTML = fmt(e.row.dps) + ' <small>DPS</small>';
       var d = e.dps - e.row.dps;
       $('v3dDelta').innerHTML = e.exact ? '± ' + (e.row.dpsErr || 0).toFixed(1) + ' over ' + fmt(e.row.iterations || 0) + ' fights'
-        : '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '−') + fmt(Math.abs(d)) + '</span> since the last Sim! (' + fmt(e.row.dps) + ')';
-      $('v3dHint').textContent = e.exact ? 'Simmed' : 'Estimate from stat weights: press Sim! for the exact number';
+        : Math.abs(d) < 0.05 ? 'Changed since this Sim!'
+        : '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '−') + fmt(Math.abs(d)) + ' DPS</span> estimated for your gear change (≈ ' + fmt(e.dps) + ')';
+      $('v3dHint').textContent = e.exact ? 'Simmed' : Math.abs(d) < 0.05 ? 'Press Sim! for the new number' : 'From the last Sim!\'s stat weights: press Sim! for the exact number';
     }
     var mode = A.cfg.gearMode && MODE[A.cfg.gearMode];
     $('v3dMode').textContent = mode ? 'Gear: ' + mode + ', each build in its own list (shown: ' + (b.short || b.name) + '\'s). Change any slot to make it your own gear.' : '';
@@ -559,7 +564,7 @@
     ['#v3views', 'Three views', 'Character: your gear. Buffs & Fight: buffs, consumables and the fight. Results: every build ranked, with its analytics. On a phone they sit at the bottom.', 'char'],
     ['#v3dBar', 'Gear sets', 'Save what you wear under a name of your own and put it back on in one click, also after closing the browser. The Phase 1 BiS lists are here too.', 'char'],
     ['#v3dL', 'Your gear', 'Click a slot to change it. The picker lists the items by how much DPS they add for your build, with a Phase filter, and the slot\'s enchants on their own tab. Hover an item for its Wowhead tooltip.', 'char'],
-    ['#v3doll .v3d-center', 'Your character', 'Your race and build, the build\'s DPS in this gear (an estimate after a change, until you press Sim!), your stats with buffs or gear only, and every build in your gear. It scrolls on its own.', 'char'],
+    ['#v3doll .v3d-center', 'Your character', 'Your race and build, the build\'s DPS from the last Sim! (after a gear change, the estimated gain shows under it until you press Sim!), your stats with buffs or gear only, and every build in your gear. It scrolls on its own.', 'char'],
     ['#simBar', 'Sim!', 'Simulates every build with your settings. While it runs you see how far it is; afterwards the bar says whether the results still match your settings.', 'char'],
     ['#char', 'Buffs & Fight', 'Buffs, consumables and the fight: its length, the boss, and the zone that biome gear depends on (Fight & pets). Presets load a whole setup and leave your gear as it is.', 'raid'],
     ['#buildPanel', 'Results', 'Every build with every race, simulated over many fights. Click a row: its numbers show in the analytics beside it: damage by spell, the fights, stat weights, upgrades.', 'res'],
