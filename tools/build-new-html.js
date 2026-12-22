@@ -66,11 +66,23 @@ const V3_EDITS = [
   [BANNER, BANNER.replace('makes index.html', 'makes index.html and v3.html').replace('Do not edit index.html', 'Do not edit index.html or v3.html')],
 ];
 function toV3(html) {
-  return V3_EDITS.reduce(function (out, e) {
+  return stampAssets(V3_EDITS.reduce(function (out, e) {
     const n = out.split(e[0]).length - 1;
     if (n !== 1) throw new Error('v3.html: expected "' + e[0].split('\n')[0].slice(0, 60) + '" once in the page, found it ' + n + ' times');
     return out.replace(e[0], function () { return e[1]; });
-  }, html);
+  }, html));
+}
+
+// v3.html: every local script and stylesheet with ?v=<its content's hash> (user: "I'm not seeing the updates applied").
+// A browser keeps a file it has under the same address; a changed file gets a new address, so the page loads it. From
+// the file's content, so a rebuild without changes writes the same page (--check stays quiet).
+function stampAssets(html) {
+  const crypto = require('crypto');
+  return html.replace(/(<(?:script|link)\b[^>]*?\s(?:src|href)=")((?:app|data|engine)\/[^"?#]+\.(?:js|css))(")/g, function (m, pre, file, post) {
+    const abs = path.join(ROOT, file);
+    if (!fs.existsSync(abs)) return m;
+    return pre + file + '?v=' + crypto.createHash('sha1').update(fs.readFileSync(abs)).digest('hex').slice(0, 10) + post;
+  });
 }
 
 // Writes through a temporary file, then renames: several builders may run at once and a reader never sees half a file.
