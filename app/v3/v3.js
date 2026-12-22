@@ -240,7 +240,31 @@
   function upCell(td, pct) {
     var v = parseFloat(pct);
     td.className = 'n v3up';
-    td.innerHTML = '<span class="v3ubar" aria-hidden="true"><span style="width:' + Math.max(0, Math.min(100, isFinite(v) ? v : 0)).toFixed(1) + '%"></span></span>' + esc(pct);
+    td.innerHTML = '<span class="v3upw"><span class="v3ubar" aria-hidden="true"><span style="width:' + Math.max(0, Math.min(100, isFinite(v) ? v : 0)).toFixed(1) + '%"></span></span>' +
+      '<span class="v3upn">' + esc(pct) + '</span></span>';
+  }
+  // A spell from an item (Prism of Duality, Soulrip Staff, Weakness Analyzer) is listed by app.js without an icon: the
+  // item's own icon goes in, from the gear builder's icon sheet (data/item-db.js WL.ITEM_ICONS), sized as the table's.
+  var itemByName = null;
+  function itemIcon(name) {
+    var I = WL.ITEM_ICONS, IT = WL.ITEMS;
+    if (!I || !IT) return '';
+    if (!itemByName) {
+      itemByName = {};
+      Object.keys(IT).forEach(function (id) { var it = IT[id]; if (it && it.name && it.icon != null) itemByName[it.name.toLowerCase()] = it; });
+    }
+    var it = itemByName[String(name || '').trim().toLowerCase()];
+    if (!it) return '';
+    var px = 16, k = px / I.size, x = (it.icon % I.cols) * px, y = Math.floor(it.icon / I.cols) * px;
+    return '<span class="v3itico" aria-hidden="true" style="background-image:url(' + I.file + ');background-size:' + (I.cols * px) + 'px auto;background-position:-' + x + 'px -' + y + 'px"></span>';
+  }
+  function itemIcons() {
+    Array.prototype.forEach.call(document.querySelectorAll('#dockbody table tbody tr > td:first-child'), function (td) {
+      if (td.hasAttribute('data-v3ic') || td.querySelector('img, .ico, .v3itico, .ico2')) return;
+      td.setAttribute('data-v3ic', '');
+      var h = itemIcon(td.textContent.replace(/[▸›]/g, ''));
+      if (h) td.insertAdjacentHTML('afterbegin', h);
+    });
   }
   function uptimeColumn() {
     var pane = $('dkPane-damage'), tb = pane && pane.querySelector('table.dmgt');
@@ -274,7 +298,7 @@
     if (rest.length && body && ncol) {
       var sep = document.createElement('tr');
       sep.className = 'v3upsep';
-      sep.innerHTML = '<td colspan="' + ncol + '">Buffs and debuffs with no damage of their own <span class="meta">uptime only</span></td>';
+      sep.innerHTML = '<td colspan="' + ncol + '">Buffs and debuffs</td>';   // user: just "Buffs and Debuffs"
       body.appendChild(sep);
       rest.forEach(function (x) {
         var tr = document.createElement('tr');
@@ -312,7 +336,7 @@
   }
   function watchResults() {
     var pend = false;
-    function run() { pend = false; rankBars(); uptimeColumn(); }
+    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); }
     var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
     ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
     run();
@@ -508,7 +532,7 @@
     var sel = $('gbSetSel');
     if (sel && sel.value === CHANGED && chosen != null && hasOption(sel, chosen)) sel.value = chosen;
   }
-  function showChanged(sel, s, dirty) {
+  function showChanged(sel, s, dirty, label) {
     var opt = $('v3SetChanged');
     if (dirty) {
       if (!opt) {
@@ -516,7 +540,7 @@
         opt.id = 'v3SetChanged'; opt.value = CHANGED; opt.hidden = true;   // shown as the value, never in the open list
         sel.insertBefore(opt, sel.firstChild);
       }
-      opt.textContent = s.name + ' · changed';
+      opt.textContent = label || s.name + ' · changed';
       sel.value = CHANGED;
     } else {
       if (opt) opt.remove();
@@ -543,8 +567,12 @@
     if (c && c.gearMode) {
       save.disabled = true;
       // Only about a set of yours: with a built-in list chosen, the pane's own line already explains the gear mode.
-      note.textContent = s ? 'Each build fights in its own list now, not in "' + s.name + '". "Wear it" puts your set back on.' : '';
-      showChanged(sel, s, false);
+      // Each build fights in its own list, so nothing chosen here is worn: the list says so ("… · not worn"), and choosing
+      // the set (or list) is then a change that wears it (user: "change the app so that selecting the set in the dropdown
+      // updates you to that selection"; it was app.js's Load button, "Wear it").
+      var co = Array.prototype.filter.call(sel.options, function (o) { return o.value === chosen && o.id !== 'v3SetChanged'; })[0];
+      note.textContent = co ? 'Each build fights in its own list now. Choose a set in the list to wear it.' : '';
+      showChanged(sel, s, !!co, co ? co.textContent.replace(/\s*\(\d+ items?\)$/, '') + ' · not worn' : '');
     } else {
       var dirty = !!s && (canon(s.slots || {}) !== canon(w.slots) || canon(s.enchants || {}) !== canon(w.enchants));
       save.disabled = !dirty;
@@ -585,6 +613,11 @@
       chosen = sel.value;
       var opt = $('v3SetChanged');
       if (opt) opt.remove();
+      // In a gear mode (each build in its own BiS list) nothing in the builder is worn: Custom first (the toolbar's own
+      // button, as a click there does), then the set goes on. app.js's re-render resets the list's value, so set it again.
+      var c = WL.APP && WL.APP.cfg, custom = document.querySelector('[data-qgear="custom"]');
+      if (c && c.gearMode && custom) custom.click();
+      if (hasOption(sel, chosen)) sel.value = chosen;
       var load = $('gbSetLoad');
       if (load && !load.disabled) load.click();
       updateSetBar();

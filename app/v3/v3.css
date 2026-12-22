@@ -103,8 +103,8 @@ body.v3[data-v3view="res"] #char { display: none; }
 body.v3[data-v3view="res"], body.v3[data-v3view="res"] #app { height: auto; min-height: 100vh; }
 body.v3[data-v3view="res"] .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 12px; height: auto; }
 body.v3[data-v3view="res"] #buildPanel { grid-column: 1; grid-row: 1; max-height: none; overflow: visible; }   /* all its rows and notes (ranking.css: 40vh of the frame) */
-/* the overview's four panels: two a row below 1500 px of analytics, so names and labels stay on one line */
-@container dock (max-width: 1500px) { body.v3[data-v3view="res"] .dock .ovw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* the overview's four panels: two a row below 1700 px of analytics, so names and labels stay on one line */
+@container dock (max-width: 1700px) { body.v3[data-v3view="res"] .dock .ovw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 body.v3[data-v3view="res"] #dock { grid-column: 1; grid-row: 2; height: auto; overflow: visible; }
 body.v3[data-v3view="res"] #dockbody { height: auto; max-height: none; overflow: visible; }
 body.v3[data-v3view="res"] #dkHandle { display: none; }                       /* the resize grip: nothing to resize now */
@@ -163,7 +163,6 @@ body.v3 #gbSetSel { width: 240px; font-weight: 600; }
 /* the new set's name is a name, not a paragraph (user: "doesn't need to span the entire page"); M's flex: 1 stretched it */
 body.v3 .v3d-bar #gbSetName { flex: 0 0 220px; width: 220px; min-width: 0; }
 body.v3 #gbSetLoad { display: none; }
-body.v3 .gbsets.v3list #gbSetLoad { display: inline-block; }
 body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3dirty { flex-basis: 100%; font-size: var(--fs-s, 12px); color: var(--warn, #b7791f); }
 .v3dirty:empty { display: none; }
@@ -324,9 +323,21 @@ body.v3 #results tr.newrow { display: none; }
 body.v3 #buildPanel .tnote > .v3rkacts { display: inline-flex; align-items: center; gap: 10px; margin-right: 14px; }
 /* the Spells table's Uptime column (v3.js uptimeColumn): a bar and the % */
 body.v3 #dkPane-damage td.v3up { white-space: nowrap; }
-body.v3 #dkPane-damage .v3ubar { display: inline-block; vertical-align: middle; width: 70px; height: 7px; margin-right: 8px; border-radius: 2px; background: var(--sunk); overflow: hidden; }
+body.v3 #dkPane-damage .v3upw { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* the empty part of the bar stands out from the table (user: not enough contrast) */
+body.v3 #dkPane-damage .v3ubar { flex: none; width: 80px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); overflow: hidden; }
+body.v3 #dkPane-damage .v3upn { display: inline-block; min-width: 6ch; text-align: right; }   /* the bar stays put whatever the number */
 body.v3 #dkPane-damage .v3ubar > span { display: block; height: 100%; background: var(--c-hit, var(--accent)); }
 body.v3 #dkPane-damage tr.v3upsep > td { padding-top: 12px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); border-bottom: 1px solid var(--line); }
 body.v3 #dkPane-damage tr.v3upsep .meta { margin-left: 6px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 body.v3 #dkPane-damage tr.v3uprow > td:first-child { white-space: nowrap; }
+/* Results analytics: one heading bar, as in the rest of the sim (user) — the purple one; dock.css adds a short one in the
+   panel's own colour (--hc) */
+body.v3 .dockbody .box > h3::before { display: none; }
+/* no frame behind the panels (#dockbody's grey panel) and no rounded accent strip on the Overview's first card (user: "a
+   pill shape object and what looks like a panel underneath all of the other panels") */
+body.v3[data-v3view="res"] #dockbody { border: 0; border-radius: 0; background: transparent; padding: 6px 0 0; margin: 0; }
+body.v3 .dock .kC .l1 { border-top: 0; border-radius: 0; }
+/* an item's icon in the Damage table (v3.js itemIcons), the size of the spells' icons */
+body.v3 .v3itico { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; border-radius: 2px; background-repeat: no-repeat; }
 
