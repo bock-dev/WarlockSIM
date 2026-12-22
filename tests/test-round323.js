@@ -6,7 +6,9 @@
 //  * dotChartBlock: the filler rows after the DoT rows, the same four columns ("–" for early refresh), the legend sentence.
 (function () {
   T.run('round 323: the filler in the DoT chart', function () {
-    var src = (function () { try { var x = new XMLHttpRequest(); x.open('GET', '../app/app.js', false); x.send(); return x.status === 200 || x.status === 0 ? x.responseText : ''; } catch (e) { return ''; } })();
+    // LF always: with core.autocrlf a Windows checkout has a CRLF app.js (the repository and the site have LF), and the
+    // fillerLanes pattern below looks for '\n'
+    var src = (function () { try { var x = new XMLHttpRequest(); x.open('GET', '../app/app.js', false); x.send(); return x.status === 200 || x.status === 0 ? x.responseText.replace(/\r\n/g, '\n') : ''; } catch (e) { return ''; } })();
     if (!src) { T.ok(true, 'app.js cannot be read here (no XMLHttpRequest): skipped'); return; }
 
     T.group('round 323: the page code');

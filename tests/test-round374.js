@@ -113,8 +113,8 @@
 
   T.run('round 374: the card', function () {
     T.group('round 374: the page');
-    var a = src('../app/app.js'), idx = src('../index.html'), sh = src('../app/new/html/00-shell.html'), ti = src('index.html'), css = src('../app/new/gear.css');
-    T.ok(/<details class="gbopt" id="gbVs"><summary>Against one kind of enemy/.test(idx) && /id="gbVsBody"/.test(idx), 'index.html: the card in the gear builder, after Best combination');
+    var a = src('../app/app.js'), idx = src('../new.html'), sh = src('../app/new/html/00-shell.html'), ti = src('index.html'), css = src('../app/new/gear.css');
+    T.ok(/<details class="gbopt" id="gbVs"><summary>Against one kind of enemy/.test(idx) && /id="gbVsBody"/.test(idx), 'new.html: the card in the gear builder, after Best combination');
     T.ok(idx.indexOf('id="gbVs"') > idx.indexOf('id="gbOpt"') && idx.indexOf('id="gbVs"') < idx.indexOf('class="link" data-gbnext'), '… between Best combination and the Upgrades link');
     T.ok(/<script src="app\/vs-gear\.js"><\/script>/.test(sh) && /<script src="app\/vs-gear\.js"><\/script>/.test(idx) && /vs-gear\.js/.test(ti), 'vs-gear.js on the page and in the tests');
     T.ok(/function renderVsGear\(\)/.test(a) && /renderNext\(\); renderVsGear\(\);/.test(a), 'renderVsGear with the gear builder');

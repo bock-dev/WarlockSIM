@@ -45,7 +45,7 @@
 
   T.run('round 375: the page and the tools', function () {
     T.group('round 375: sources');
-    var a = src('../app/app.js'), d = src('../app/new/dock-extra.js'), g = src('../tools/gen-default-results.js'), idx = src('../index.html'), cl = src('../classic.html');
+    var a = src('../app/app.js'), d = src('../app/new/dock-extra.js'), g = src('../tools/gen-default-results.js'), idx = src('../new.html'), cl = src('../classic.html');
     T.ok(/var ks = WL\.weightKeysFor\(keys, x\.r\)/.test(a) && /\(reuse \? \[\] : \[null\]\)\.concat\(ks\)/.test(a), 'app.js: each build\'s weight runs add Stamina for its race');
     T.ok(/k: 'sta', label: 'per 1 Stamina'/.test(a) && /sta: 'Stamina'/.test(a) && /add\('Stamina', w\.w\.sta\)/.test(a), 'app.js: the weights card, the tick box and the Pawn scale know Stamina');
     T.ok(/\['sta', 'Stamina', '--c-int'\]/.test(d), 'the analytics\' At your gear table has a Stamina row');
