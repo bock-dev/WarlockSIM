@@ -77,7 +77,9 @@ body.v3 #consBoxes .cslotmenu { grid-column: auto; margin-top: 3px; }
 body.v3 #editor .trees { --tc: 38px; }
 body.v3 .dock .treebox .tree { zoom: 1.6; }
 /* the race list keeps its name readable at the larger type */
-body.v3 #t_race { min-width: 8.5em; height: auto; min-height: 1.9em; line-height: 1.3; padding-top: 1px; padding-bottom: 1px; }
+body.v3 #t_race { min-width: 8.5em; }
+/* lists keep their text whole at Buffs & Fight's larger type (their fixed height cut it at the bottom) */
+body.v3[data-v3view="raid"] #char select { height: auto; min-height: 1.9em; line-height: 1.3; padding-top: 1px; padding-bottom: 1px; }
 /* headings with contrast (user: "the headers don't have a clear contrast") */
 body.v3[data-v3view="raid"] #char legend, body.v3[data-v3view="raid"] #char .sechead, body.v3[data-v3view="raid"] #char h3 {
   color: var(--ink); opacity: 1; font-size: 14px; font-weight: 700; letter-spacing: .03em; border-left: 3px solid var(--v3on); padding-left: 8px; }

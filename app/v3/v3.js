@@ -186,6 +186,59 @@
     tn.insertBefore(b, tn.firstChild);
   }
 
+  // ---------- the build editor's Start from: a pick loads the build (talents, rotation, pet, sacrifice, stone, ranks) ----------
+  // On index.html it waits for its Load button; layout M's step strip (hidden in v3) loaded on a pick. v3 does that here,
+  // on the editor's own list (user: "when updating the build, i would expect the Start From dropdown to update the
+  // talents"): a mouse pick loads at once; on the closed list the arrow keys only move the choice (Edge fires change for
+  // each) and Enter loads, leaving puts the loaded one back. The draft it replaced comes back with Undo for 30 s.
+  function wireStartFrom() {
+    var sel = $('edFrom'), go = $('edLoadFrom'), A = WL.APP;
+    if (!sel || !go || !A || sel.hasAttribute('data-v3from')) return;
+    sel.setAttribute('data-v3from', '');
+    go.hidden = true;                                      // a pick loads: no Load button
+    var undo = document.createElement('button');
+    undo.type = 'button'; undo.id = 'v3EdUndo'; undo.hidden = true; undo.textContent = 'Undo';
+    undo.title = 'Put back the build that was in the editor before this one';
+    go.parentNode.insertBefore(undo, go.nextSibling);
+    var mode = null, pending = false, loaded = sel.value, kept = null, timer = 0;
+    function load() {
+      var ed = A.ed;
+      if (!ed) return;
+      kept = ed.b ? { b: JSON.parse(JSON.stringify(ed.b)), editing: ed.editing, from: ed.from } : null;
+      pending = false;
+      go.click();                                         // app.js: edStart(the chosen build) and its message
+      loaded = sel.value;
+      undo.hidden = !kept;
+      clearTimeout(timer);
+      timer = kept ? setTimeout(function () { kept = null; undo.hidden = true; }, 30000) : 0;
+    }
+    sel.addEventListener('pointerdown', function () { mode = 'pointer'; });
+    sel.addEventListener('keydown', function (e) {
+      var k = e.key;
+      if (k === 'Enter') { if (pending) { e.preventDefault(); load(); } return; }
+      if (e.altKey || k === 'F4' || k === ' ') { mode = 'open'; return; }   // opens the list: a pick in it is a pick
+      if (/^(Arrow|Page)/.test(k) || k === 'Home' || k === 'End' || k.length === 1) mode = 'keys';
+    });
+    sel.addEventListener('change', function () {
+      if (mode !== 'keys') { load(); return; }
+      pending = true;
+      var o = sel.options[sel.selectedIndex];
+      N.toast('Press Enter to start from ' + (o ? '"' + o.text + '"' : 'it'), 2500);
+    });
+    sel.addEventListener('blur', function () { if (pending) { pending = false; sel.value = loaded; } mode = null; });
+    undo.addEventListener('click', function () {
+      var d = kept, ed = A.ed;
+      kept = null; undo.hidden = true; clearTimeout(timer);
+      if (!d || !ed) return;
+      ed.b = d.b; ed.editing = d.editing; ed.from = d.from; ed.held = null;   // app.js's editor state, as edStart sets it
+      sel.value = loaded = d.from || '';
+      var tl = $('edTlOn');
+      if (tl) tl.checked = !!d.b.timeline;
+      A.renderEditor();
+      N.toast('"' + d.b.short + '" is back in the editor', 2500);
+    });
+  }
+
   function infoize() {
     // the stats card's short "Sheet = … · Total = …" line says what "More about these numbers" says in full: it goes in there
     var sc = document.querySelector('#settings .statcard'), more = sc && sc.querySelector(':scope > details.cmore'), line = sc && sc.querySelector(':scope > p.meta');
@@ -401,6 +454,7 @@
       infoize();
       shareMenu();
       rankNotes();
+      wireStartFrom();
       zoneChips();
       // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
       // help.js folds a redrawn note behind "ⓘ more" up to 80 ms later (its throttle), so the note's full text flashed for a
