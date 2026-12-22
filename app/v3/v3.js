@@ -275,9 +275,34 @@
     if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
     return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
   }
+  // The set you chose, kept apart from the list's shown value: once what you wear differs from your set, the list shows
+  // "<set> · changed" (a hidden option), so choosing the set again is a change and puts it back on (user: "I can't simply
+  // equip set 1 again by selecting it to restore the setup" — re-choosing the selected option fires no change event).
+  var chosen = null, adoptNext = false, CHANGED = 'v3changed';
+  function hasOption(sel, v) { return v != null && Array.prototype.some.call(sel.options, function (o) { return o.value === v && o.id !== 'v3SetChanged'; }); }
   function chosenOwn() {
-    var sel = $('gbSetSel'), v = sel ? sel.value : '';
-    return /^\d+$/.test(v) ? ownSets()[+v] || null : null;
+    var v = chosen;
+    return /^\d+$/.test(v || '') ? ownSets()[+v] || null : null;
+  }
+  // app.js's buttons read the list's value: give them the real choice while the placeholder shows.
+  function realValue() {
+    var sel = $('gbSetSel');
+    if (sel && sel.value === CHANGED && chosen != null && hasOption(sel, chosen)) sel.value = chosen;
+  }
+  function showChanged(sel, s, dirty) {
+    var opt = $('v3SetChanged');
+    if (dirty) {
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.id = 'v3SetChanged'; opt.value = CHANGED; opt.hidden = true;   // shown as the value, never in the open list
+        sel.insertBefore(opt, sel.firstChild);
+      }
+      opt.textContent = s.name + ' · changed';
+      sel.value = CHANGED;
+    } else {
+      if (opt) opt.remove();
+      if (hasOption(sel, chosen)) sel.value = chosen;
+    }
   }
   function wearing() {
     var g = (WL.APP && WL.APP.cfg && WL.APP.cfg.gearBuilder) || {};
@@ -286,6 +311,9 @@
   function updateSetBar() {
     var sel = $('gbSetSel'), save = $('v3SetSave'), note = $('v3SetDirty');
     if (!sel || !save || !note) return;
+    // app.js re-renders the options (its own value then falls back to the first set): the choice is ours. "Save as new"
+    // and a deleted set are the times app.js's value is the new choice.
+    if (adoptNext || !hasOption(sel, chosen)) { if (sel.value !== CHANGED) chosen = sel.value; adoptNext = false; }
     var s = chosenOwn(), w = wearing(), c = WL.APP && WL.APP.cfg;
     // In a gear mode (each build in its own list) the builder shows a list, not what you wear: saving it into your set
     // would overwrite the set with that list, so Save is off and the note says how to wear the set again.
@@ -297,12 +325,14 @@
       save.disabled = true;
       // Only about a set of yours: with a built-in list chosen, the pane's own line already explains the gear mode.
       note.textContent = s ? 'Each build fights in its own list now, not in "' + s.name + '". "Wear it" puts your set back on.' : '';
+      showChanged(sel, s, false);
     } else {
       var dirty = !!s && (canon(s.slots || {}) !== canon(w.slots) || canon(s.enchants || {}) !== canon(w.enchants));
       save.disabled = !dirty;
-      note.textContent = dirty ? 'What you wear differs from "' + s.name + '": Save keeps it in this set.' : '';
+      note.textContent = dirty ? 'What you wear differs from "' + s.name + '": Save keeps it in this set, or choose it again in the list to put it back on.' : '';
+      showChanged(sel, s, dirty);
     }
-    try { localStorage.setItem(SET_KEY, sel.value); } catch (e) { /* not kept */ }
+    try { if (chosen != null) localStorage.setItem(SET_KEY, chosen); } catch (e) { /* not kept */ }
   }
   // Whether you are wearing your own gear (Custom with the gear builder on) rather than one of the gear modes' lists. app.js
   // reads it at start ('wfs.v3own') to put you back in your own gear on the next visit.
@@ -330,11 +360,23 @@
     var last = null;
     try { last = localStorage.getItem(SET_KEY); } catch (e) { last = null; }
     if (last != null && Array.prototype.some.call(sel.options, function (o) { return o.value === last; })) sel.value = last;
+    chosen = sel.value;
     sel.addEventListener('change', function () {
+      if (sel.value === CHANGED) return;
+      chosen = sel.value;
+      var opt = $('v3SetChanged');
+      if (opt) opt.remove();
       var load = $('gbSetLoad');
       if (load && !load.disabled) load.click();
       updateSetBar();
     });
+    // before app.js's own handlers (capture): Wear it and Delete act on the chosen set; Save as new picks the new one
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#gbSetLoad, #gbSetDel, #gbSetSave');
+      if (!b) return;
+      realValue();
+      if (b.id === 'gbSetSave') adoptNext = true;
+    }, true);
     save.addEventListener('click', function () {
       var s = chosenOwn();
       if (!s || !name || !saveAs) return;
