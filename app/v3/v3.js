@@ -315,6 +315,9 @@
       Object.keys(WL.SPELLS || {}).forEach(function (k) { var x = WL.SPELLS[k]; if (x && x.id) put(x.name, 'spell=' + x.id); });
       (Array.isArray(WL.TALENTS) ? WL.TALENTS : Object.keys(WL.TALENTS || {}).map(function (k) { return WL.TALENTS[k]; })).forEach(function (t) { if (t && t.wid) put(t.name, 'spell=' + t.wid); });
       Object.keys(WL.RACES || {}).forEach(function (r) { (WL.RACES[r].racials || []).forEach(function (y) { if (y.id) put(y.name, 'spell=' + y.id); }); });
+      // Raid buffs and boss debuffs (the value chart's rows): their own spell, e.g. Moonkin Aura 24907, not Moonkin Form
+      var D = WL.DEFAULT_CONFIG || {};
+      ['buffs', 'debuffs'].forEach(function (g) { Object.keys(D[g] || {}).forEach(function (k) { var x = D[g][k]; if (x && x.id) put(x.name, 'spell=' + x.id); }); });
       var C = WL.CONSUMABLES || {};                       // keyed by name (data/consumables.js), not a list
       (Array.isArray(C) ? C : Object.keys(C).map(function (k) { return C[k]; })).forEach(function (c) {
         if (!c || !c.id) return;

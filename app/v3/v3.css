@@ -10,7 +10,13 @@
    where the characters must line up. Gradients that were looks become flat colours; striped and dotted patterns that
    mark something (cooldown tape, tracks) stay. */
 body.v3 { --display: var(--sans); --f-title: var(--sans); --tls: normal; }
-body.v3 .simbar #runBtn { background: var(--accent); }
+/* Sim! keeps still (user: "Remove the sim button motion and keep the highlight only when it is moused over"): no lift on
+   hover and no coloured glow at rest; the mouse lights it up, and the keyboard focus ring stays (base :focus-visible) */
+body.v3 .simbar #runBtn { background: var(--accent); box-shadow: none; transform: none; transition: none; }
+body.v3 .simbar #runBtn:hover { transform: none; filter: none; background: color-mix(in srgb, var(--accent) 80%, #fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+body.v3 .simbar #runBtn.stop { background: var(--bad); }
+body.v3 .simbar #runBtn.stop:hover { background: color-mix(in srgb, var(--bad) 85%, #fff); }
 body.v3 #gear .gbslot.full { background: color-mix(in srgb, var(--vq) 8%, var(--surface)); }
 body.v3 #gear .gbslot.full:hover { background: color-mix(in srgb, var(--vq) 12%, var(--sunk)); }
 body.v3 .tree[class*="t-"] { background: rgba(var(--tr), .1); }
@@ -27,6 +33,13 @@ body.v3 .hrow .toplinks { flex: 1 1 0; min-width: 0; margin: 0 8px; display: fle
   body.v3 .app > header .hrow { flex-wrap: wrap; }
   body.v3 .hrow .toplinks { order: 10; flex: 1 1 100%; margin: 2px 0 0; column-gap: 9px; }
   body.v3 .hrow .toplinks a, body.v3 .hrow .toplinks button { white-space: nowrap; }
+}
+/* the same while the slot picker is open (user: the theme button overlapped the links again): above 1100px the page gives
+   the picker 452px (.v3picking .app padding below), so the header is as narrow as a 1100px window up to 1100 + 452 */
+@media (min-width: 1101px) and (max-width: 1552px) {
+  body.v3.v3picking .app > header .hrow { flex-wrap: wrap; }
+  body.v3.v3picking .hrow .toplinks { order: 10; flex: 1 1 100%; margin: 2px 0 0; column-gap: 9px; }
+  body.v3.v3picking .hrow .toplinks a, body.v3.v3picking .hrow .toplinks button { white-space: nowrap; }
 }
 body.v3 #nLayoutBtn, body.v3 #layoutPop { display: none !important; }   /* the Layout editor arranges layout M's regions: not v3's (user) */
 .v3tabbar { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; border-bottom: 2px solid var(--v3on); }

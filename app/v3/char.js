@@ -71,6 +71,10 @@
     if (e.custom) return { name: e.custom.name || 'Your own enchant', stats: e.custom.stats || {} };
     return (WL.ENCHANTS || {})[e.id] || null;
   }
+  // The game's own name of an enchant whose data name is only its stats (user: "Enchant 2H Weapon - Spellblasting is the
+  // actual name. In the app it's listed as +65 Spell Power"): shown before the stats, and the search finds it.
+  var ENCH_GAME_NAME = { 7662: 'Spellblasting' };
+  function enchName(id, en) { var n = ENCH_GAME_NAME[+id]; return n ? n + ' (' + en.name + ')' : en.name; }
   function iconHtml(it) {
     var I = WL.ITEM_ICONS;
     if (!it || it.icon == null || !I) return '<span class="v3ic empty"></span>';
@@ -207,10 +211,12 @@
     if (s === 'shirt' || s === 'tabard') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>' + LABEL[s] + '</small><b>—</b></span></button>';
     var g = gearB(), main = itemOf(g.slots.mainHand);
     if (s === 'offHand' && main && main.slot === 'twoHand') return '<button type="button" class="v3slot' + right + '" disabled>' + iconHtml(null) + '<span class="v3st"><small>Off hand</small><b>Two-handed weapon</b></span></button>';
-    var it = itemOf(g.slots[s]), en = enchantOf((g.enchants || {})[s]), zt = it ? zoneTag(g.slots[s].id) : '';
+    var ee = (g.enchants || {})[s], it = itemOf(g.slots[s]), en = enchantOf(ee), zt = it ? zoneTag(g.slots[s].id) : '';
+    // an enchant kept from before the two-hand check (a saved state, an old link) on a one-hander: say that it adds nothing
+    var enT = en ? enchName(ee.id, en) + (WL.enchantFits(s, ee, it) ? '' : ' (two-handed weapons only: adds nothing)') : '';
     return '<button type="button" class="v3slot' + right + '" data-v3slot="' + s + '" aria-expanded="' + (picking === s) + '" title="' + esc(it ? it.name + ' — click to change' : 'Click to choose an item') + '">' +
       (it ? whA('item=' + (+g.slots[s].id), iconHtml(it)) : iconHtml(null)) + '<span class="v3st"><small>' + LABEL[s] + '</small><b class="' + (it ? QCLASS[it.quality] || '' : 'none') + '">' + (it ? whName(g.slots[s].id, it) : 'Empty') + '</b>' +
-      (en || zt ? '<em>' + (en ? esc(en.name) : '') + (en && zt ? ' · ' : '') + zt + '</em>' : '') + '</span></button>';
+      (en || zt ? '<em>' + esc(enT) + (en && zt ? ' · ' : '') + zt + '</em>' : '') + '</span></button>';
   }
 
   // The totals are for one race (app.js's Stats race, #t_race, which changes only that card, never a run): keep it on the
@@ -290,9 +296,12 @@
     var curEn = (g.enchants || {})[s];
     // the slot's enchants: from WL.ENCHANTS, so one added for a slot later (a belt one) shows up by itself; the Phase choice
     // filters them as it does items (WL.enchantPhase), the worn one always listed
+    // An enchant made for two-handed weapons only is offered for the main hand only while it holds a two-hander (user: "I was
+    // able to apply spellblasting to a 1h weapon"); without a weapon they all show, as putting one on sorts it out.
     var ench = Object.keys(E).filter(function (id) {
       var e = E[id];
       if (!(e.slots && e.slots.some(function (x) { return types.indexOf(x) >= 0 || x === s; }))) return false;   // no stats too (speed, resistances)
+      if (!WL.enchantFits(s, +id, cur)) return false;
       return (curEn && +curEn.id === +id) || !(phase && WL.enchantPhase && WL.enchantPhase(id) > phase);
     });
     $('v3pEnchN').textContent = '(' + ench.length + ')';
@@ -324,14 +333,14 @@
     var E = WL.ENCHANTS || {}, q = $('v3pFind').value.trim().toLowerCase(), wornId = curEn ? +curEn.id : 0;
     var curV = value(wornId && E[wornId] ? E[wornId].stats : null, w);
     if (!ench.length) { setHtml($('v3pList'), '<p class="v3muted v3p-none">No enchants for this slot.</p>'); return; }
-    var rows = ench.filter(function (id) { return !q || (E[id].name + ' ' + (E[id].from || '')).toLowerCase().indexOf(q) >= 0; })
+    var rows = ench.filter(function (id) { return !q || (enchName(id, E[id]) + ' ' + (E[id].from || '')).toLowerCase().indexOf(q) >= 0; })
       .map(function (id) { return [id, E[id], value(E[id].stats || {}, w) - curV]; })
       .sort(function (x, y) { return (!!x[1].noDps - !!y[1].noDps) || (y[2] - x[2]); });   // the ones with no DPS effect last
     setHtml($('v3pList'), '<button type="button" class="v3cand' + (wornId ? '' : ' on') + '" data-v3ench=""><span class="v3ic empty"></span><b>No enchant</b>' +
         '<span class="g">' + (wornId ? '' : 'on') + '</span><small>Nothing on the ' + esc(LABEL[s]) + ' slot</small></button>' +
       rows.map(function (x) {
         var on = +x[0] === wornId, gain = x[2], e = x[1], ph = WL.enchantPhase ? WL.enchantPhase(x[0]) : 1;
-        var inner = iconHtml({ icon: e.icon, quality: 'uncommon' }) + '<b class="q2">' + esc(e.name) + '</b>' +
+        var inner = iconHtml({ icon: e.icon, quality: 'uncommon' }) + '<b class="q2">' + esc(enchName(x[0], e)) + '</b>' +
           '<span class="g ' + (on || e.noDps ? '' : gain > 0.05 ? 'up' : gain < -0.05 ? 'down' : '') + '">' + (on ? 'on' : e.noDps ? '<small>no DPS effect</small>' : (gain > 0 ? '+' : '') + gain.toFixed(1) + '<small>DPS est.</small>') + '</span>' +
           '<small>' + esc((e.noDps ? (e.text || '') : statLine(e.stats || {})) + (e.from ? ' — ' + e.from : '') + (ph > (WL.PHASE_NOW || 1) ? ' · ' + ((WL.PHASE_NAMES || {})[ph] || 'Phase ' + ph) : '')) + '</small>';
         return e.wh ? '<a class="v3cand v3wh' + (on ? ' on' : '') + '" href="' + whHref(e.wh) + '" target="_blank" rel="noopener" role="button" data-v3ench="' + x[0] + '">' + inner + '</a>'
@@ -345,7 +354,12 @@
     ensureOn();
     var it = WL.ITEMS[id], g = gearB();
     if (it && it.slot === 'twoHand') { delete g.slots.offHand; if (g.enchants) delete g.enchants.offHand; }
+    var was = s === 'mainHand' && g.enchants && g.enchants.mainHand, wasEn = was && !was.custom ? (WL.ENCHANTS || {})[was.id] : null;
     A.gbPutOn(s, id);
+    // app.js (WL.gearFixWeapon) takes a two-hand-only enchant off a one-hander; its note goes to the old builder's message
+    // line, which this page does not show, so the toast says it.
+    var now = (gearB().enchants || {}).mainHand;
+    if (wasEn && wasEn.twoHand && !now && N.toast) N.toast(enchName(was.id, wasEn) + ' is for two-handed weapons only: taken off the ' + (it ? it.name : 'weapon') + '.');
   }
   function setEnchant(s, id) {
     ensureOn();
@@ -353,7 +367,7 @@
     if (!g.enchants) g.enchants = {};
     if (id) g.enchants[s] = { id: +id }; else delete g.enchants[s];
     var en = id ? (WL.ENCHANTS || {})[id] : null;
-    A.gbChanged(en ? en.name + ' is on the ' + LABEL[s] + ' slot.' : 'No enchant on the ' + LABEL[s] + ' slot.');
+    A.gbChanged(en ? enchName(id, en) + ' is on the ' + LABEL[s] + ' slot.' : 'No enchant on the ' + LABEL[s] + ' slot.');
   }
   function takeOff(s) {
     ensureOn();
