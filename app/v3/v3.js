@@ -231,24 +231,32 @@
       });
     });
   }
-  // The Damage tab: an Uptime column in the Spells table (user: "make uptime a column on the spells table"), filled from
-  // the Uptimes list by name ("Weakness Analyzer (on-use trinket)" = "Weakness Analyzer"); what has no spell row there
-  // (talent and racial buffs, a potion) stays, as "Other uptimes".
+  // The Damage tab: an Uptime column in the Spells table, with its bar (user: "make uptime a column on the spells table",
+  // then "combine other uptimes so we don't have the uptime table at all, and restore the uptime bars"). A spell's row
+  // takes its uptime by name ("Weakness Analyzer (on-use trinket)" = "Weakness Analyzer"); the uptimes with no spell row
+  // (talent and racial buffs, a potion) become rows of their own at the end, under a divider. The Uptimes box goes; its
+  // other lines (dazes and stuns per fight) move under the table.
   function plainName(t) { return String(t || '').replace(/\(.*?\)/g, '').replace(/[▸›]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function upCell(td, pct) {
+    var v = parseFloat(pct);
+    td.className = 'n v3up';
+    td.innerHTML = '<span class="v3ubar" aria-hidden="true"><span style="width:' + Math.max(0, Math.min(100, isFinite(v) ? v : 0)).toFixed(1) + '%"></span></span>' + esc(pct);
+  }
   function uptimeColumn() {
     var pane = $('dkPane-damage'), tb = pane && pane.querySelector('table.dmgt');
     if (!tb || tb.hasAttribute('data-v3up')) return;
     var grid = pane.querySelector('.uptime');
     if (!grid) return;
     tb.setAttribute('data-v3up', '');
-    var ups = {}, items = [];
+    var items = [], ups = {};
     Array.prototype.forEach.call(grid.querySelectorAll(':scope > .ulabel'), function (lb) {
       var bar = lb.nextElementSibling, n = bar && bar.nextElementSibling;
       if (!n || !n.classList.contains('n')) return;
-      items.push([plainName(lb.textContent), lb, bar, n]);
-      ups[plainName(lb.textContent)] = n.textContent.trim();
+      var k = plainName(lb.textContent);
+      items.push({ k: k, label: lb, pct: n.textContent.trim() });
+      ups[k] = n.textContent.trim();
     });
-    var used = {};
+    var used = {}, ncol = 0;
     Array.prototype.forEach.call(tb.rows, function (tr) {
       var cells = tr.cells;
       if (cells.length < 3) { if (cells.length) cells[cells.length - 1].colSpan += 1; return; }   // a spell's maths row
@@ -257,23 +265,44 @@
       if (head) { c.textContent = 'Uptime'; c.title = 'Average uptime over all fights: a DoT, curse or effect on the boss, or a buff on you'; }
       else {
         var k = plainName(cells[0].textContent);
-        if (ups[k] != null) { c.textContent = ups[k]; used[k] = 1; } else c.textContent = '–';
+        if (ups[k] != null) { upCell(c, ups[k]); used[k] = 1; } else c.textContent = '–';
       }
       tr.insertBefore(c, cells[2]);
+      if (head) ncol = tr.cells.length;
     });
-    items.forEach(function (x) { if (used[x[0]]) { x[1].remove(); x[2].remove(); x[3].remove(); } });
-    Array.prototype.forEach.call(grid.querySelectorAll(':scope > .uhead'), function (h) {   // a group left empty
-      var nx = h.nextElementSibling;
-      if (!nx || nx.classList.contains('uhead')) h.remove();
-    });
-    var box = grid.closest('.box'), h3 = box && box.querySelector(':scope > h3');
-    if (!grid.querySelector('.ulabel')) {
-      var g = box && box.closest('.g21');
-      if (box) box.remove();
+    var rest = items.filter(function (x) { return !used[x.k]; }), body = tb.tBodies[0];
+    if (rest.length && body && ncol) {
+      var sep = document.createElement('tr');
+      sep.className = 'v3upsep';
+      sep.innerHTML = '<td colspan="' + ncol + '">Buffs and debuffs with no damage of their own <span class="meta">uptime only</span></td>';
+      body.appendChild(sep);
+      rest.forEach(function (x) {
+        var tr = document.createElement('tr');
+        tr.className = 'v3uprow';
+        var name = document.createElement('td');
+        name.innerHTML = x.label.innerHTML;                // its icon and name, as the uptime list showed them
+        tr.appendChild(name);
+        for (var i = 1; i < ncol; i++) {
+          var td = document.createElement('td');
+          if (i === 2) upCell(td, x.pct); else { td.className = i === 1 ? '' : 'n'; td.textContent = '–'; }
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      });
+    }
+    // the Uptimes box goes; anything else in it (dazes and stuns per fight) moves under the Spells table
+    var box = grid.closest('.box'), spBox = tb.closest('.box');
+    if (box && box !== spBox) {
+      Array.prototype.forEach.call(box.children, function (ch) {
+        if (ch.tagName === 'H3' || ch === grid || ch.contains(grid)) return;
+        if (spBox && ch.textContent.trim()) spBox.appendChild(ch);
+      });
+      var g = box.closest('.g21');
+      box.remove();
       var side = g && g.querySelector(':scope > .stack');
       if (side && !side.children.length) side.remove();
       if (g && g.children.length === 1) g.classList.add('one');
-    } else if (h3 && h3.firstChild && h3.firstChild.nodeType === 3) h3.firstChild.nodeValue = 'Other uptimes ';
+    }
   }
   // the analytics' tab row sticks under the Sim bar (both stuck at the top before: the Sim bar covered the tabs)
   function stickUnderSimBar() {

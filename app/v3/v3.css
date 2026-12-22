@@ -322,3 +322,11 @@ body.v3 #results.rk th.sp { width: 100%; }
 /* the "+ New build" row moves onto the notes line (v3.js rankNotes) */
 body.v3 #results tr.newrow { display: none; }
 body.v3 #buildPanel .tnote > .v3rkacts { display: inline-flex; align-items: center; gap: 10px; margin-right: 14px; }
+/* the Spells table's Uptime column (v3.js uptimeColumn): a bar and the % */
+body.v3 #dkPane-damage td.v3up { white-space: nowrap; }
+body.v3 #dkPane-damage .v3ubar { display: inline-block; vertical-align: middle; width: 70px; height: 7px; margin-right: 8px; border-radius: 2px; background: var(--sunk); overflow: hidden; }
+body.v3 #dkPane-damage .v3ubar > span { display: block; height: 100%; background: var(--c-hit, var(--accent)); }
+body.v3 #dkPane-damage tr.v3upsep > td { padding-top: 12px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); border-bottom: 1px solid var(--line); }
+body.v3 #dkPane-damage tr.v3upsep .meta { margin-left: 6px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+body.v3 #dkPane-damage tr.v3uprow > td:first-child { white-space: nowrap; }
+
