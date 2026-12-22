@@ -246,7 +246,7 @@
   // A spell from an item (Prism of Duality, Soulrip Staff, Weakness Analyzer) is listed by app.js without an icon: the
   // item's own icon goes in, from the gear builder's icon sheet (data/item-db.js WL.ITEM_ICONS), sized as the table's.
   var itemByName = null;
-  function itemIcon(name) {
+  function itemIcon(name, size) {
     var I = WL.ITEM_ICONS, IT = WL.ITEMS;
     if (!I || !IT) return '';
     if (!itemByName) {
@@ -255,17 +255,88 @@
     }
     var it = itemByName[String(name || '').trim().toLowerCase()];
     if (!it) return '';
-    var px = 16, k = px / I.size, x = (it.icon % I.cols) * px, y = Math.floor(it.icon / I.cols) * px;
-    return '<span class="v3itico" aria-hidden="true" style="background-image:url(' + I.file + ');background-size:' + (I.cols * px) + 'px auto;background-position:-' + x + 'px -' + y + 'px"></span>';
+    var px = size || 16, x = (it.icon % I.cols) * px, y = Math.floor(it.icon / I.cols) * px;
+    return '<span class="v3itico" data-v3name="' + esc(it.name) + '" aria-hidden="true" style="width:' + px + 'px;height:' + px + 'px;background-image:url(' + I.file +
+      ');background-size:' + (I.cols * px) + 'px auto;background-position:-' + x + 'px -' + y + 'px"></span>';
   }
   function itemIcons() {
-    Array.prototype.forEach.call(document.querySelectorAll('#dockbody table tbody tr > td:first-child'), function (td) {
+    Array.prototype.forEach.call(document.querySelectorAll('#dockbody table tbody tr > td:first-child, #dockbody .tl-labels > div'), function (td) {
       if (td.hasAttribute('data-v3ic') || td.querySelector('img, .ico, .v3itico, .ico2')) return;
       td.setAttribute('data-v3ic', '');
-      var h = itemIcon(td.textContent.replace(/[▸›]/g, ''));
+      var lab = td.parentNode.classList.contains('tl-labels');
+      // the timeline names an item "Weakness Analyzer (on-use trinket)": the item is the part before the brackets
+      var h = itemIcon(td.textContent.replace(/[▸›]/g, '').replace(/\s*\(.*$/, ''), lab ? 14 : 16);
       if (h) td.insertAdjacentHTML('afterbegin', h);
     });
+    // the timeline's names: cut with "…" (v3.css), the whole name on hover (user: "truncate with ... and a tooltip")
+    Array.prototype.forEach.call(document.querySelectorAll('#dockbody .tl-labels > div:not([title])'), function (d) {
+      d.title = d.textContent.trim();
+    });
   }
+
+  // ---------- Wowhead tooltips on the spells (user: "Ideally all spells have wowhead tooltips") ----------
+  // Wowhead's script shows a tooltip only on a link to its page, so each spell icon in the ranking and the analytics goes
+  // inside one: a spell (data/spells.js ids), a talent (data/talents.js wid), a racial, a consumable or an item. A plain
+  // click still does what it did (a chip picks its spell, a row opens its maths); Ctrl / Shift / the middle button open
+  // Wowhead. An icon with the sim's own tooltip (data-tip) keeps it: two tooltips at once would cover each other.
+  var whRefs = null;
+  function whRefOf(name) {
+    if (!whRefs) {
+      whRefs = {};
+      var put = function (n, ref) { var k = String(n || '').trim().toLowerCase(); if (k && !whRefs[k]) whRefs[k] = ref; };
+      Object.keys(WL.SPELLS || {}).forEach(function (k) { var x = WL.SPELLS[k]; if (x && x.id) put(x.name, 'spell=' + x.id); });
+      (Array.isArray(WL.TALENTS) ? WL.TALENTS : Object.keys(WL.TALENTS || {}).map(function (k) { return WL.TALENTS[k]; })).forEach(function (t) { if (t && t.wid) put(t.name, 'spell=' + t.wid); });
+      Object.keys(WL.RACES || {}).forEach(function (r) { (WL.RACES[r].racials || []).forEach(function (y) { if (y.id) put(y.name, 'spell=' + y.id); }); });
+      var C = WL.CONSUMABLES || {};                       // keyed by name (data/consumables.js), not a list
+      (Array.isArray(C) ? C : Object.keys(C).map(function (k) { return C[k]; })).forEach(function (c) {
+        if (!c || !c.id) return;
+        put(c.name, 'item=' + c.id);
+        String(c.name || '').split(' / ').forEach(function (part) { put(part, 'item=' + c.id); });
+      });
+      Object.keys(WL.ITEMS || {}).forEach(function (id) { var it = WL.ITEMS[id]; if (it && it.name) put(it.name, 'item=' + id); });
+    }
+    var n = String(name || '').trim().toLowerCase(), m;
+    if (whRefs[n]) return whRefs[n];
+    var bare = n.replace(/\s*\(.*?\)/g, '').trim();             // "Lash of Pain (Succubus)", "Wrack (filler)"
+    if (whRefs[bare]) return whRefs[bare];
+    if ((m = n.match(/\(([^)]+)\)/)) && whRefs[m[1].trim()]) return whRefs[m[1].trim()];   // "Shadow Trance (Nightfall)": the talent
+    // "Spellblasting Potion" for the consumable "Major Spellblasting Potion": a name that ends the same way
+    var keys = Object.keys(whRefs).filter(function (x) { return whRefs[x]; });
+    var k = bare && keys.filter(function (x) { return x.slice(-bare.length - 1) === ' ' + bare; })[0];
+    // the Priority list labels an icon with its whole rule ("Curse of the Elements if missing …"): the longest name it starts with
+    if (!k) k = keys.filter(function (x) { return n.indexOf(x + ' ') === 0; }).sort(function (x, y) { return y.length - x.length; })[0];
+    return (whRefs[n] = k ? whRefs[k] : null);
+  }
+  function whLinks() {
+    var sel = '#results img.ico, #dockbody img.ico, #dockbody .v3itico';
+    Array.prototype.forEach.call(document.querySelectorAll(sel), function (ic) {
+      if (ic.hasAttribute('data-v3wh') || ic.closest('a')) return;
+      ic.setAttribute('data-v3wh', '');
+      var ref = whRefOf(ic.getAttribute('alt') || ic.getAttribute('data-v3name') || '');
+      if (!ref) return;
+      // The sim's own tooltip is a WoW-style spell tooltip with the sim's ranks and costs (and its custom spells, which
+      // Wowhead may not have): it stays, and Ctrl+click opens Wowhead (said at the tooltip's foot).
+      if (ic.hasAttribute('data-tip')) {
+        ic.setAttribute('data-v3whref', 'https://www.wowhead.com/forever/' + ref);
+        ic.setAttribute('data-tip', ic.getAttribute('data-tip') + '<div class="tt-meta v3whhint">Ctrl+click: open on Wowhead</div>');
+        return;
+      }
+      var a = document.createElement('a');
+      a.className = 'v3whi';
+      a.href = 'https://www.wowhead.com/forever/' + ref;
+      a.target = '_blank'; a.rel = 'noopener';
+      ic.parentNode.insertBefore(a, ic);
+      a.appendChild(ic);
+      ic.removeAttribute('title');                         // Wowhead's tooltip instead of the browser's
+    });
+  }
+  // a plain click on a wrapped icon does what the icon did before; with a modifier key it opens Wowhead
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.v3whi');
+    if (a && !(e.ctrlKey || e.metaKey || e.shiftKey)) e.preventDefault();
+    var w = !a && (e.ctrlKey || e.metaKey) && e.target.closest && e.target.closest('[data-v3whref]');
+    if (w) { e.preventDefault(); e.stopPropagation(); window.open(w.getAttribute('data-v3whref'), '_blank', 'noopener'); }
+  }, true);
   function uptimeColumn() {
     var pane = $('dkPane-damage'), tb = pane && pane.querySelector('table.dmgt');
     if (!tb || tb.hasAttribute('data-v3up')) return;
@@ -328,6 +399,17 @@
       if (g && g.children.length === 1) g.classList.add('one');
     }
   }
+  // The analytics' first line (name, race, DPS, pet, stone, talents, Life Taps) repeats the selected ranking row and the
+  // Pets column (user: "that same line seems to be repetitive information"); its buttons (Share this build, Rows vs this
+  // one, Edit a copy, …, Fold) move to the right end of the tab row, and the line is hidden (v3.css). Moved, not copied.
+  function dockActions() {
+    var acts = document.querySelector('#dockbar .dtitle > .acts'), tabs = $('dkTabs');
+    if (!acts || !tabs) return;
+    var old = tabs.parentNode.querySelector(':scope > .v3dkacts');   // dock.js drew the line again: its new buttons replace these
+    if (old) old.remove();
+    acts.classList.add('v3dkacts');
+    tabs.parentNode.insertBefore(acts, tabs.nextSibling);   // beside the tab list, not in it (keys and screen readers)
+  }
   // the analytics' tab row sticks under the Sim bar (both stuck at the top before: the Sim bar covered the tabs)
   function stickUnderSimBar() {
     var bar = $('simBar');
@@ -336,7 +418,7 @@
   }
   function watchResults() {
     var pend = false;
-    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); }
+    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); }
     var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
     ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
     run();
