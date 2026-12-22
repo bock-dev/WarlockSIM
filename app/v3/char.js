@@ -496,7 +496,10 @@
     var cb = $('cbody'), c = document.querySelector('#v3doll .v3d-center');
     if (!cb || !c || !cb.clientHeight) return;
     var top = c.getBoundingClientRect().top - cb.getBoundingClientRect().top + cb.scrollTop;   // where the panel starts inside #cbody
-    $('v3doll').style.setProperty('--v3panelH', Math.max(240, Math.round(cb.clientHeight - Math.min(top, 90) - 8)) + 'px');
+    // #cbody's bottom padding is the page baseline (v3.css --v3end): the panel's own end keeps that room too, so its last
+    // box is not cut off at the view's edge
+    var end = parseFloat(getComputedStyle(cb).paddingBottom) || 8;
+    $('v3doll').style.setProperty('--v3panelH', Math.max(240, Math.round(cb.clientHeight - Math.min(top, 90) - end)) + 'px');
   }
 
   // ---------- the tour (user: "the tour needs to be updated"): v3's own steps. app/new/charts.js hands these to app.js on
