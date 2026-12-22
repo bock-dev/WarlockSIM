@@ -85,6 +85,32 @@ WL.ENCHANT_PHASE_GUESS = {
   8492: 1,  // Spell Power +6 and Armor +40 (chest, hands, legs, feet) — Phase 1: the user put it on the Pre-BiS chest (round 214)
   8719: 1,  // Defense +4 and Stamina +10 (chest, hands, legs, feet) — armor kit, guess
   8734: 1,  // Intellect +3 (wrist) — classic enchanting, guess
+  // 2026-12-22 (user: "non-combat / dps increasing enchants should be included (ie. speed, resistances etc)"): the no-DPS
+  // enchants (noDps in data/item-db.js). Their phase only decides whether the picker lists them, never a DPS number.
+  44: 1,    // Minor Absorption (chest) — classic enchanting, guess
+  63: 1,    // Lesser Absorption (chest) — classic enchanting, guess
+  65: 1,    // +2 All Resistances (back) — classic enchanting, guess
+  256: 1,   // +10 Fire Resistance (back) — classic enchanting, guess
+  744: 1,   // Armor +20 (back) — classic enchanting, guess
+  783: 1,   // Armor +10 (back) — classic enchanting, guess
+  804: 1,   // +10 Shadow Resistance (back) — classic enchanting, guess
+  848: 1,   // Armor +30 (back) — classic enchanting, guess
+  884: 1,   // Armor +60 (back) — classic enchanting, guess
+  903: 1,   // +3 All Resistances (back) — classic enchanting, guess
+  911: 1,   // Minor Speed Increase (feet) — user: boots speed in Phase 1 (round 213)
+  923: 1,   // Defense +7 (wrist) — classic enchanting, guess
+  924: 1,   // Defense +3 (wrist) — classic enchanting, guess
+  925: 1,   // Defense +5 (wrist) — classic enchanting, guess
+  930: 1,   // Minor Mount Speed Increase (hands) — classic enchanting, guess
+  1483: 1,  // Mana +150 (head, legs) — Lesser Arcanum of Rumination: the same quest set as the +8 arcanums (user: Phase 1)
+  1503: 1,  // HP +150 (head, legs) — Lesser Arcanum of Constitution: the same quest set as the +8 arcanums
+  1504: 1,  // Armor +125 (head, legs) — Lesser Arcanum of Tenacity: the same quest set as the +8 arcanums
+  1505: 1,  // +20 Fire Resistance (head, legs) — Lesser Arcanum of Resilience: the same quest set as the +8 arcanums
+  1888: 1,  // +5 All Resistances (back) — classic enchanting, guess
+  1889: 1,  // Armor +70 (back) — classic enchanting, guess
+  2463: 1,  // +12 Fire Resistance (back) — classic enchanting, guess
+  2619: 5,  // +15 Fire Resistance (back) — Greater Fire Resistance: Ahn'Qiraj in the classic order, guess
+  2620: 5,  // +15 Nature Resistance (back) — Greater Nature Resistance: Ahn'Qiraj in the classic order, guess
 };
 WL.ENCHANT_PHASE_SET = {};
 WL.enchantPhase = function (id) { return WL.ENCHANT_PHASE_SET[id] || WL.ENCHANT_PHASE_GUESS[id] || 1; };

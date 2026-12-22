@@ -90,10 +90,10 @@
     T.eq(JSON.stringify(r.slots), JSON.stringify({ head: { id: 18727 }, back: { id: 272411 }, chest: { id: 280057 }, wrist: { id: 13409 }, finger1: { id: 22433 }, finger2: { id: 12543 }, trinket1: { id: 272438 }, trinket2: { id: 12930 }, mainHand: { id: 17780 }, offHand: { id: 22253 } }), 'items in their slots: left ring / trinket first');
     T.eq(r.items + ' ' + r.itemsKnown, '10 10', 'all ten known, the tabard not counted');
     T.eq(JSON.stringify([r.enchants.chest, r.enchants.wrist, r.enchants.mainHand]), '[{"id":8492},{"id":929},{"id":8217}]', 'enchants by their own ids (Revelation)');
-    T.eq(r.enchants.back.custom.name + JSON.stringify(r.enchants.back.custom.stats), 'Armor +60{}', 'an enchant the list does not have: kept by name');
-    T.eq(r.enchantCount + ' ' + r.enchantsKnown, '4 3', 'and counted; the stone is no enchant');
+    T.eq(JSON.stringify(r.enchants.back), '{"id":884}', 'Armor +60 by its own id: in the list since the no-DPS enchants (2026-12-22; before, kept by name)');
+    T.eq(r.enchantCount + ' ' + r.enchantsKnown, '4 4', 'and counted; the stone is no enchant');
     T.eq(r.stone, 'spellstone', 'the Spellstone on the weapon');
-    T.ok(r.notes.items.length === 1 && /Guild Tabard/.test(r.notes.items[0]) && r.notes.enchants.length === 1 && !r.notes.talents.length && !r.notes.other.length, 'notes: the tabard and that enchant only');
+    T.ok(r.notes.items.length === 1 && /Guild Tabard/.test(r.notes.items[0]) && !r.notes.enchants.length && !r.notes.talents.length && !r.notes.other.length, 'notes: the tabard only');
     T.eq(r.points.join('/'), '35/11/5', 'talent points (Wrack DS)');
     T.eq(JSON.stringify(r.stats), JSON.stringify({ health: 3000, mana: 5000, spi: 140, int: 150, sta: 120, sp: 160, regen: 110, crit: 1.41, haste: 0 }), 'the armory\'s numbers');
     T.ok(thrown(function () { WL.armoryToSim(state({ 'class': { enum: 'MAGE', name: 'Mage' } })); }).code === 'class', 'not a Warlock: refused');

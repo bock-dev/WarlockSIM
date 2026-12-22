@@ -422,12 +422,13 @@ function enchStats(name, text) {
 const ZG_CLASS_ENCHANT = { 'Presence of Might': 'Warrior', "Syncretist's Sigil": 'Paladin', "Falcon's Call": 'Hunter', "Vodouisant's Vigilant Embrace": 'Shaman',
   'Presence of Sight': 'Mage', 'Hoodoo Hex': 'Warlock', 'Prophetic Aura': 'Priest', "Animist's Caress": 'Druid', "Death's Embrace": 'Rogue' };
 // Stats a Warlock enchant can give the sim (round 166: Stamina too — it feeds health, Life Tap and Touch of the Grave);
-// an enchant with none of them (resistances, armor, movement, melee-only, healing-only …) is left out.
+// an enchant with none of them (resistances, armor, movement, melee-only, healing-only …) is kept but flagged noDps.
 const ENCH_USEFUL = USEFUL.concat(['sta']);
 // round 216 (user: "show the enchant as a clickable thing too so it goes to the wowhead link"): the Wowhead page of an
 // enchant — the item that applies it when it is not an Enchanting recipe (kit, arcanum: item=…), else its spell (spell=…)
 const whOf = e => { const ench = /^Enchant/.test(e.from || ''); return e.item && !ench ? 'item=' + e.item : e.spell ? 'spell=' + e.spell : e.item ? 'item=' + e.item : null; };   // kits / arcanums: their item
-const enchants = {}, enchDropped = { noSlot: 0, otherClass: 0, noStat: 0 };
+const enchants = {}, enchDropped = { noSlot: 0, otherClass: 0 };
+let enchNoDps = 0;   // kept, but with no stat the sim uses: counted apart so the log does not report them as left out
 (raw.enchants || []).forEach(e => {
   const text = decode(e.desc), slots = enchSlots(text);
   const name = /^\$/.test(e.n) ? decode(e.sn) : decode(e.n);       // an unfinished game text ("$@spelldesc…"): the item's name
@@ -448,7 +449,7 @@ const enchants = {}, enchDropped = { noSlot: 0, otherClass: 0, noStat: 0 };
 });
 // 2026-12-21 (user: "non-combat / dps increasing enchants should be included (ie. speed, resistances etc)"): an enchant
 // with no stat the sim uses is kept, flagged noDps (rounds 166–: left out), so the gear builder can still put it on.
-Object.keys(enchants).forEach(id => { if (!ENCH_USEFUL.some(k => enchants[id].stats[k]) && !(WL.ENCHANT_FX && WL.ENCHANT_FX[id])) { enchants[id].noDps = 1; enchDropped.noStat++; } });   // round 166; round 167: an enchant with an effect in data/trinkets.js stays
+Object.keys(enchants).forEach(id => { if (!ENCH_USEFUL.some(k => enchants[id].stats[k]) && !(WL.ENCHANT_FX && WL.ENCHANT_FX[id])) { enchants[id].noDps = true; enchNoDps++; } });   // round 166; round 167: an enchant with an effect in data/trinkets.js stays
 Object.keys(enchants).forEach(id => { const e = enchants[id]; e.slots.sort((a, b) => WL.GEAR_SLOTS.findIndex(s => s.key === a) - WL.GEAR_SLOTS.findIndex(s => s.key === b)); e.from = e.from.join(', '); if (e.mh.length && e.mh.every(Boolean)) e.twoHand = true; delete e.mh; });   // twoHand: only on a two-handed weapon
 
 // What changed since the last file
@@ -532,7 +533,7 @@ const body = 'WL.ITEM_DB = ' + JSON.stringify({ collected: String(raw.collected 
   'WL.ITEM_SETS = {\n' + Object.keys(itemSets).map(id => '  ' + id + ': ' + JSON.stringify(itemSets[id])).join(',\n') + '\n};\n';   // round 210
 fs.writeFileSync(OUT, head + body);
 console.log('data/item-db.js: ' + ids.length + ' items, ' + eids.length + ' enchants, ' + icons.length + ' icons, ' + (fs.statSync(OUT).size / 1024).toFixed(0) + ' KB');
-console.log('items left out: ' + JSON.stringify(dropped) + '; enchants left out: ' + JSON.stringify(enchDropped));
+console.log('items left out: ' + JSON.stringify(dropped) + '; enchants left out: ' + JSON.stringify(enchDropped) + '; enchants kept with no sim stat (noDps): ' + enchNoDps);
 const bySlot = {}; ids.forEach(id => { bySlot[items[id].slot] = (bySlot[items[id].slot] || 0) + 1; }); console.log('items per slot: ' + JSON.stringify(bySlot));
 const eSlot = {}; eids.forEach(id => enchants[id].slots.forEach(s => { eSlot[s] = (eSlot[s] || 0) + 1; })); console.log('enchants per slot: ' + JSON.stringify(eSlot));
 const show = (label, d, now, before) => {
