@@ -296,3 +296,9 @@ body.v3 .wowhead-tooltip { pointer-events: none !important; }
 .v3p-hands[hidden] { display: none; }
 .v3p-hands label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 .v3sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Consumables under the buffs and debuffs (v3.js mergeConsumables), shown with them */
+body.v3 #tab_cons { display: none !important; }
+body.v3 #pane_buffs > #pane_cons { display: flex; flex-direction: column; gap: 7px; padding: 0; border: 0; }
+body.v3 #pane_buffs > .v3sect { margin: 14px 0 0; padding: 2px 0 2px 8px; border-left: 3px solid var(--v3on); font-size: 14px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ink); scroll-margin-top: 12px; }
+body.v3 #pane_buffs > .v3sect .cnt { margin-left: 6px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }

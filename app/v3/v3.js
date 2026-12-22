@@ -239,6 +239,39 @@
     });
   }
 
+  // ---------- Consumables inside Buffs & debuffs (user: the keys 1-7 skipped it) ----------
+  // Step 6 (the 6 key, the step links) opens the Buffs tab; Consumables was a tab of its own that no step reached. Its
+  // pane now sits under the buffs and debuffs in that tab, with its own heading and count; its tab is hidden, and
+  // anything that opens it (a reveal, a link) opens Buffs and scrolls to Consumables. The pane is moved, not copied,
+  // so app.js renders it by id as before.
+  function mergeConsumables() {
+    var pb = $('pane_buffs'), pc = $('pane_cons'), tab = $('tab_cons'), tb = $('tab_buffs');
+    if (!pb || !pc || !tab || !tb || pc.parentNode === pb) return;
+    var head = document.createElement('h3');
+    head.className = 'v3sect'; head.id = 'v3consHead'; head.textContent = 'Consumables ';
+    var cnt = $('cnt_cons');
+    if (cnt) head.appendChild(cnt);                        // app.js writes the count here by id
+    pb.appendChild(head);
+    pb.appendChild(pc);
+    pc.setAttribute('aria-labelledby', 'v3consHead');
+    pc.removeAttribute('role');                            // part of the Buffs tab panel now, not a panel of its own
+    var t = tb.firstChild;
+    if (t && t.nodeType === 3) t.nodeValue = 'Buffs & consumables ';
+    tab.hidden = true;
+    tab.setAttribute('aria-hidden', 'true');
+    // app.js hides every pane but the chosen tab's (and classic.css's [hidden] is !important): this one shows with its tab
+    pc.hidden = false;
+    new MutationObserver(function () { if (pc.hidden) pc.hidden = false; }).observe(pc, { attributes: true, attributeFilter: ['hidden'] });
+    // before app.js's tab handler (capture): the Consumables tab is the Buffs tab now
+    document.addEventListener('click', function (e) {
+      if (!(e.target.closest && e.target.closest('#tab_cons'))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (tb.getAttribute('aria-selected') !== 'true') tb.click();
+      head.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, true);
+  }
+
   function infoize() {
     // the stats card's short "Sheet = … · Total = …" line says what "More about these numbers" says in full: it goes in there
     var sc = document.querySelector('#settings .statcard'), more = sc && sc.querySelector(':scope > details.cmore'), line = sc && sc.querySelector(':scope > p.meta');
@@ -450,6 +483,7 @@
     ready: function () {
       arrangeCharacter();
       arrangeGearSets();
+      mergeConsumables();
       show(view);
       infoize();
       shareMenu();
