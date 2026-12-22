@@ -64,6 +64,11 @@ const V3_EDITS = [
     '<label class="c" for="allRaces" title="Compare races: under every build, a row for each other race and one with no race (the baseline), with its DPS and how it compares to the build\'s own row. Your race (Character view) does not change. The +4 races pill on a build opens or closes just that build."><input id="allRaces" type="checkbox"> Compare races</label>'],
   ['Show all races opens them for every build.', 'Compare races (above the table) opens them for every build.'],
   ['(or Show all races above the table)', '(or Compare races above the table)'],
+  // the raid buff chart's name, shorter (user: "Shorten 'What each raid buff and debuff is worth' to something more
+  // concise"): its tab, its menu entry and the Charts intro; app/v3/v3.js renames the heading app.js draws
+  ['you have off">What each raid buff and debuff is worth</button>', 'you have off">Raid buff &amp; debuff value</button>'],
+  ['<option value="buffs">What each raid buff and debuff is worth</option>', '<option value="buffs">Raid buff &amp; debuff value</option>'],
+  ['<b>What each raid buff and debuff is worth</b>', '<b>Raid buff &amp; debuff value</b>'],
   ["<title>Xn's Forever Warlock Sim</title>", "<title>Xn's Warlock Sim - Fork by Bock</title>"],
   ["<h1>Xn's Forever Warlock Sim</h1>", "<h1>Xn's Warlock Sim - Fork by Bock</h1>"],
   ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],

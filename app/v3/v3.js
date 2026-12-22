@@ -359,6 +359,185 @@
     var w = !a && (e.ctrlKey || e.metaKey) && e.target.closest && e.target.closest('[data-v3whref]');
     if (w) { e.preventDefault(); e.stopPropagation(); window.open(w.getAttribute('data-v3whref'), '_blank', 'noopener'); }
   }, true);
+
+  // ---------- Stat weights for sixtyupgrades (user: "Instead of any pawn export buttons for weights, change it to 60U") ----------
+  // sixtyupgrades reads a flat JSON object of stat → worth. Every key it knows is written, in its own order, so a paste
+  // replaces all of its weights (a key left out would keep whatever it had). Worth in spell power (spellDamage = 1), as the
+  // sim gives its weights. Hit / crit / haste per 1%, not per rating point as for Pawn: sixtyupgrades counts them in %, as
+  // the items' tooltips do (the user's own example: crit 9.79, hit 6.4). Shadow / Fire spell power alone are worth spell
+  // power times the build's share of damage of that school: the same rule as app.js's Pawn scale and WL.gearValue, so the
+  // site ranks items as the sim's own upgrade list does. Stats the sim gives no DPS worth (health, hp5, max mana) are 0,
+  // as are Spirit, MP5, Spell Penetration and Stamina when they were not measured (they are optional weights).
+  var SIXTY_KEYS = ['intellect', 'spirit', 'stamina', 'mana', 'health', 'hp5', 'spellDamage', 'spellPen', 'mp5', 'fireDamage', 'shadowDamage', 'hit', 'crit', 'haste'];
+  function sixtyRound(x) {
+    if (x == null || !isFinite(x)) return 0;
+    var r = Math.round(x * 100) / 100;
+    return r || !x ? r + 0 : Math.round(x * 1e4) / 1e4 + 0;   // a small weight keeps 4 decimals rather than reading as 0; + 0: no -0
+  }
+  function sixtyJson(key) {
+    var A = WL.APP, w = A && A.weights[key];
+    if (!w || !(w.w.sp > 1e-9)) return '';
+    var sp = w.w.sp, share = (A.gbShareOf && A.gbShareOf(key)) || {};
+    var per = function (k) { return w.w[k] != null ? w.w[k] / sp : 0; };
+    var v = { intellect: per('int'), spirit: per('spi'), stamina: per('sta'), mana: 0, health: 0, hp5: 0, spellDamage: 1, spellPen: per('spellPen'),
+      mp5: per('mp5'), fireDamage: share.fire || 0, shadowDamage: share.shadow || 0, hit: per('hitPct'), crit: per('critPct'), haste: per('hastePct') };
+    var o = {};
+    SIXTY_KEYS.forEach(function (k) { o[k] = sixtyRound(v[k]); });
+    return JSON.stringify(o, null, 4);
+  }
+  // app.js's weights card (weightsBlock) carries a "Copy as Pawn scale" button; on this page it becomes the 60U button.
+  // Only a button still marked data-pawn is touched, so a redraw with nothing new writes nothing (watchResults' rule).
+  function sixtyButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pawn]'), function (b) {
+      b.setAttribute('data-v3sixty', b.getAttribute('data-pawn'));
+      b.removeAttribute('data-pawn');                      // app.js's Pawn copy listens for data-pawn
+      b.textContent = '60U';
+      b.title = 'Copy these stat weights as JSON for sixtyupgrades';
+      b.setAttribute('aria-label', 'Copy these stat weights as JSON for sixtyupgrades');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-v3sixty]');
+    if (!b) return;
+    var s = sixtyJson(b.getAttribute('data-v3sixty'));
+    if (!s) { N.toast('This build has no stat weights yet.', 2400); return; }
+    // as the Pawn button did: "Copied" on the button for a moment; where the page may not copy, the text to copy by hand
+    var done = function () {
+      b.textContent = 'Copied';
+      N.toast('Stat weights copied as JSON for sixtyupgrades', 2400);
+      setTimeout(function () { b.textContent = '60U'; }, 1500);
+    };
+    var byHand = function () { window.prompt('Stat weights for sixtyupgrades (JSON):', s); };
+    try { navigator.clipboard.writeText(s).then(done, byHand); } catch (x) { byHand(); }
+  });
+
+  // ---------- Charts: a shorter name for the raid buff chart (user: "Shorten 'What each raid buff and debuff is worth'") ----------
+  // The tab and the menu are text in the page (tools/build-new-html.js V3_EDITS); the chart's heading and its "ready"
+  // message are written by app.js / app/new/charts.js, shared with index.html, so they are renamed here as they appear.
+  var BUFF_LONG = 'What each raid buff and debuff is worth', BUFF_SHORT = 'Raid buff & debuff value';
+  function chartNames() {
+    var h = document.querySelector('#chOut h2'), n = h && h.firstChild;
+    if (n && n.nodeType === 3 && n.nodeValue.indexOf(BUFF_LONG) === 0) n.nodeValue = BUFF_SHORT + n.nodeValue.slice(BUFF_LONG.length);
+  }
+  (function () {
+    var toast = N.toast;
+    if (typeof toast === 'function') N.toast = function (s) { var a = Array.prototype.slice.call(arguments); a[0] = String(s == null ? '' : s).replace(BUFF_LONG, BUFF_SHORT); return toast.apply(this, a); };
+  })();
+
+  // ---------- Results > Upgrades: Wowhead links, whole icons, a short tooltip of the sim's own ----------
+  // (user: "The icons on the upgrades page seem to be getting cropped ... make that text and the icons a little bigger";
+  // "use wowhead links and also keep the tooltip below that shows drop location and dps value? the stats on the second
+  // tooltip are redundant"). app.js draws each icon from a 28 px icon sheet in an 18 px box, so only the icon's top left
+  // corner showed: it is redrawn from a sheet scaled to its own box. The item's name and icon link to Wowhead, whose
+  // tooltip replaces the game-style one with the stats (app.js's, opened by data-gitem); the sim's own lines (where it
+  // drops, the DPS it adds, how the sim counts its effect) go in a small box stacked under Wowhead's.
+  var NG_PX = 20;
+  function ngIconStyle(it) {
+    var I = WL.ITEM_ICONS;
+    if (!I || !it || it.icon == null || it.icon >= I.names.length) return '';
+    var rows = Math.ceil(I.names.length / I.cols);
+    return 'background-image:url(' + I.file + ');background-size:' + (I.cols * NG_PX) + 'px ' + (rows * NG_PX) + 'px;background-position:-' +
+      (it.icon % I.cols) * NG_PX + 'px -' + Math.floor(it.icon / I.cols) * NG_PX + 'px';
+  }
+  function upgradeRows() {
+    Array.prototype.forEach.call(document.querySelectorAll('#gbNextBody .ngitem[data-gitem]'), function (row) {
+      var id = row.getAttribute('data-gitem'), it = WL.ITEMS && WL.ITEMS[id];
+      if (!it) return;
+      var gx = (row.getAttribute('data-gx') || '').split('\n'), v = row.querySelector('.ngv'), small = v && v.querySelector('small');
+      var dps = v ? (v.firstChild && v.firstChild.nodeType === 3 ? v.firstChild.nodeValue : '') + (small ? ' (' + small.textContent.trim() + ')' : '') : '';
+      var phase = it.phase ? (WL.PHASE_NAMES || {})[it.phase] || '' : '';
+      // gx = source, phase, the stats, "In the sim: …", "N fights": all but the stats, which Wowhead's tooltip lists
+      var lines = [gx[0] || (WL.nextGearSource ? WL.nextGearSource(it) : ''), phase, dps.trim()]
+        .concat(gx.filter(function (l) { return /^In the sim: /.test(l) || /\bfights$/.test(l); })).filter(Boolean);
+      row.removeAttribute('data-gitem');
+      row.removeAttribute('data-gx');
+      row.setAttribute('data-v3ngid', id);
+      row.setAttribute('data-v3ngx', lines.join('\n'));
+      var href = 'https://www.wowhead.com/forever/item=' + id;
+      var ic = row.querySelector('.gbico'), st = ngIconStyle(it);
+      if (ic) {
+        if (st) ic.setAttribute('style', st);
+        var a = document.createElement('a');
+        a.className = 'v3ngwh'; a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.tabIndex = -1;   // the name is the link to tab to
+        ic.parentNode.insertBefore(a, ic);
+        a.appendChild(ic);
+      }
+      var nm = row.querySelector('span.gbhn');
+      if (nm) {
+        var na = document.createElement('a');
+        na.className = nm.className; na.setAttribute('style', nm.getAttribute('style') || ''); na.href = href; na.target = '_blank'; na.rel = 'noopener';
+        na.textContent = nm.textContent;
+        nm.parentNode.replaceChild(na, nm);
+      }
+    });
+  }
+  var ngFor = null, ngX = 0, ngRaf = 0, ngWatch = window.MutationObserver ? new MutationObserver(function () { ngPlace(); }) : null;
+  function ngBox() {
+    var t = $('v3ngTip');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'v3ngTip'; t.className = 'gbtip v3ngtip'; t.setAttribute('role', 'tooltip');
+      document.body.appendChild(t);
+    }
+    return t;
+  }
+  function ngShow(row, x) {
+    ngFor = row; ngX = x;
+    var t = ngBox();
+    t.innerHTML = '<div class="gbtipx">' + (row.getAttribute('data-v3ngx') || '').split('\n').map(esc).join('<br>') + '</div>';
+    t.style.display = 'block';
+    ngPlace();
+  }
+  function ngHide() { ngFor = null; var t = $('v3ngTip'); if (t) t.style.display = 'none'; }
+  // Wowhead's tooltips are made on the first hover and moved with the mouse: each is watched, so the box follows it
+  function ngWatchWh() {
+    if (!ngWatch) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.wowhead-tooltip'), function (t) {
+      if (t._v3ng) return;
+      t._v3ng = true;
+      ngWatch.observe(t, { attributes: true, attributeFilter: ['style', 'data-visible'] });
+    });
+  }
+  // Below both the hovered row and Wowhead's tooltip (which Wowhead puts above the mouse), lined up with Wowhead's, so
+  // neither covers the other nor the row being read; above them both near the window's foot. Without Wowhead's
+  // tooltip, by the mouse. Written only when it moved, as the watcher above wakes on Wowhead's moves, not on this box's.
+  function ngPlace() {
+    if (!ngFor) return;
+    if (!document.body.contains(ngFor)) { ngHide(); return; }
+    var t = $('v3ngTip'), wh = document.querySelector('.wowhead-tooltip[data-visible="yes"]');
+    var w = t.offsetWidth, h = t.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, r = ngFor.getBoundingClientRect();
+    var q = wh && wh.offsetWidth ? wh.getBoundingClientRect() : null;
+    var L = q ? q.left : ngX + 18, T = Math.max(r.bottom, q ? q.bottom : 0) + 4;
+    if (T + h > vh - 8) T = Math.min(r.top, q ? q.top : r.top) - h - 4;
+    L = Math.max(8, Math.min(L, vw - w - 8)); T = Math.max(8, T);
+    if (Math.abs((parseFloat(t.style.left) || 0) - L) > 0.5) t.style.left = L + 'px';
+    if (Math.abs((parseFloat(t.style.top) || 0) - T) > 0.5) t.style.top = T + 'px';
+  }
+  function wireUpgradeTips() {
+    var rowOf = function (el) { return el && el.closest ? el.closest('#gbNextBody .ngitem[data-v3ngid]') : null; };
+    document.addEventListener('mouseover', function (e) {
+      var row = rowOf(e.target);
+      if (!row) { if (ngFor) ngHide(); return; }
+      ngWatchWh();
+      if (row !== ngFor) ngShow(row, e.clientX);
+    });
+    document.addEventListener('mousemove', function (e) {
+      if (!ngFor) return;
+      ngX = e.clientX;
+      ngWatchWh();
+      if (!ngRaf) ngRaf = requestAnimationFrame(function () { ngRaf = 0; ngPlace(); });   // after Wowhead's own move
+    });
+    document.addEventListener('focusin', function (e) {
+      var row = rowOf(e.target);
+      if (row && e.target.matches(':focus-visible')) ngShow(row, row.getBoundingClientRect().left);
+      else if (ngFor) ngHide();
+    });
+    window.addEventListener('scroll', function () { if (ngFor) ngHide(); }, true);
+    // Wowhead makes its tooltip when an item's data has loaded, maybe after the mouse stopped: watch it as it comes
+    if (window.MutationObserver) new MutationObserver(function () { if (ngFor) { ngWatchWh(); ngPlace(); } }).observe(document.body, { childList: true });
+    N.on('after:renderNext', function () { upgradeRows(); ngPlace(); });
+    upgradeRows();
+  }
   function uptimeColumn() {
     var pane = $('dkPane-damage'), tb = pane && pane.querySelector('table.dmgt');
     if (!tb || tb.hasAttribute('data-v3up')) return;
@@ -621,7 +800,7 @@
   }
   function watchResults() {
     var pend = false;
-    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); dotsLegend(); timelineLegend(); logRows(); }
+    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); dotsLegend(); timelineLegend(); logRows(); sixtyButtons(); }
     var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
     ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
     run();
@@ -942,6 +1121,11 @@
       rankNotes();
       wireStartFrom();
       watchResults();
+      wireUpgradeTips();
+      // the chart box is redrawn whole (innerHTML) by app.js and charts.js: its heading is renamed as it comes
+      var co = $('chOut');
+      if (co && window.MutationObserver) new MutationObserver(chartNames).observe(co, { childList: true });
+      chartNames();
       zoneChips();
       // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
       // help.js folds a redrawn note behind "ⓘ more" up to 80 ms later (its throttle), so the note's full text flashed for a

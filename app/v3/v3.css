@@ -413,3 +413,18 @@ body.v3 #dockbody .logbox > .v3logtog { margin: 0 0 8px 10px; vertical-align: mi
 body.v3 #dockbody .logbox .log { max-height: calc(var(--v3logRowH, 23.3px) * 21 + 2px); }
 body.v3 #dockbody .logbox.v3logall .log { max-height: none; overflow: visible; }
 body.v3 #dockbody .logbox.v3logall .log th { top: calc(var(--v3simH, 0px) + var(--v3dockbarH, 0px)); z-index: 2; }
+/* Upgrades (v3.js upgradeRows): a 20 px icon drawn from a sheet of its own size (app.js's 28 px sheet in an 18 px box showed
+   only a corner), the text one step up, the name and icon as Wowhead links; the sim's own short tooltip (#v3ngTip) */
+body.v3 .dx #gbNextBody .ngitem { grid-template-columns: 20px minmax(0, max-content) minmax(0, 1fr) auto; }
+body.v3 .dx #gbNextBody .ngitem .v3ngwh { display: flex; line-height: 0; }
+body.v3 .dx #gbNextBody .ngitem .gbico { width: 20px; height: 20px; }
+body.v3 .dx #gbNextBody .ngitem .gbhn { font-size: var(--fs-l); max-width: 270px; text-decoration: none; }
+body.v3 .dx #gbNextBody .ngitem a.gbhn:hover { text-decoration: underline; }
+body.v3 .dx #gbNextBody .ngitem .gbhm { font-size: var(--fs-m); }
+body.v3 .dx #gbNextBody .ngv { font-size: var(--fs-l); }
+body.v3 .dx #gbNextBody .ngv small { font-size: var(--fs-s); }
+body.v3 .dx #gbNextBody .nglist li { padding: 3px 4px; }
+body.v3 .v3ngtip .gbtipx { margin-top: 0; }
+@container dock (max-width: 560px) {
+  body.v3 .dx #gbNextBody .ngitem { grid-template-columns: 20px minmax(0, 1fr) auto; }
+}

@@ -96,6 +96,7 @@
       gbPutOn: function () { return gbPutOn; },                       // (slot, item id): a listed item into a slot
       gbChanged: function () { return gbChanged; },                   // (message): after cfg.gearBuilder's slots / enchants changed
       gbSwitch: function () { return gbSwitch; },                     // (on): the gear builder gives your stats, or not
+      gbShareOf: function () { return gbShareOf; },                   // (build key): its Shadow / Fire damage shares, for v3's sixtyupgrades weights
       shownRotation: function () { return shownRotation; }, actLabel: function () { return actLabel; }, auraName: function () { return auraName; }, auraKeys: function () { return auraKeys; },   // hook P4-7
     };
     Object.keys(F).forEach(function (k) { A[k] = function () { return F[k]().apply(null, arguments); }; });

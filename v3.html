@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="app/new/gear.css?v=9aa5124925">
 <link rel="stylesheet" href="app/new/editor.css?v=af3dd4d71a">
 <link rel="stylesheet" href="app/new/charts.css?v=86bbf93921">
-<link rel="stylesheet" href="app/v3/v3.css?v=e4768eaf83">
+<link rel="stylesheet" href="app/v3/v3.css?v=790a121d10">
 <script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <!-- app/new/help.js: long help notes fold behind "ⓘ more". Deferred, so it starts after app/new/boot.js; it links its own
@@ -288,7 +288,7 @@
       <button type="button" role="tab" data-ckind="stat" aria-selected="false" aria-controls="chBody" title="How a build's damage grows as one stat on your gear goes up">DPS by a stat</button>
       <button type="button" role="tab" data-ckind="len" aria-selected="false" aria-controls="chBody" title="Which build is ahead in short and in long fights">DPS by fight length</button>
       <button type="button" role="tab" data-ckind="scale" aria-selected="true" aria-controls="chBody" title="DPS by gear level: every build from no gear stats to the top level">Build Scaling</button>
-      <button type="button" role="tab" data-ckind="buffs" aria-selected="false" aria-controls="chBody" title="For one build: what you lose without each raid buff and debuff you have on, and what you gain with each one you have off">What each raid buff and debuff is worth</button>
+      <button type="button" role="tab" data-ckind="buffs" aria-selected="false" aria-controls="chBody" title="For one build: what you lose without each raid buff and debuff you have on, and what you gain with each one you have off">Raid buff &amp; debuff value</button>
       <button type="button" role="tab" data-ckind="racial" aria-selected="false" aria-controls="chBody" title="Every build and race at 60, 120, 180, 240 and 300 s">Racials by fight length</button>
     </div>
     <span class="meta chkey"><kbd>C</kbd> opens this tab</span>
@@ -302,7 +302,7 @@
         <option value="stat">DPS by a stat</option>
         <option value="len">DPS by fight length</option>
         <option value="scale" selected>Build Scaling (DPS by gear level)</option>
-        <option value="buffs">What each raid buff and debuff is worth</option>
+        <option value="buffs">Raid buff &amp; debuff value</option>
       </select></label>
       <label class="c" for="chStat" id="chStatLbl">Stat <select id="chStat"></select></label>
       <label class="c" for="chBuild">Builds <select id="chBuild"></select></label>
@@ -325,7 +325,7 @@
     </div>
     <div class="chleg" id="chLeg" hidden></div>
     <div class="chgrid" id="chGrid">
-      <div id="chOut"><p class="meta chcap">Pick a chart and press Draw chart. <b>DPS by a stat</b> shows how a build's damage grows as one stat on your gear goes up, with everything else as you have set it — for example where more hit stops helping. <b>DPS by fight length</b> shows which build is ahead in short and in long fights. <b>What each raid buff and debuff is worth</b> measures, for one build, what you lose without each one you have on and what you would gain with each one you have off.</p></div>
+      <div id="chOut"><p class="meta chcap">Pick a chart and press Draw chart. <b>DPS by a stat</b> shows how a build's damage grows as one stat on your gear goes up, with everything else as you have set it — for example where more hit stops helping. <b>DPS by fight length</b> shows which build is ahead in short and in long fights. <b>Raid buff &amp; debuff value</b> measures, for one build, what you lose without each one you have on and what you would gain with each one you have off.</p></div>
       <div class="box chside" id="chSide" aria-live="off" hidden></div>
     </div>
     <div class="chtables" id="chTables"></div>
@@ -901,8 +901,8 @@
 <script src="app/new/gear.js?v=17c4c801fe"></script>
 <script src="app/new/editor.js?v=223ae7f71e"></script>
 <script src="app/new/charts.js?v=c8cfd21966"></script>
-<script src="app/app.js?v=935c473c52"></script>
-<script src="app/v3/v3.js?v=1617116126"></script>
+<script src="app/app.js?v=4ef8aae605"></script>
+<script src="app/v3/v3.js?v=46ab9b562c"></script>
 <script src="app/v3/char.js?v=06163b06a6"></script>
 <script src="app/new/boot.js?v=120d45da9e"></script>
 </body>
