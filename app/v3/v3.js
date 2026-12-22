@@ -49,6 +49,27 @@
     window.scrollTo(0, 0);
   }
 
+  // Whatever opens a part of the page (core's reveal: a step key, "Edit a copy", "load a build code", a proxy button)
+  // first shows the v3 view that holds it: the column's editor and settings live in Buffs & Fight, the gear in Character,
+  // the ranking and analytics in Results. Without this they opened out of sight in another view.
+  function viewFor(t) {
+    if (!t || !t.closest) return null;
+    if (t.closest('#buildPanel, #dock, .topcard')) return 'res';
+    if (t.closest('#pane_gear, #v3doll, #v3pick')) return 'char';
+    if (t.closest('#char')) return 'raid';
+    return null;
+  }
+  (function () {
+    var reveal = N.reveal;
+    if (typeof reveal !== 'function') return;
+    N.reveal = function (target) {
+      var t = typeof target === 'string' ? document.getElementById(target) || document.querySelector(target) : target;
+      var v = viewFor(t && t.nodeType === 1 ? t : null);
+      if (v && v !== view && document.body.classList.contains('v3')) show(v);
+      return reveal.apply(N, arguments);
+    };
+  })();
+
   // The header (user: the "Tour" links "should swap places with the Character / raid / results tabs. Then we can also make
   // them real tabs"): the link row moves up beside the title, and the views are a tab row under it (role tablist, arrow
   // keys), with the Import menu at its right end.
@@ -178,12 +199,95 @@
   function rankNotes() {
     var tn = document.querySelector('#buildPanel .tnote');
     if (!tn || tn.querySelector(':scope > .v3info')) return;
+    // the table's "+ New build … load a build code" row, on this line instead (one row less under the ranks; the row is
+    // hidden by v3.css). Same buttons: core's data-proxy clicks the editor's New, ranking.js's data-rk opens the code box.
+    var acts = document.createElement('span');
+    acts.className = 'v3rkacts';
+    acts.innerHTML = '<button type="button" class="xs" data-proxy="edNew" data-proxy-reveal title="Start an empty build in the build editor">+ New build</button>' +
+      '<button type="button" class="link" data-rk="code" title="A build code (WFB1:…) or a Wowhead talent link, in the build editor">load a build code</button>';
+    tn.insertBefore(acts, tn.firstChild);
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'v3info'; b.textContent = 'i';
     b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'About this table: how to use it and where the numbers come from');
     b.title = 'How to use the table, and where the numbers come from';
     b.addEventListener('click', function () { var on = !tn.classList.contains('v3open'); tn.classList.toggle('v3open', on); b.setAttribute('aria-expanded', String(on)); });
     tn.insertBefore(b, tn.firstChild);
+  }
+
+  // ---------- Results: the ranking's spells as one bar, the Damage tab's uptimes as a column, the sticky tab row ----------
+  // Each row's spell chips become segments of one full-width bar, each as wide as its share of the damage (user: the
+  // space to the right of the ranks). The share is the chip's own % (ranking.js caches the cell's HTML, so the width is
+  // set on the live chips after each render).
+  function rankBars() {
+    Array.prototype.forEach.call(document.querySelectorAll('#results .pdrow:not([data-v3w])'), function (row) {
+      row.setAttribute('data-v3w', '');
+      // the build's own spells sit in a wrapper (.pdown): it grows by their sum, they by their own share inside it
+      var grow = function (pd) { var p = pd.querySelector('.pct'), v = p ? parseFloat(p.textContent) : 0; return Math.max(isFinite(v) ? v : 0, 0.5); };
+      Array.prototype.forEach.call(row.querySelectorAll('.pd'), function (pd) { pd.style.flexGrow = String(grow(pd)); });
+      Array.prototype.forEach.call(row.querySelectorAll(':scope > .pdown'), function (w) {
+        var sum = 0;
+        Array.prototype.forEach.call(w.querySelectorAll(':scope > .pd'), function (pd) { sum += grow(pd); });
+        w.style.flexGrow = String(sum || 1);
+      });
+    });
+  }
+  // The Damage tab: an Uptime column in the Spells table (user: "make uptime a column on the spells table"), filled from
+  // the Uptimes list by name ("Weakness Analyzer (on-use trinket)" = "Weakness Analyzer"); what has no spell row there
+  // (talent and racial buffs, a potion) stays, as "Other uptimes".
+  function plainName(t) { return String(t || '').replace(/\(.*?\)/g, '').replace(/[▸›]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function uptimeColumn() {
+    var pane = $('dkPane-damage'), tb = pane && pane.querySelector('table.dmgt');
+    if (!tb || tb.hasAttribute('data-v3up')) return;
+    var grid = pane.querySelector('.uptime');
+    if (!grid) return;
+    tb.setAttribute('data-v3up', '');
+    var ups = {}, items = [];
+    Array.prototype.forEach.call(grid.querySelectorAll(':scope > .ulabel'), function (lb) {
+      var bar = lb.nextElementSibling, n = bar && bar.nextElementSibling;
+      if (!n || !n.classList.contains('n')) return;
+      items.push([plainName(lb.textContent), lb, bar, n]);
+      ups[plainName(lb.textContent)] = n.textContent.trim();
+    });
+    var used = {};
+    Array.prototype.forEach.call(tb.rows, function (tr) {
+      var cells = tr.cells;
+      if (cells.length < 3) { if (cells.length) cells[cells.length - 1].colSpan += 1; return; }   // a spell's maths row
+      var head = tr.parentNode.tagName === 'THEAD', c = document.createElement(head ? 'th' : 'td');
+      c.className = 'n';
+      if (head) { c.textContent = 'Uptime'; c.title = 'Average uptime over all fights: a DoT, curse or effect on the boss, or a buff on you'; }
+      else {
+        var k = plainName(cells[0].textContent);
+        if (ups[k] != null) { c.textContent = ups[k]; used[k] = 1; } else c.textContent = '–';
+      }
+      tr.insertBefore(c, cells[2]);
+    });
+    items.forEach(function (x) { if (used[x[0]]) { x[1].remove(); x[2].remove(); x[3].remove(); } });
+    Array.prototype.forEach.call(grid.querySelectorAll(':scope > .uhead'), function (h) {   // a group left empty
+      var nx = h.nextElementSibling;
+      if (!nx || nx.classList.contains('uhead')) h.remove();
+    });
+    var box = grid.closest('.box'), h3 = box && box.querySelector(':scope > h3');
+    if (!grid.querySelector('.ulabel')) {
+      var g = box && box.closest('.g21');
+      if (box) box.remove();
+      var side = g && g.querySelector(':scope > .stack');
+      if (side && !side.children.length) side.remove();
+      if (g && g.children.length === 1) g.classList.add('one');
+    } else if (h3 && h3.firstChild && h3.firstChild.nodeType === 3) h3.firstChild.nodeValue = 'Other uptimes ';
+  }
+  // the analytics' tab row sticks under the Sim bar (both stuck at the top before: the Sim bar covered the tabs)
+  function stickUnderSimBar() {
+    var bar = $('simBar');
+    if (!bar || !window.ResizeObserver) return;
+    new ResizeObserver(function () { document.body.style.setProperty('--v3simH', bar.offsetHeight + 'px'); }).observe(bar);
+  }
+  function watchResults() {
+    var pend = false;
+    function run() { pend = false; rankBars(); uptimeColumn(); }
+    var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
+    ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
+    run();
+    stickUnderSimBar();
   }
 
   // ---------- the build editor's Start from: a pick loads the build (talents, rotation, pet, sacrifice, stone, ranks) ----------
@@ -489,6 +593,7 @@
       shareMenu();
       rankNotes();
       wireStartFrom();
+      watchResults();
       zoneChips();
       // app.js redraws parts of the column (a preset, Reset, a new run): fold new notes, keep the pills on cfg's zones
       // help.js folds a redrawn note behind "ⓘ more" up to 80 ms later (its throttle), so the note's full text flashed for a
