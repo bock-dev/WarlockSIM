@@ -265,10 +265,16 @@
       // nothing here, so it says so instead of showing +0.
       $('v3dDps').innerHTML = fmt(e.row.dps) + ' <small>DPS</small>';
       var d = e.dps - e.row.dps;
-      $('v3dDelta').innerHTML = e.exact ? '± ' + (e.row.dpsErr || 0).toFixed(1) + ' over ' + fmt(e.row.iterations || 0) + ' fights'
-        : Math.abs(d) < 0.05 ? 'Changed since this Sim!'
-        : '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '−') + fmt(Math.abs(d)) + ' DPS</span> estimated for your gear change (≈ ' + fmt(e.dps) + ')';
-      $('v3dHint').textContent = e.exact ? 'Simmed' : Math.abs(d) < 0.05 ? 'Press Sim! for the new number' : 'From the last Sim!\'s stat weights: press Sim! for the exact number';
+      // Short lines, the detail on hover (user: "too much text"); each line keeps one line's height (v3.css), so the
+      // pane never changes size when the text does.
+      var dl = $('v3dDelta');
+      dl.innerHTML = e.exact ? '± ' + (e.row.dpsErr || 0).toFixed(1) + ' · ' + fmt(e.row.iterations || 0) + ' fights'
+        : Math.abs(d) < 0.05 ? 'Changed'
+        : '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '</span> est.';
+      dl.title = e.exact ? 'Simmed: ± the 95% margin, over this many fights'
+        : Math.abs(d) < 0.05 ? 'Your setup changed since this Sim! (buffs, talents or the fight): press Sim! for the new number'
+        : 'Estimated change from your gear swap, ≈ ' + fmt(e.dps) + ' DPS, from the last Sim!\'s stat weights. Press Sim! for the exact number';
+      $('v3dHint').textContent = e.exact ? 'Simmed' : 'Sim! to update';
     }
     var mode = A.cfg.gearMode && MODE[A.cfg.gearMode];
     $('v3dMode').textContent = mode ? 'Gear: ' + mode + ', each build in its own list (shown: ' + (b.short || b.name) + '\'s). Change any slot to make it your own gear.' : '';

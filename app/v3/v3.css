@@ -204,8 +204,8 @@ body.v3 #gbSetSel { width: 240px; font-weight: 600; }
 body.v3 .v3d-bar #gbSetName { flex: 0 0 220px; width: 220px; min-width: 0; }
 body.v3 #gbSetLoad { display: none; }
 body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
-.v3dirty { flex-basis: 100%; font-size: var(--fs-s, 12px); color: var(--warn, #b7791f); }
-.v3dirty:empty { display: none; }
+/* one line, always there (empty too), the whole note on hover: a note that comes and goes would resize the pane below */
+.v3dirty { flex: 0 0 100%; height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-s, 12px); color: var(--warn, #b7791f); }
 
 .v3d-main { display: block; }
 /* the info panel (race, build, DPS, stats, every build) on the left at a fixed width whatever the window (user), then the
@@ -249,8 +249,11 @@ body.v3 #v3SetSave:disabled { opacity: .45; cursor: default; }
 .v3d-spec { opacity: .7; font-size: 13px; margin-bottom: 10px; }
 .v3d-dps { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .v3d-dps small { font-size: 14px; font-weight: 500; opacity: .7; }
-.v3d-delta { margin-top: 6px; font-size: 13px; }
-.v3d-hint { margin-top: 6px; font-size: 11.5px; opacity: .6; }
+/* one line each, always that height: new text never resizes the pane (user: the resize flicker is distracting) */
+.v3d-delta, .v3d-hint { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* flex: none: in the
+   pane's column a clipped line could otherwise shrink to nothing */
+.v3d-delta { margin-top: 6px; font-size: 13px; line-height: 18px; height: 18px; font-variant-numeric: tabular-nums; }
+.v3d-hint { margin-top: 6px; font-size: 11.5px; line-height: 16px; height: 16px; opacity: .6; }
 .v3d-mode { margin-top: 8px; font-size: 12px; max-width: 46ch; color: var(--warn, #b7791f); }
 .v3d-mode:empty { display: none; }
 .v3doll .up { color: var(--good, #2f9e44); } .v3doll .down { color: var(--bad, #d64545); }

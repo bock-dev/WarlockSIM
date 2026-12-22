@@ -1074,6 +1074,7 @@
       note.textContent = dirty ? 'What you wear differs from "' + s.name + '": Save keeps it in this set, or choose it again in the list to put it back on.' : '';
       showChanged(sel, s, dirty);
     }
+    if (note.title !== note.textContent) note.title = note.textContent;   // the line is cut to one line (v3.css)
     try { if (chosen != null) localStorage.setItem(SET_KEY, chosen); } catch (e) { /* not kept */ }
   }
   // Whether you are wearing your own gear (Custom with the gear builder on) rather than one of the gear modes' lists. app.js
