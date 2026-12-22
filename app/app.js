@@ -30,10 +30,12 @@
   // WL.APP (both pages): read access to this page's state (getters) and its functions. Each function calls the name's
   // current binding, so the new layout's wrappers apply. On new.html (WL.NEWUI, made by app/new/core.js) the names at the
   // end of this block are re-bound to WL.NEWUI.wrap wrappers: every caller in this file and every listener added later
-  // goes through them; then the new layout's modules start (their init). shareBase is wrapped on both pages: a link made
-  // on new.html or classic.html opens the site's front page (index.html: unchanged). detailRaw: see detail().
+  // goes through them; then the new layout's modules start (their init). shareBase is wrapped on every page: a link opens
+  // the kind of page it was made on. The front page (index.html, the v3 page since 2026-12-22) is named by the folder
+  // alone, the way people know the site's address; v3.html is its old name (now only a forward), so a link made there
+  // gets the folder too. new.html and classic.html keep their names: a link made on the new layout opens the new layout.
   var detailRaw = false;
-  shareBase = (function (f) { return function () { return f().replace(/\/(?:new|classic)\.html$/, '/'); }; })(shareBase);
+  shareBase = (function (f) { return function () { return f().replace(/\/(?:index|v3)\.html$/, '/'); }; })(shareBase);
   WL.APP = (function () {
     var A = {
       get results() { return results; }, get weights() { return weights; }, get cfg() { return cfg; }, get runCfg() { return runCfg; },
@@ -3873,11 +3875,12 @@
   // ---------- share link, copy results (round 140, user) ----------
   // A share link opens the page with the settings loaded and, if it names one, a build opened: a sheet build's row, or
   // your own build in the editor with a quick sim. Links always point at the public site (or at this page when it is the
-  // site or a local copy), never at an address that only works for you.
-  var SITE_URL = 'https://xnwlk.github.io/WarlockSIM/';
+  // site or a local copy), never at an address that only works for you. Any GitHub Pages site (*.github.io) counts as the
+  // public site: a fork hosted there (bock-dev.github.io) shares links to itself, not to the original's pages.
+  var SITE_URL = 'https://bock-dev.github.io/WarlockSIM/';   // this fork's site (README): the v3 page lives only there
   function shareBase() {
     var h = location.hostname;
-    return /^https?:$/.test(location.protocol) && (h === 'xnwlk.github.io' || h === 'localhost' || h === '127.0.0.1') ? location.origin + location.pathname : SITE_URL;
+    return /^https?:$/.test(location.protocol) && (/\.github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1') ? location.origin + location.pathname : SITE_URL;
   }
   function shareNote(s, bad, text) {            // the box above the table: a message, and the text that was made
     $('shareOut').hidden = false; $('shareMsg').textContent = s; $('shareMsg').style.color = bad ? 'var(--bad)' : '';

@@ -8,7 +8,7 @@ $src = Join-Path $root "versions\$Name"
 if (-not (Test-Path $src)) { throw "No snapshot named '$Name' in $root\versions" }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 & (Join-Path $PSScriptRoot 'snapshot.ps1') -Name "pre-restore-$stamp"
-$items = @('index.html', 'app', 'data', 'engine', 'tests', 'tools')
+$items = @('index.html', 'new.html', 'v3.html', 'classic.html', 'app', 'data', 'engine', 'tests', 'tools')
 foreach ($i in $items) {
   $from = Join-Path $src $i; $to = Join-Path $root $i
   if (-not (Test-Path $from)) { continue }

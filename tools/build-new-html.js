@@ -1,24 +1,27 @@
-// Builds index.html (the new layout, "layout M"; new.html until round 370, when it became the front page and the classic
-// page moved to classic.html) from its partials in app/new/html/ (round 322).
+// Builds the pages made from the partials in app/new/html/ (round 322):
+//   index.html  the v3 page, the front page (since 2026-12-22: the fork is hosted on GitHub Pages, which serves index.html
+//               for the site's address; it was v3.html before),
+//   new.html    the new layout ("layout M"; it was the front page index.html from round 370 until v3 took its place),
+//   v3.html     only a forward to the front page for old links and bookmarks of v3.html (keeping "?..." and "#...").
 //
-//   node tools/build-new-html.js           writes index.html
-//   node tools/build-new-html.js --check   writes nothing; exit code 1 when index.html is not what the partials make,
+//   node tools/build-new-html.js           writes new.html, index.html and v3.html
+//   node tools/build-new-html.js --check   writes nothing; exit code 1 when a page is not what the partials make,
 //                                          or when a partial is missing, included twice or not included at all
 //
 // The page frame is app/new/html/00-shell.html. A directive <!--#include NAME.html--> is replaced by that partial (a partial
 // may include partials). Every partial in the folder must be included exactly once. Each included part is framed by the
-// comments <!-- partial: NAME.html --> and <!-- /partial: NAME.html --> so you can see in index.html where it comes from, and
-// the page gets a header comment saying that it is generated. index.html is committed and served as it is (no build at run
-// time). tests/test-new-layout.js repeats this build (in the browser too) and fails when index.html is out of date.
+// comments <!-- partial: NAME.html --> and <!-- /partial: NAME.html --> so you can see in new.html where it comes from, and
+// the page gets a header comment saying that it is generated. The pages are committed and served as they are (no build at
+// run time). tests/test-new-layout.js repeats this build (in the browser too) and fails when a page is out of date.
 'use strict';
 const fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = path.join(ROOT, 'app', 'new', 'html');
 const SHELL = '00-shell.html';
-const OUT = path.join(ROOT, 'index.html');
-const BANNER = '<!-- GENERATED FILE: tools/build-new-html.js makes index.html from app/new/html/*.html. Do not edit index.html by hand:\n' +
-  '     edit the partials, then run  node tools/build-new-html.js  (with --check it only tests that index.html is up to date). -->\n';
+const OUT = path.join(ROOT, 'new.html');
+const BANNER = '<!-- GENERATED FILE: tools/build-new-html.js makes new.html from app/new/html/*.html. Do not edit new.html by hand:\n' +
+  '     edit the partials, then run  node tools/build-new-html.js  (with --check it only tests that the pages are up to date). -->\n';
 
 // read(name) -> the partial's text, or null when there is no such file. Returns { html, used: { name: times } }.
 function build(read) {
@@ -38,12 +41,24 @@ function build(read) {
   return { html: html, used: used };
 }
 
-// v3.html (2026-12-21, user: "the gear selection panel should mimic wow character pane in game and should be the main
-// focus"): layout M with one more stylesheet and one more module, app/v3/. Same partials, same ids, same app.js, so every
-// feature keeps working; v3.js only arranges the regions into the Character / Raid & fight / Results views. It is a
-// transform of index.html's text rather than a second shell, so the two pages can never drift apart. Each anchor must be
-// found exactly once: when the shell changes under it, the build stops instead of writing a v3.html without its layout.
-const V3_OUT = path.join(ROOT, 'v3.html');
+// The v3 page (v3.html from 2026-12-21, index.html since 2026-12-22; user: "the gear selection panel should mimic wow
+// character pane in game and should be the main focus"): layout M with one more stylesheet and one more module, app/v3/.
+// Same partials, same ids, same app.js, so every feature keeps working; v3.js only arranges the regions into the
+// Character / Raid & fight / Results views. It is a transform of new.html's text rather than a second shell, so the two
+// pages can never drift apart. Each anchor must be found exactly once: when the shell changes under it, the build stops
+// instead of writing a v3 page without its layout.
+const V3_OUT = path.join(ROOT, 'index.html');
+// v3.html, where the v3 page was before it became the front page: shared links ("?..." settings, "#share=..." builds) and
+// bookmarks of it must keep working, so it forwards to ./ with both parts; without scripts the meta refresh and the plain
+// link still get there (without the parts). Same pattern as new.html's forward of rounds 370-2026-12-21.
+const V3_FORWARD = path.join(ROOT, 'v3.html');
+const V3_FORWARD_HTML = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+  "<title>Xn's Warlock Sim - Fork by Bock</title>\n" +
+  '<!-- GENERATED FILE (tools/build-new-html.js). The v3 page is the front page now (index.html, the address without a file\n' +
+  '     name). This page only sends old links and bookmarks of v3.html there, keeping "?..." (settings) and "#..." (share links). -->\n' +
+  "<script>location.replace('./' + location.search + location.hash);</script>\n" +
+  '<meta http-equiv="refresh" content="0; url=./">\n<link rel="canonical" href="./">\n</head>\n' +
+  "<body><p><a href=\"./\">Xn's Warlock Sim - Fork by Bock</a></p></body>\n</html>\n";
 const V3_EDITS = [
   // v3.css, then Wowhead's tooltip script (user: "wowhead linked tooltips"): it shows an item's tooltip over any link to its
   // wowhead.com/forever/item=<id> page (app/v3/char.js makes item names such links); no colours, icons or renaming of
@@ -87,17 +102,17 @@ const V3_EDITS = [
   ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],
   // one font on v3 (v3.css sets the titles in IBM Plex Sans), so Cinzel is not downloaded
   ['&family=Cinzel:wght@600&display=swap', '&display=swap'],
-  [BANNER, BANNER.replace('makes index.html', 'makes index.html and v3.html').replace('Do not edit index.html', 'Do not edit index.html or v3.html')],
+  [BANNER, BANNER.replace('makes new.html', 'makes new.html and index.html (v3)').replace('Do not edit new.html', 'Do not edit new.html or index.html')],
 ];
 function toV3(html) {
   return stampAssets(V3_EDITS.reduce(function (out, e) {
     const n = out.split(e[0]).length - 1;
-    if (n !== 1) throw new Error('v3.html: expected "' + e[0].split('\n')[0].slice(0, 60) + '" once in the page, found it ' + n + ' times');
+    if (n !== 1) throw new Error('index.html (v3): expected "' + e[0].split('\n')[0].slice(0, 60) + '" once in the page, found it ' + n + ' times');
     return out.replace(e[0], function () { return e[1]; });
   }, html));
 }
 
-// v3.html: every local script and stylesheet with ?v=<its content's hash> (user: "I'm not seeing the updates applied").
+// The v3 page: every local script and stylesheet with ?v=<its content's hash> (user: "I'm not seeing the updates applied").
 // A browser keeps a file it has under the same address; a changed file gets a new address, so the page loads it. From
 // the file's content, so a rebuild without changes writes the same page (--check stays quiet).
 function stampAssets(html) {
@@ -136,20 +151,21 @@ function main() {
   let res, v3;
   try { res = build(readPartial); v3 = toV3(res.html); } catch (e) { console.log('build-new-html: ' + e.message); process.exit(1); }
   partials().forEach(function (f) {
-    if (!res.used[f]) problems.push(f + ' is not included anywhere (its markup would be missing from index.html)');
+    if (!res.used[f]) problems.push(f + ' is not included anywhere (its markup would be missing from the pages)');
     else if (res.used[f] > 1) problems.push(f + ' is included ' + res.used[f] + ' times (its ids would be doubled)');
   });
   if (!check) {
     if (problems.length) { problems.forEach(function (p) { console.log('build-new-html: ' + p); }); process.exit(1); }
     writeAtomic(OUT, res.html);
     writeAtomic(V3_OUT, v3);
-    console.log('build-new-html: wrote index.html (' + res.html.length + ' characters from ' + Object.keys(res.used).length + ' partials) and v3.html');
+    writeAtomic(V3_FORWARD, V3_FORWARD_HTML);
+    console.log('build-new-html: wrote new.html (' + res.html.length + ' characters from ' + Object.keys(res.used).length + ' partials), index.html (v3) and v3.html (a forward)');
     return;
   }
-  [stale(OUT, res.html), stale(V3_OUT, v3)].forEach(function (p) { if (p) problems.push(p); });
+  [stale(OUT, res.html), stale(V3_OUT, v3), stale(V3_FORWARD, V3_FORWARD_HTML)].forEach(function (p) { if (p) problems.push(p); });
   if (problems.length) { problems.forEach(function (p) { console.log('build-new-html --check: ' + p); }); process.exit(1); }
-  console.log('build-new-html --check: index.html and v3.html are up to date (' + Object.keys(res.used).length + ' partials)');
+  console.log('build-new-html --check: new.html, index.html (v3) and v3.html are up to date (' + Object.keys(res.used).length + ' partials)');
 }
 
 if (require.main === module) main();
-else module.exports = { build: build, toV3: toV3, BANNER: BANNER, SHELL: SHELL };
+else module.exports = { build: build, toV3: toV3, BANNER: BANNER, SHELL: SHELL, V3_FORWARD_HTML: V3_FORWARD_HTML };
