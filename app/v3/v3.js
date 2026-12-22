@@ -410,6 +410,82 @@
     acts.classList.add('v3dkacts');
     tabs.parentNode.insertBefore(acts, tabs.nextSibling);   // beside the tab list, not in it (keys and screen readers)
   }
+  // Damage: dock.js ends the tab with "Your pet, Demonic Brand, Touch of the Grave and items are listed with your spells. …",
+  // a line about the Spells table drawn far below it (user: "this line can be removed. The info button should be part of
+  // the spells table"). Its text moves into the Spells card, behind an (i) on the card's heading. A new <p> without
+  // .note, so help.js does not fold it again behind an "(i) more" of its own (no (i) inside an (i)).
+  function spellsInfo() {
+    var pane = $('dkPane-damage');
+    if (!pane) return;
+    var note = Array.prototype.filter.call(pane.querySelectorAll('p.note'), function (p) { return /^Your pet, Demonic Brand/.test(p.textContent.trim()); })[0];
+    var h = Array.prototype.filter.call(pane.querySelectorAll('.box > h3'), function (x) { return /^Spells\b/.test(x.textContent.trim()); })[0];
+    if (!note || !h) return;
+    Array.prototype.forEach.call(h.parentNode.querySelectorAll(':scope > .v3spnote, :scope > h3 > .v3info'), function (x) { x.remove(); });
+    var txt = document.createElement('p');
+    txt.className = 'v3spnote';
+    txt.textContent = note.textContent.trim();             // help.js's fold keeps the whole text in textContent
+    note.remove();
+    h.parentNode.insertBefore(txt, h.nextSibling);
+    var b = infoButton(txt);
+    b.setAttribute('aria-label', 'About the Spells table');
+    h.appendChild(b);
+    addNote(b, txt);
+  }
+
+  // Talents & rotation: "About this build" was one paragraph folded twice (its <details>, then help.js's "(i) more")
+  // (user: "just hides a wall of text. This information can be shown at all times, but needs to be reformatted for easier
+  // reading"). It shows always, as a card like the others: the talent points in its heading, the first sentence as the
+  // lead, every further sentence as a bullet, and a "Label: …" sentence (Cooldowns: …) as that label over its "; "
+  // clauses (only there: elsewhere a clause leans on the one before it). Every word of the note is kept; the old layouts
+  // keep their <details>.
+  function sentences(text, sep) {
+    var out = [], depth = 0, start = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (c === '(' || c === '[') depth++;
+      else if ((c === ')' || c === ']') && depth > 0) depth--;
+      else if (!depth && sep(text, i)) { out.push(text.slice(start, i + 1).trim()); start = i + 1; }
+    }
+    if (text.slice(start).trim()) out.push(text.slice(start).trim());
+    return out;
+  }
+  function endOfSentence(t, i) { return /[.!?]/.test(t.charAt(i)) && /^\s+[A-Z]/.test(t.slice(i + 1, i + 3)); }
+  function endOfClause(t, i) { return t.charAt(i) === ';' && t.charAt(i + 1) === ' '; }
+  function asItem(s) {
+    s = s.replace(/;$/, '').trim();
+    if (!/[.!?]$/.test(s)) s += '.';
+    return esc(s.charAt(0).toUpperCase() + s.slice(1));
+  }
+  function aboutBuild() {
+    var d = document.querySelector('#dockbody .aboutbox > details.bd'), p = d && d.querySelector('p.notes');
+    var text = p ? p.textContent.trim() : '';
+    if (!text) return;
+    var m = /^(\d+\/\d+\/\d+)\.\s*/.exec(text);
+    if (m) text = text.slice(m[0].length);
+    var all = sentences(text, endOfSentence), html = '<h3>About this build' + (m ? ' <span class="meta">' + esc(m[1]) + '</span>' : '') + '</h3>' +
+      '<p class="v3ablead">' + esc(all[0]) + '</p>';
+    var items = all.slice(1).map(function (s) {
+      var lab = /^([A-Z][A-Za-z ]{2,24}):\s+(.+)$/.exec(s), parts = lab ? sentences(lab[2], endOfClause) : [];
+      if (lab) return '<li><b>' + esc(lab[1]) + '</b>' + (parts.length > 1 ? '<ul>' + parts.map(function (x) { return '<li>' + asItem(x) + '</li>'; }).join('') + '</ul>' : ' ' + asItem(parts[0])) + '</li>';
+      return '<li>' + asItem(s) + '</li>';
+    }).join('');
+    if (items) html += '<ul class="v3ab">' + items + '</ul>';
+    var box = d.parentNode;
+    box.innerHTML = html;
+    box.classList.add('v3about');
+  }
+
+  // Talents & rotation: app.js writes the Export / Import APL buttons and their note between the priority list and the
+  // notes about that list (racial cooldowns and potions, precast, fight timeline), so the cooldown note read as part of the
+  // APL help. The APL row and its note go to the end of the card, after the list's own notes.
+  function aplLast() {
+    var rb = document.querySelector('#dockbody .rotbox'), help = rb && rb.querySelector(':scope > p.aplhelp');
+    var row = help && help.previousElementSibling;
+    if (!help || rb.lastElementChild === help) return;
+    if (row && row.classList.contains('btnrow')) rb.appendChild(row);
+    rb.appendChild(help);
+  }
+
   // the analytics' tab row sticks under the Sim bar (both stuck at the top before: the Sim bar covered the tabs)
   function stickUnderSimBar() {
     var bar = $('simBar');
@@ -418,7 +494,7 @@
   }
   function watchResults() {
     var pend = false;
-    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); }
+    function run() { pend = false; rankBars(); uptimeColumn(); itemIcons(); whLinks(); dockActions(); spellsInfo(); aboutBuild(); aplLast(); }
     var mo = new MutationObserver(function () { if (!pend) { pend = true; Promise.resolve().then(run); } });   // before the next paint
     ['buildPanel', 'dockbody'].forEach(function (id) { var el = $(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
     run();
