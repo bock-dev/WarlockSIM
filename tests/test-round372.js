@@ -9,7 +9,7 @@
 (function () {
   function src(path) { try { var x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); return x.status === 200 || x.status === 0 ? x.responseText : ''; } catch (e) { return ''; } }
   var rk = src('../app/new/ranking.js'), app = src('../app/app.js'), css = src('../app/new/ranking.css');
-  var part = src('../app/new/html/60-editor.html'), edj = src('../app/new/editor.js'), edc = src('../app/new/editor.css'), page = src('../index.html');
+  var part = src('../app/new/html/60-editor.html'), edj = src('../app/new/editor.js'), edc = src('../app/new/editor.css'), page = src('../new.html');
 
   T.run('Round 372: remove a build of yours from the ranking', function () {
     T.group('Round 372: the ✕ on a row of yours');
@@ -35,7 +35,7 @@
     T.ok(/t\.closest\('#edSimNew'\)\) \{ e\.preventDefault\(\); simMine\(true\);/.test(edj), 'editor.js: Add as a new build saves a new build and sims it');
     T.ok(/function addTxt\(k\) \{ return WL\.NEWUI \? /.test(app) && app.split('\n').filter(function (l) { return /"(Add to the sheet|Update on the sheet)"/.test(l) && !/^\s*\/\//.test(l); }).length === 0, 'app.js: the messages name the buttons of the page you are on (addTxt)');
     T.ok(/(WL\.NEWUI \? ' — simming it now' : ' — press Sim! to simulate it')/.test(app), 'app.js: after saving, the new layout says it is simming');
-    if (page) T.ok(page.indexOf('>Add to the ranking</button>') > 0 && page.indexOf('Quick estimate (not added)') > 0, 'index.html (built from the partials): the new step 8');
+    if (page) T.ok(page.indexOf('>Add to the ranking</button>') > 0 && page.indexOf('Quick estimate (not added)') > 0, 'new.html (built from the partials): the new step 8');
 
   });
 })();

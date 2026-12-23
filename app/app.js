@@ -30,10 +30,12 @@
   // WL.APP (both pages): read access to this page's state (getters) and its functions. Each function calls the name's
   // current binding, so the new layout's wrappers apply. On new.html (WL.NEWUI, made by app/new/core.js) the names at the
   // end of this block are re-bound to WL.NEWUI.wrap wrappers: every caller in this file and every listener added later
-  // goes through them; then the new layout's modules start (their init). shareBase is wrapped on both pages: a link made
-  // on new.html or classic.html opens the site's front page (index.html: unchanged). detailRaw: see detail().
+  // goes through them; then the new layout's modules start (their init). shareBase is wrapped on every page: a link opens
+  // the kind of page it was made on. The front page (index.html, the v3 page since 2026-12-22) is named by the folder
+  // alone, the way people know the site's address; v3.html is its old name (now only a forward), so a link made there
+  // gets the folder too. new.html and classic.html keep their names: a link made on the new layout opens the new layout.
   var detailRaw = false;
-  shareBase = (function (f) { return function () { return f().replace(/\/(?:new|classic)\.html$/, '/'); }; })(shareBase);
+  shareBase = (function (f) { return function () { return f().replace(/\/(?:index|v3)\.html$/, '/'); }; })(shareBase);
   WL.APP = (function () {
     var A = {
       get results() { return results; }, get weights() { return weights; }, get cfg() { return cfg; }, get runCfg() { return runCfg; },
@@ -91,6 +93,12 @@
       quickFromSheet: function () { return quickFromSheet; }, buildSig: function () { return buildSig; },   // hook P7-1
       edRemove: function () { return edRemove; },                     // round 372: the ranking's ✕ on a row of yours (ranking.js)
       gbSave: function () { return gbSave; },                         // the gear builder's items into 'wfs.gearBuilder' (hook P6-6)
+      // 2026-12-21 (v3 layout): app/v3/char.js draws its own character pane and changes the gear only through these, so
+      // keeping, the Sheet sync, "results are old" and Pre-BiS → Custom stay this file's.
+      gbPutOn: function () { return gbPutOn; },                       // (slot, item id): a listed item into a slot
+      gbChanged: function () { return gbChanged; },                   // (message): after cfg.gearBuilder's slots / enchants changed
+      gbSwitch: function () { return gbSwitch; },                     // (on): the gear builder gives your stats, or not
+      gbShareOf: function () { return gbShareOf; },                   // (build key): its Shadow / Fire damage shares, for v3's sixtyupgrades weights
       shownRotation: function () { return shownRotation; }, actLabel: function () { return actLabel; }, auraName: function () { return auraName; }, auraKeys: function () { return auraKeys; },   // hook P4-7
     };
     Object.keys(F).forEach(function (k) { A[k] = function () { return F[k]().apply(null, arguments); }; });
@@ -377,7 +385,7 @@
     if (t.id && t.id.indexOf('b_') === 0 && t.checked) {               // raid buffs of one group do not stack either (round 118)
       var bg = (cfg.buffs[t.id.slice(2)] || {}).group;
       if (bg) Object.keys(cfg.buffs).forEach(function (k) { if (cfg.buffs[k].group === bg && 'b_' + k !== t.id) $('b_' + k).checked = false; });
-      var bt = cfg.buffs[t.id.slice(2)];                             // … nor do buffs that cannot be up together (`excl` tags; none today)
+      var bt = cfg.buffs[t.id.slice(2)];                             // … nor do buffs that cannot be up together (`excl` tags: Moonkin Aura / Leader of the Pack)
       if (bt) Object.keys(cfg.buffs).forEach(function (k) { if (WL.buffsClash(bt, cfg.buffs[k])) $('b_' + k).checked = false; });
     }
     if (t.id === 'cdSelT') cdSetSelTime(parseFloat(t.value));          // seconds box of the selected timeline block (round 92)
@@ -478,7 +486,7 @@
     ['o_petSpellLock', 'fight', 'petSpellLock'], ['o_petSoothingKiss', 'fight', 'petSoothingKiss']];
   function initSettings() {
     preBisShow();                       // round 211: Pre-BiS → the gear builder holds the list of the build under "Value for"
-    // Buffs that cannot be up together (`excl` tags, none today): a loaded code may have several of them on. Show what the
+    // Buffs that cannot be up together (`excl` tags: Moonkin Aura / Leader of the Pack): a loaded code may have several of them on. Show what the
     // sim counts — the first listed — not a tick that does nothing.
     var actB = WL.activeBuffs(cfg);
     Object.keys(cfg.buffs).forEach(function (k) { var b = cfg.buffs[k]; if (b.on && b.excl && actB.indexOf(b) < 0) b.on = false; });
@@ -543,9 +551,20 @@
     $('bossType').innerHTML = WL.BOSS_TYPES.map(function (b, i) { return (i === 9 ? '<option disabled>──────────</option>' : '') + '<option value="' + b.key + '">' + esc(b.name + (b.is ? ' (' + cap1(b.is) + ')' : '')) + '</option>'; }).join('');
     $('bossType').value = cfg.fight.bossType || '';
     $('zone').innerHTML = WL.ZONE_TYPES.map(function (z) { return '<option value="' + z.key + '">' + esc(z.name) + '</option>'; }).join('');
-    $('zone').value = cfg.fight.zone || '';
+    // v3.html's zone box is a multiple select (several zones at once, joined by commas in cfg.fight.zone); index.html's
+    // single one shows the first
+    (function (zs) { var z = $('zone'); Array.prototype.forEach.call(z.options, function (o) { o.selected = z.multiple ? !!o.value && zs.indexOf(o.value) >= 0 : o.value === (zs[0] || ''); }); })(String(cfg.fight.zone || '').split(','));
     gbSync();                                             // gear builder on (a loaded code): its sums into the sheet
     armorNote(); renderTotals(); tabCounts(); renderCdTl(); advNote(); renderGear(); renderGearEdit();
+  }
+  // The fight's zones (comma-joined) from the zone box. The v3 page's box is a multiple select; new.html's and classic.html's
+  // single one shows only the first of several zones set on the v3 page, so while it still shows that first zone the
+  // others are kept: writing its one value back would drop zones that page cannot show. Choosing another zone there
+  // replaces them all, as the box shows.
+  function zoneOfBox(z, was) {
+    if (z.multiple) return Array.prototype.filter.call(z.selectedOptions, function (o) { return o.value; }).map(function (o) { return o.value; }).join(',');
+    was = String(was || '');
+    return z.value === was.split(',')[0] ? was : z.value;
   }
   // Round 177: a consumable's tooltip (the slots and their lists) and the slots' faces from the check boxes.
   function conTip(k) {
@@ -900,7 +919,7 @@
     cfg.options.activesPolicy = $('o_actives').value;
     cfg.fight.precast = $('precast').value;
     cfg.fight.durationVarMode = $('durVarMode').value === 'sec' ? 'sec' : 'pct';   // round 315
-    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = $('zone').value;   // round 209
+    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = zoneOfBox($('zone'), cfg.fight.zone);   // round 209; several zones: v3.html
     gbSync();
     armorNote(); renderTotals(); tabCounts(); renderCdTl();
     if (gb().on) renderGear();
@@ -2601,7 +2620,7 @@
     };
     var verdict = '<div class="wide cmpverdict"><p><b>' + (Math.abs(gap) < 0.05 ? 'A and B are level' : 'B is ' + fmt(Math.abs(gap), 1) + ' DPS (' + Math.abs(gapPct).toFixed(2) + '%) ' + (gap > 0 ? 'ahead of' : 'behind') + ' A') + '</b> — ' +
       (clear ? 'a clear difference' : 'too close to call') + ': together the two results are good to about ±' + fmt(margin, 1) + ' DPS' +
-      (clear ? '.' : '. More fights per combo (Fight &amp; pets) would narrow that.') + '</p>' +
+      (clear ? '.' : '. More ' + (document.body.classList.contains('v3') ? 'iterations' : 'fights per combo') + ' (Fight &amp; pets) would narrow that.') + '</p>' +   // v3 names that field Iterations
       (swings.length ? '<p class="meta">Where B gains: ' + (top3(1) || '–') + '<br>Where B loses: ' + (top3(-1) || '–') + '</p>' : '') + '</div>';
 
     // ---- where the time goes: seconds per fight spent on each spell (cast, channel or GCD), Life Tap, idle (round 115) ----
@@ -3752,8 +3771,14 @@
         presetMsg('Loaded the gear of "' + p.name + '" — press Sim!', false, 'Loaded the gear of "' + p.name + '" (' + gearText(cfg.gear) + '); buffs, consumables and fight settings are unchanged. Press Sim!');
         return;
       }
-      var o = WL.decodeSettings(p.code); WL.applySettings(cfg, o); initSettings(); $('t_race').value = race; renderTotals(); markDirty();
-      presetMsg('Loaded "' + p.name.replace(/ \(.*$/, '') + '" — press Sim!', false, 'Loaded "' + p.name + '": ' + WL.describeSettings(o) + '. Press Sim!');
+      // 2026-12-21 (v3 layout, user: "split gear sets and presets"): on a page that sets WL.PRESET_KEEPS_GEAR (v3.html), a
+      // preset is buffs, consumables and the fight only: the gear mode, the gear builder's items and the sheet's gear values
+      // stay as they are, the way the race already does. Gear has its own named sets there. index.html loads whole setups.
+      var keep = WL.PRESET_KEEPS_GEAR ? JSON.parse(JSON.stringify({ gear: cfg.gear, gearMode: cfg.gearMode, gearBuilder: cfg.gearBuilder })) : null;
+      var o = WL.decodeSettings(p.code); WL.applySettings(cfg, o);
+      if (keep) { cfg.gear = keep.gear; cfg.gearMode = keep.gearMode; cfg.gearBuilder = keep.gearBuilder; }
+      initSettings(); $('t_race').value = race; renderTotals(); markDirty();
+      presetMsg('Loaded "' + p.name.replace(/ \(.*$/, '') + '" — press Sim!', false, 'Loaded "' + p.name + '": ' + WL.describeSettings(o) + (keep ? ' (your gear is unchanged)' : '') + '. Press Sim!');
     } catch (e) { presetMsg(e.message, true); }
   }
   function savePreset() {
@@ -3859,11 +3884,12 @@
   // ---------- share link, copy results (round 140, user) ----------
   // A share link opens the page with the settings loaded and, if it names one, a build opened: a sheet build's row, or
   // your own build in the editor with a quick sim. Links always point at the public site (or at this page when it is the
-  // site or a local copy), never at an address that only works for you.
-  var SITE_URL = 'https://xnwlk.github.io/WarlockSIM/';
+  // site or a local copy), never at an address that only works for you. Any GitHub Pages site (*.github.io) counts as the
+  // public site: a fork hosted there (bock-dev.github.io) shares links to itself, not to the original's pages.
+  var SITE_URL = 'https://bock-dev.github.io/WarlockSIM/';   // this fork's site (README): the v3 page lives only there
   function shareBase() {
     var h = location.hostname;
-    return /^https?:$/.test(location.protocol) && (h === 'xnwlk.github.io' || h === 'localhost' || h === '127.0.0.1') ? location.origin + location.pathname : SITE_URL;
+    return /^https?:$/.test(location.protocol) && (/\.github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1') ? location.origin + location.pathname : SITE_URL;
   }
   function shareNote(s, bad, text) {            // the box above the table: a message, and the text that was made
     $('shareOut').hidden = false; $('shareMsg').textContent = s; $('shareMsg').style.color = bad ? 'var(--bad)' : '';
@@ -4472,6 +4498,15 @@
     var gb0 = JSON.parse(localStorage.getItem(GB_STORE) || 'null');
     if (gb0 && typeof gb0 === 'object') cfg.gearBuilder = { on: false, slots: gb0.slots || {}, enchants: gb0.enchants || {}, manual: {} };
   } catch (e) { /* nothing kept */ }
+  // 2026-12-21 (v3 layout, user: "saved gear sets should persist ... if you open the sim again after closing your browser"):
+  // v3.html starts in your own gear when you left it wearing your own gear ('wfs.v3own', kept by app/v3/v3.js), instead of
+  // the page's gear mode with the builder off. Settings in the address (a share link) are read later and still win.
+  // index.html starts as before.
+  try {
+    if (document.body.classList.contains('v3') && localStorage.getItem('wfs.v3own') === '1' && Object.keys(gb().slots).length) {
+      cfg.gearMode = null; gb().on = true;
+    }
+  } catch (e) { /* storage blocked: start as index.html does */ }
   function gbSave() {
     preBisCheck();                      // round 211: a change to the Pre-BiS list makes it your own gear
     if (listMode(cfg)) return;   // the lists are not your items: what you kept in this browser stays
@@ -4758,8 +4793,8 @@
     function cond(o, equip) {
       var out = [];
       if (o.vs) { var ks = Object.keys(o.vs), now = ks.some(function (k) { return WL.bossIs(cfg, k); }); out.push((equip ? 'against ' : o.onlyVs ? 'only against ' : '×' + o.vs[ks[0]] + ' against ') + ks.map(bt).join(' / ') + (now ? ' (now)' : o.onlyVs ? ' (not in this fight: set Boss type in Fight & pets)' : '')); }   // round 241: onlyVs (Scented Runewood Brooch)
-      if (o.zones) Object.keys(o.zones).forEach(function (k) { out.push((equip ? 'in ' : (o.zones[k] < 1 ? '×' + o.zones[k] + ' in ' : '×' + o.zones[k] + ' in ')) + zn(k) + ' areas' + (cfg.fight.zone === k ? ' (now)' : '')); });
-      if (o.castsZones) Object.keys(o.castsZones).forEach(function (k) { out.push('half as many spells in ' + zn(k) + ' areas' + (cfg.fight.zone === k ? ' (now)' : '')); });
+      if (o.zones) Object.keys(o.zones).forEach(function (k) { out.push((equip ? 'in ' : (o.zones[k] < 1 ? '×' + o.zones[k] + ' in ' : '×' + o.zones[k] + ' in ')) + zn(k) + ' areas' + (WL.zoneIs(cfg, k) ? ' (now)' : '')); });
+      if (o.castsZones) Object.keys(o.castsZones).forEach(function (k) { out.push('half as many spells in ' + zn(k) + ' areas' + (WL.zoneIs(cfg, k) ? ' (now)' : '')); });
       return out.length ? ' — ' + out.join(', ') : '';
     }
     var u = fx.use, p = fx.proc, q = fx.equip;
@@ -5209,7 +5244,11 @@
     var C = gbCmp; if (!C || C.slot !== gbSel) { box.innerHTML = ''; return; }
     if (C.same) { box.innerHTML = '<p class="meta">' + esc(C.item) + ' changes none of your stats here: nothing to compare.</p>'; return; }
     var dtext = WL.GEAR_STAT_KEYS.filter(function (k) { return C.delta[k]; }).map(function (k) { return (C.delta[k] > 0 ? '+' : '') + gbNum(C.delta[k], k) + (isPctStat(k) ? '% ' : ' ') + statLabel(k).replace(/ %$/, ''); }).join(', ');
-    var pp = C.prepull || {}, ppText = Object.keys(pp).filter(function (k) { return pp[k]; }).map(function (k) { return (pp[k] > 0 ? '+' : '') + pp[k] + ' ' + statLabel(k); }).join(', '), all = Object.assign({}, C.delta);   // round 300
+    var pp = C.prepull || {}, ppText = Object.keys(pp).filter(function (k) { return pp[k]; }).map(function (k) { return (pp[k] > 0 ? '+' : '') + pp[k] + ' ' + statLabel(k); }).join(', '), all = Object.assign({}, C.delta);
+    // C.delta is the sheet's change, and the sheet's crit holds your Intellect's crit, which the Int weight already counts
+    // (a weight run adds Int and the engine turns it into crit): take that share out of the crit change, or "Weights say"
+    // counts an Intellect item's crit twice (2026-12-22, code review).
+    if (all.int && all.critPct != null) all.critPct = WL.gearRound(all.critPct - all.int * cfg.combat.critPerInt);   // round 300
     Object.keys(pp).forEach(function (k) { if (pp[k]) all[k] = (all[k] || 0) + pp[k]; });
     var h = '<h4>' + esc(C.item) + ' instead of ' + (C.cur ? esc(C.cur) : 'nothing') + '</h4><p class="meta">Your sheet changes by: ' + esc(dtext || 'nothing') + '.' + (ppText ? ' Use before the pull: ' + esc(ppText) + '.' : '') + '</p>';
     if (C.busy) { box.innerHTML = h + '<p class="meta">' + esc(C.busy) + '</p>'; return; }

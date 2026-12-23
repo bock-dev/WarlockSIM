@@ -43,7 +43,7 @@
     e(2505, 'Healing Spells +55: its 19 damage from the text', function (x) { return x.stats.sp === 19; });
     e(7661, '+6 Intellect and +5 Spirit: off hand only', function (x) { return x.slots.join() === 'offHand' && x.stats.int === 6 && x.stats.spi === 5; });
     e(2565, 'Mana Regen 4 per 5 sec.: MP5 4', function (x) { return x.stats.mp5 === 4; });
-    T.ok(!E[911], 'enchants without a stat the sim uses are left out since round 166 (Minor Speed Increase)');
+    T.ok(E[911] && E[911].noDps && !Object.keys(E[911].stats).length, 'enchants without a stat the sim uses: left out in rounds 166–, kept since 2026-12-22 flagged noDps (Minor Speed Increase)');
     e(2544, 'Arcanum of Focus: head and legs, +8 spell power', function (x) { return x.slots.join() === 'head,legs' && x.stats.sp === 8; });
     e(2605, 'Zandalar Signet of Mojo: shoulder, +18 spell power', function (x) { return x.slots.join() === 'shoulder' && x.stats.sp === 18; });
     T.ok(!E[2590], "Prophetic Aura (the Priest's Zul'Gurub enchant) is left out since round 166");

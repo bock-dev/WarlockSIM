@@ -12,7 +12,7 @@ WL.talentValue = function (build, key, field) {
 
 // Buffs that are switched on (a buff with `requires` only counts when that buff is also on, e.g. Restorative Totems).
 // Buffs that cannot be up together carry the same `excl` tag — one tag or a list of tags; two buffs clash when they share
-// one (rounds 125–148 the Shaman totems; none of today's buffs has a tag since round 149). Of clashing buffs that are on
+// one (rounds 125–148 the Shaman totems; since 2026-12-22 Moonkin Aura and Leader of the Pack). Of clashing buffs that are on
 // only the first listed counts. The page keeps them exclusive; this covers hand-made settings.
 WL.buffExcl = function (b) { return b && b.excl ? [].concat(b.excl) : []; };
 WL.buffsClash = function (a, b) {

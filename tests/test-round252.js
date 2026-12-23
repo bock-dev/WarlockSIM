@@ -114,6 +114,24 @@
     T.ok(id(saved.enchants.mainHand) === SP65 && !saved.slots.offHand && !saved.enchants.offHand, 'staff + Revelation (+ a left-over off hand) → +65 Spell Power, no off hand');
   });
 
+  // 2026-12-22 (user: "I was able to apply spellblasting to a 1h weapon"): WL.enchantFits — a two-hand-only enchant fits
+  // the main hand only with a two-hander; the sheet leaves it out otherwise, and a gear code drops it.
+  T.run('2026-12-22: two-hand-only enchants stay off one-handers', function () {
+    var F = WL.enchantFits, staff = WL.ITEMS[HEADMASTER], one = WL.ITEMS[WITCHBLADE];
+    T.ok(F('mainHand', { id: SP65 }, staff) && F('mainHand', SP65, HEADMASTER), '+65 Spell Power fits a staff');
+    T.ok(!F('mainHand', { id: SP65 }, one) && !F('mainHand', { id: SP55 }, one), '… not a one-hander (nor Spell Power +55)');
+    T.ok(F('mainHand', { id: REVELATION }, one), 'a one-hand enchant fits a one-hander');
+    T.ok(F('mainHand', { id: SP65 }, null), 'an empty main hand: nothing to check');
+    T.ok(F('wrist', { id: 851 }, null) && F('feet', { id: 851 }, null), 'Spirit +5 (two-hand flag) still fits wrist and feet');
+    T.ok(F('mainHand', { custom: { name: 'Mine', stats: { sp: 65 } } }, one), 'your own typed-in enchant always fits');
+    var cfg = JSON.parse(JSON.stringify(WL.DEFAULT_CONFIG)), sp = function (e) { return WL.gearSheet({ on: true, slots: { mainHand: { id: WITCHBLADE } }, enchants: { mainHand: e }, manual: {} }, cfg).enchants.sp; };
+    T.eq(sp({ id: SP65 }), 0, 'the sheet: +65 Spell Power on a one-hander adds nothing');
+    var o = WL.decodeGear(WL.encodeGear({ slots: { mainHand: { id: WITCHBLADE } }, enchants: { mainHand: { id: SP65 } } }));
+    T.ok(!o.enchants.mainHand && o.ignored.length === 1, 'a gear code with it on a one-hander: dropped and named', o.ignored.join(', '));
+    var o2 = WL.decodeGear(WL.encodeGear({ slots: { mainHand: { id: HEADMASTER } }, enchants: { mainHand: { id: SP65 } } }));
+    T.eq(o2.enchants.mainHand && o2.enchants.mainHand.id, SP65, '… on a staff: kept');
+  });
+
   T.run('round 252: the page code (app/app.js)', function () {
     var app = src('../app/app.js');
     T.group('app/app.js');

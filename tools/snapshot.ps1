@@ -7,7 +7,7 @@ if ($Name -notmatch '^[A-Za-z0-9._-]+$') { throw "Name may only contain letters,
 $dest = Join-Path $root "versions\$Name"
 if (Test-Path $dest) { throw "Snapshot '$Name' already exists: $dest" }
 New-Item -ItemType Directory -Force $dest | Out-Null
-$items = @('index.html', 'app', 'data', 'engine', 'tests', 'tools')
+$items = @('index.html', 'new.html', 'v3.html', 'classic.html', 'app', 'data', 'engine', 'tests', 'tools')
 foreach ($i in $items) {
   $src = Join-Path $root $i
   if (Test-Path $src) { Copy-Item $src (Join-Path $dest $i) -Recurse -Force }

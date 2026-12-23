@@ -28,8 +28,9 @@
     '#chartArea p.meta', '#chartArea p.chcap'     // the Charts section: Build Scaling and the other captions, Racials by fight length
   ].join(', ');
   // already behind a disclosure of their own (More about these numbers, the tools' "more", the cheat box, gear options),
-  // the ranking's Notes, and data lines that look like notes
-  var SKIP = 'details.cmore, details.toolmore, details.adv, details.gbopt, #buildPanel .foot, .gbtot, .qold, [contenteditable], dialog';
+  // the ranking's Notes, data lines that look like notes, and v3's notes behind an (i) (app/v3/v3.js: a "more" inside a
+  // note that already opens from a button would be a second (i) inside the first)
+  var SKIP = 'details.cmore, details.toolmore, details.adv, details.gbopt, #buildPanel .foot, .gbtot, .qold, [contenteditable], dialog, .v3infotext';
   var NOT_INLINE = 'button, input, select, textarea, details, summary, table, ul, ol, div, p, svg, canvas, iframe';
   var MIN_LEN = 140, MIN_FIRST = 30, MAX_FIRST = 200, WORD_AT = 140, MIN_REST = 30;
 

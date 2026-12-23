@@ -1,12 +1,14 @@
-// Round 322 tests: the new layout's page index.html (static checks; Node runner and browser). The owner's rule for the new
+// Round 322 tests: the new layout's page new.html (static checks; Node runner and browser). The owner's rule for the new
 // layout: "just as long as nothing goes missing" — every id, control, help text (title) and action of classic.html exists
-// on index.html, and app/app.js finds what it needs there. index.html is made by tools/build-new-html.js from
-// app/new/html/*.html; this file repeats that build and fails when index.html is out of date.
-// Read as text, never run: classic.html, index.html, the partials, tools/build-new-html.js, app/app.js and the other page
+// on new.html, and app/app.js finds what it needs there. new.html is made by tools/build-new-html.js from
+// app/new/html/*.html; this file repeats that build and fails when new.html is out of date.
+// Read as text, never run: classic.html, new.html, the partials, tools/build-new-html.js, app/app.js and the other page
 // scripts. A small HTML reader below (the same in Node and the browser) gives elements, attributes and nesting.
 (function () {
   function get(path) { try { var x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); return { ok: x.status === 200 || x.status === 0, text: x.responseText || '' }; } catch (e) { return { ok: false, text: '' }; } }
-  function src(path) { var r = get(path); return r.ok ? r.text : ''; }
+  // LF always: with core.autocrlf a Windows checkout has CRLF files (the repository and the site have LF), and the
+  // patterns below look for '\n'
+  function src(path) { var r = get(path); return r.ok ? r.text.replace(/\r\n/g, '\n') : ''; }
   function list(a, n) { n = n || 12; return a.slice(0, n).join(', ') + (a.length > n ? ' … (' + a.length + ' in all)' : ''); }
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
 
@@ -72,7 +74,7 @@
   var CACHE = null;
   function pages() {
     if (CACHE) return CACHE;
-    var i = src('../classic.html'), n = src('../index.html');
+    var i = src('../classic.html'), n = src('../new.html');
     CACHE = { idx: i, nw: n };
     if (i && n) { CACHE.I = parse(i); CACHE.N = parse(n); CACHE.ii = idMap(CACHE.I); CACHE.nn = idMap(CACHE.N); }
     return CACHE;
@@ -95,10 +97,10 @@
     return { full: full, look: look, pre: Object.keys(pre).filter(function (p) { return /_$/.test(p); }) };
   }
 
-  T.run('round 322: index.html is made from its partials (tools/build-new-html.js)', function () {
+  T.run('round 322: new.html is made from its partials (tools/build-new-html.js)', function () {
     T.group('new layout: the build');
-    var tool = src('../tools/build-new-html.js'), page = src('../index.html');
-    if (!tool || !page) { T.warn('index.html or tools/build-new-html.js not readable here (file://)', ''); return; }
+    var tool = src('../tools/build-new-html.js'), page = src('../new.html');
+    if (!tool || !page) { T.warn('new.html or tools/build-new-html.js not readable here (file://)', ''); return; }
     var mod = { exports: {} }, req = function (n) { return n === 'path' ? { resolve: function () { return ''; }, join: function () { return ''; } } : {}; };
     new Function('require', 'module', '__dirname', tool)(req, mod, '');    // the tool itself, loaded as a module
     var B = mod.exports;
@@ -106,37 +108,37 @@
     var res = B.build(function (name) { var r = get('../app/new/html/' + name); return r.ok ? r.text : null; });
     var a = page.replace(/\r\n/g, '\n').split('\n'), b = res.html.split('\n'), i = 0;
     while (i < a.length && i < b.length && a[i] === b[i]) i++;
-    T.ok(i === a.length && i === b.length, 'index.html is up to date with app/new/html/*.html (else run: node tools/build-new-html.js)',
+    T.ok(i === a.length && i === b.length, 'new.html is up to date with app/new/html/*.html (else run: node tools/build-new-html.js)',
       'first difference at line ' + (i + 1) + ': ' + JSON.stringify((a[i] || '').slice(0, 100)) + ' / partials: ' + JSON.stringify((b[i] || '').slice(0, 100)));
     var used = res.used, twice = Object.keys(used).filter(function (n) { return used[n] > 1; });
     T.ok(!twice.length, 'no partial is included twice (its ids would be doubled)', list(twice));
     var PLAN = ['00-shell.html', '10-header.html', '20-toolbar.html', '30-ranking.html', '40-dock.html', '45-dock-extra.html', '50-column.html',
       '55-gear.html', '60-editor.html', '70-charts.html', '75-tools.html', '80-dialogs.html'];
     var lost = PLAN.filter(function (n) { return !used[n]; });
-    T.ok(!lost.length, 'the twelve partials of the plan are all in index.html', 'not included: ' + list(lost));
-    T.ok(/^<!DOCTYPE html>\n<!-- GENERATED FILE/.test(page.replace(/\r\n/g, '\n')), 'index.html starts with the doctype and the note that it is generated');
+    T.ok(!lost.length, 'the twelve partials of the plan are all in new.html', 'not included: ' + list(lost));
+    T.ok(/^<!DOCTYPE html>\n<!-- GENERATED FILE/.test(page.replace(/\r\n/g, '\n')), 'new.html starts with the doctype and the note that it is generated');
   });
 
-  T.run('round 322: every id of classic.html is on index.html, once', function () {
+  T.run('round 322: every id of classic.html is on new.html, once', function () {
     T.group('new layout: ids');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     var ii = P.ii, nn = P.nn, keys = Object.keys(ii);
     T.ok(keys.length > 200, 'classic.html read: ' + keys.length + ' ids');
     var missing = keys.filter(function (k) { return !nn[k]; }), twice = Object.keys(nn).filter(function (k) { return nn[k].length > 1; });
-    T.ok(!missing.length, 'every id of classic.html is on index.html', 'missing: ' + list(missing));
-    T.ok(!twice.length, 'no id is used twice on index.html', 'twice: ' + list(twice));
+    T.ok(!missing.length, 'every id of classic.html is on new.html', 'missing: ' + list(missing));
+    T.ok(!twice.length, 'no id is used twice on new.html', 'twice: ' + list(twice));
     var S = scriptIds(P), looked = Object.keys(S.look).filter(function (k) { return ii[k]; }), gone = looked.filter(function (k) { return !nn[k]; });
-    T.ok(looked.length > 150 && !gone.length, 'every id the page scripts look up ($(…) / getElementById) that classic.html has is on index.html (' + looked.length + ')', 'missing: ' + list(gone));
+    T.ok(looked.length > 150 && !gone.length, 'every id the page scripts look up ($(…) / getElementById) that classic.html has is on new.html (' + looked.length + ')', 'missing: ' + list(gone));
     var blind = PLAN_FAMILIES.filter(function (f) { return S.pre.indexOf(f) < 0; }).concat(PLAN_FULL.filter(function (k) { return !S.full[k]; }));
     T.ok(!blind.length, 'the scan of the page scripts finds the id families and ids of the plan (' + PLAN_FAMILIES.join(' ') + ', ' + PLAN_FULL.join(', ') + ')', 'not found: ' + list(blind));
     var fam = S.pre.concat(MORE_FAMILIES.filter(function (f) { return S.pre.indexOf(f) < 0; }));
     var only = Object.keys(nn).filter(function (k) { return !ii[k]; });
     var clash = only.filter(function (k) { return k === 'steps' || S.full[k] || S.look[k] || fam.some(function (p) { return k.indexOf(p) === 0; }); });
-    T.ok(!clash.length, 'no id made for index.html is one the page scripts make or look up themselves (' + fam.join(' ') + ' …, steps)', 'clash: ' + list(clash));
+    T.ok(!clash.length, 'no id made for new.html is one the page scripts make or look up themselves (' + fam.join(' ') + ' …, steps)', 'clash: ' + list(clash));
     T.ok(!nn.steps, 'no element with the id "steps" (app.js hides it after the first Sim!; the step strip is #stepStrip)');
   });
 
-  // Help texts reworded on purpose on index.html, each with its new words (hook P5 4.1): classic.html's "(right panel)" /
+  // Help texts reworded on purpose on new.html, each with its new words (hook P5 4.1): classic.html's "(right panel)" /
   // "(left panel)" would be wrong there (the Stats card and the settings tabs share one column, on either side); only the
   // bracket changed. Any other wording of these two is still a WARN.
   var REWORDED = {
@@ -149,7 +151,7 @@
 
   T.run('round 322: each id is the same control as on classic.html', function () {
     T.group('new layout: same controls');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     var ii = P.ii, nn = P.nn;
     var ATTR = ['type', 'min', 'max', 'step', 'value', 'checked', 'selected', 'multiple', 'disabled', 'readonly', 'name', 'maxlength', 'for', 'aria-controls', 'href', 'target', 'download', 'accept'];
     var tag = [], attr = [], data = [], opt = [], relabel = [], noTitle = [], reworded = [];
@@ -166,10 +168,10 @@
     T.ok(!attr.length, 'every id keeps type, min / max / step, value, checked, name, for, aria-controls, href …', list(attr));
     T.ok(!data.length, 'every id keeps its data-* attributes and their values', list(data));
     T.ok(!opt.length, 'every list (<select>) keeps its options, their values and the default choice', list(opt));
-    if (relabel.length) T.warn('the words of a list\'s options changed on index.html', list(relabel, 40));
+    if (relabel.length) T.warn('the words of a list\'s options changed on new.html', list(relabel, 40));
     else T.ok(true, 'every list\'s options show the same words as on classic.html');
     T.ok(!noTitle.length, 'every id keeps its help text (title)', 'no title: ' + list(noTitle));
-    if (reworded.length) T.warn('help texts (title) reworded on index.html', list(reworded, 40));
+    if (reworded.length) T.warn('help texts (title) reworded on new.html', list(reworded, 40));
     else T.ok(true, 'every id\'s help text (title) is word for word the one of classic.html (planned rewordings: ' + Object.keys(REWORDED).join(', ') + ')');
     var tI = count(P.I, function (e) { return e.attrs.title != null ? [norm(e.attrs.title)] : []; }), tN = count(P.N, function (e) { return e.attrs.title != null ? [norm(e.attrs.title)] : []; });
     Object.keys(REWORDED).forEach(function (k) {                    // a planned rewording stands in for classic.html's words
@@ -177,19 +179,19 @@
       if (a && b && a.attrs.title != null && planned(k, b.attrs.title)) { var o = norm(a.attrs.title); tN[o] = (tN[o] || 0) + 1; }
     });
     var lostT = Object.keys(tI).filter(function (t) { return (tN[t] || 0) < tI[t]; });
-    if (lostT.length) T.warn('help texts (title) of classic.html not in index.html\'s markup (a module may make them)', list(lostT.map(function (t) { return JSON.stringify(t.slice(0, 60)); }), 20));
-    else T.ok(true, 'every help text (title) of classic.html is in index.html\'s markup (' + Object.keys(tI).length + ')');
+    if (lostT.length) T.warn('help texts (title) of classic.html not in new.html\'s markup (a module may make them)', list(lostT.map(function (t) { return JSON.stringify(t.slice(0, 60)); }), 20));
+    else T.ok(true, 'every help text (title) of classic.html is in new.html\'s markup (' + Object.keys(tI).length + ')');
   });
 
   T.run('round 322: the actions without an id (data-* attributes)', function () {
     T.group('new layout: actions');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     var pairs = function (e) { return Object.keys(e.attrs).filter(function (x) { return /^data-/.test(x); }).map(function (x) { return x + '=' + e.attrs[x]; }); };
     var dI = count(P.I, pairs), dN = count(P.N, pairs), lost = Object.keys(dI).filter(function (k) { return (dN[k] || 0) < dI[k]; });
-    T.ok(!lost.length, 'every data-* attribute of classic.html, with its value, is on index.html as often (' + Object.keys(dI).length + ')', list(lost));
+    T.ok(!lost.length, 'every data-* attribute of classic.html, with its value, is on new.html as often (' + Object.keys(dI).length + ')', list(lost));
     ['data-qgear', 'data-qside', 'data-armopen', 'data-tlzoom', 'data-apltab', 'data-aplfmt', 'data-label', 'data-armed'].forEach(function (x) {
       var has = function (e) { return e.attrs[x] != null ? [x] : []; }, i = count(P.I, has)[x] || 0, n = count(P.N, has)[x] || 0;
-      T.ok(i > 0 && n >= i, x + ': ' + n + ' on index.html (classic.html: ' + i + ')');
+      T.ok(i > 0 && n >= i, x + ': ' + n + ' on new.html (classic.html: ' + i + ')');
     });
     var qb = P.nn.quickbar && P.nn.quickbar[0], out = P.N.all.filter(function (e) { return (e.attrs['data-qgear'] != null || e.attrs['data-qside'] != null) && !inside(e, qb); });
     T.ok(qb && !out.length, 'the Quick setup buttons (data-qgear / data-qside) are inside #quickbar');
@@ -197,7 +199,7 @@
 
   T.run('round 322: what app/app.js needs from the page (plan 1.4)', function () {
     T.group('new layout: contracts');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     var ii = P.ii, nn = P.nn, one = function (k) { return nn[k] && nn[k][0]; };
     var DET = ['editor', 'compare', 'tools', 'lenSheet', 'advFight', 'cheatBox', 'gbNext', 'gbOpt', 'charts', 'edSimpleBox', 'edRulesBox', 'edRanksBox'];
     var notDet = DET.filter(function (k) { return !one(k) || one(k).tag !== 'details'; });
@@ -216,7 +218,7 @@
     T.ok(set && pg && !inside(pg, set), '#pane_gear is outside #settings (gear inputs must not run the settings\' change handler)');
     T.ok(pg && one('gearTop') && inside(one('gearTop'), pg) && one('gear') && inside(one('gear'), one('gearTop')), '#pane_gear > #gearTop > #gear (app.js moves #gear into #gearTop)');
     // app.js scopes handlers by these boxes ($('gear').addEventListener, closest('#editor') …): every id inside one of them
-    // on classic.html is inside it on index.html. The plan moves the Upgrades box (#gbNext) out of #gear into the dock.
+    // on classic.html is inside it on new.html. The plan moves the Upgrades box (#gbNext) out of #gear into the dock.
     var SCOPES = ['settings', 'editor', 'quickbar', 'gear', 'tools', 'compare', 'charts', 'lenSheet', 'armDlg', 'aplDlg', 'layoutDlg', 'tourCard',
       'shareOut', 'stale', 'simBar', 'advFight', 'cheatBox', 'gbOpt', 'gbNext', 'refBar', 'presetMenu', 'totalTable', 'cdTl', 'edTrees', 'edTl'];
     var MOVED = { gbNext: 'gear', gbNextBody: 'gear' }, left = [];
@@ -227,14 +229,14 @@
         if (one(k) && !inside(one(k), b)) left.push(k + ' (not in #' + s + ')');
       });
     });
-    T.ok(!left.length, 'every id inside #settings, #editor, #quickbar, #gear, #tools, the dialogs … on classic.html is inside it on index.html', list(left));
+    T.ok(!left.length, 'every id inside #settings, #editor, #quickbar, #gear, #tools, the dialogs … on classic.html is inside it on new.html', list(left));
     var into = set ? P.N.all.filter(function (e) { var k = e.attrs.id; return k != null && ii[k] && inside(e, set) && !inside(ii[k][0], ii.settings[0]); }).map(function (e) { return e.attrs.id; }) : ['#settings missing'];
     T.ok(!into.length, 'no control of classic.html moved into #settings (its change handler reads every setting)', list(into));
     var STUBS = ['layoutBtn', 'layoutDlg', 'layoutTitle', 'layoutClose', 'ly_left', 'ly_right', 'ly_stack', 'layoutReset', 'layoutNow', 'presetSel'];
     var cs = one('compatStubs'), inStubs = cs ? P.N.all.filter(function (e) { return e.attrs.id != null && inside(e, cs); }).map(function (e) { return e.attrs.id; }) : [];
     T.ok(cs && cs.attrs.hidden != null, '#compatStubs is there and hidden');
     T.eq(inStubs.slice().sort().join(' '), STUBS.slice().sort().join(' '), 'the compat stubs hold exactly the ids the plan allows there (the classic Layout button and dialog, presetSel)');
-    // references inside the page: what does not resolve on index.html must not resolve on classic.html either
+    // references inside the page: what does not resolve on new.html must not resolve on classic.html either
     var refs = function (doc, map) {
       var o = {};
       doc.all.forEach(function (e) {
@@ -245,12 +247,12 @@
       return o;
     };
     var rI = refs(P.I, ii), rN = Object.keys(refs(P.N, nn)).filter(function (k) { return !rI[k]; });
-    T.ok(!rN.length, 'every for / aria-controls / aria-labelledby / data-proxy on index.html names an id that is there', list(rN));
+    T.ok(!rN.length, 'every for / aria-controls / aria-labelledby / data-proxy on new.html names an id that is there', list(rN));
   });
 
   T.run('round 322: the new layout\'s own markup (views, reveal kinds)', function () {
     T.group('new layout: views and reveal');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     var nn = P.nn, one = function (k) { return nn[k] && nn[k][0]; };
     var KIND = /^(view:(char|build|io)|ctab:[\w-]+|dock:[\w-]+|chart:[\w-]+|unfold:(char|dock|charts))$/, bad = [];
     P.N.all.forEach(function (e) {
@@ -268,7 +270,7 @@
     T.ok(one('char') && /^(char|build|io)$/.test(one('char').attrs['data-view'] || ''), '#char has a column view (data-view)');
     var views = {}; P.N.all.forEach(function (e) { if (e.tag === 'button' && e.attrs['data-view'] != null) views[e.attrs['data-view']] = 1; });
     T.eq(Object.keys(views).sort().join(' '), 'build char io', 'view buttons: Character & fight (char), Build editor (build), Codes & batch (io)');
-    T.ok(!P.N.all.some(function (e) { return e.attrs['data-dtab'] != null; }), 'no data-dtab in index.html\'s markup (app.js\'s details tabs use it)');
+    T.ok(!P.N.all.some(function (e) { return e.attrs['data-dtab'] != null; }), 'no data-dtab in new.html\'s markup (app.js\'s details tabs use it)');
     var REGIONS = ['app', 'work', 'buildPanel', 'dock', 'dockbar', 'dockbody', 'char', 'cviews', 'cbody', 'cvChar', 'cfoot', 'crail', 'chartArea', 'toast', 'stepStrip'];
     var noReg = REGIONS.filter(function (k) { return !one(k); });
     T.ok(!noReg.length, 'the regions of the frame are there (#app, #work, #dock, #char, #chartArea, #toast …)', list(noReg));
@@ -280,11 +282,11 @@
       'the dock\'s tab bar #dkTabs is a role=tablist inside #dockbar (not .dtabs / .tabs: app.js\'s own tab rows)');
   });
 
-  T.run('round 322: scripts and styles of index.html', function () {
+  T.run('round 322: scripts and styles of new.html', function () {
     T.group('new layout: scripts and styles');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     var si = scripts(P.I), sn = scripts(P.N);
-    T.eq(sn.filter(function (s) { return s.indexOf('app/new/') !== 0; }).join(' '), si.join(' '), 'index.html loads the scripts of classic.html, in the same order');
+    T.eq(sn.filter(function (s) { return s.indexOf('app/new/') !== 0; }).join(' '), si.join(' '), 'new.html loads the scripts of classic.html, in the same order');
     var at = sn.indexOf('app/app.js'), core = sn.indexOf('app/new/core.js'), boot = sn.indexOf('app/new/boot.js');
     T.eq(sn.slice(core + 1, at).join(' '), ['header', 'ranking', 'dock', 'dock-extra', 'column', 'gear', 'editor', 'charts'].map(function (m) { return 'app/new/' + m + '.js'; }).join(' '),
       'app/new/core.js, then the eight area modules, right before app/app.js');
@@ -295,20 +297,22 @@
     T.eq(css.join(' '), 'classic.css base.css header.css ranking.css dock.css dock-extra.css column.css gear.css editor.css charts.css', 'the style files: classic.css, base.css, then the eight areas');
     var files = sn.concat(css.map(function (c) { return 'app/new/' + c; })).filter(function (f) { return f.indexOf('app/new/') === 0; });
     var none = files.filter(function (f) { return !get('../' + f).ok; });
-    T.ok(!none.length, 'every app/new/ file index.html loads is there (' + files.length + ')', list(none));
-    T.ok(!P.N.all.some(function (e) { return e.tag === 'style'; }), 'no inline <style> on index.html (the look is in app/new/*.css)');
+    T.ok(!none.length, 'every app/new/ file new.html loads is there (' + files.length + ')', list(none));
+    T.ok(!P.N.all.some(function (e) { return e.tag === 'style'; }), 'no inline <style> on new.html (the look is in app/new/*.css)');
   });
 
   // Round 323 (P9, plan 1.9) had the layout switch: a button #layoutSwitch on each page and the pick in 'wfs.layoutPick'.
   // Round 370 (Xn: the new layout is the default, the old one not accessible for others; "why cant it just be /WarlockSIM"):
-  // the new layout is index.html (built by tools/build-new-html.js), the classic page classic.html (kept for us: it opens
-  // only on a local server, elsewhere its head script moves on to the front page), new.html a forward for old links. Both
-  // switch buttons are gone. The live test drives it (test-new-layout-live.js).
+  // the new layout became index.html, the classic page classic.html (kept for us: it opens only on a local server,
+  // elsewhere its head script moves on to the front page). Both switch buttons are gone. Since 2026-12-22 (the fork on
+  // GitHub Pages) the front page index.html is the v3 page, the new layout is new.html again and v3.html (the v3 page's
+  // old name) a forward for old links; all three made by tools/build-new-html.js. The live test drives it
+  // (test-new-layout-live.js).
   T.run('round 370: the new layout is the only one on the site', function () {
     T.group('new layout: the only layout');
-    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or index.html not readable here (file://)', ''); return; }
+    var P = pages(); if (!P.I || !P.N) { T.warn('classic.html or new.html not readable here (file://)', ''); return; }
     T.ok(!P.ii.layoutSwitch && !P.nn.layoutSwitch, 'no layout switch button (#layoutSwitch) on either page any more');
-    T.ok(!!P.nn.nLayoutBtn && !!P.nn.layoutPop, 'index.html keeps its Layout button and box (#nLayoutBtn, #layoutPop): people still arrange the page there');
+    T.ok(!!P.nn.nLayoutBtn && !!P.nn.layoutPop, 'new.html keeps its Layout button and box (#nLayoutBtn, #layoutPop): people still arrange the page there');
     var si = scripts(P.I), sn = scripts(P.N);
     T.ok(si.indexOf('app/layout-switch.js') >= 0 && si.indexOf('app/layout-switch.js') < si.indexOf('app/app.js') && sn.indexOf('app/layout-switch.js') >= 0,
       'both pages still load app/layout-switch.js (before app/app.js; with no button it does nothing)');
@@ -321,10 +325,12 @@
     var h = redir.length === 1 ? redir[0].text : '';
     T.ok(/if \(!\/\^\(localhost\|127/.test(h) && /::1[^)]*\)\$\/\.test\(location\.hostname\)\)/.test(h) && /location\.replace\('\.\/' \+ location\.search \+ location\.hash\)/.test(h) && !/layoutPick/.test(h),
       'classic.html: anywhere but a local server it moves on to the front page ("./"), keeping "?…" and "#…"', h.slice(0, 300));
-    T.ok(!inl(P.N).some(function (e) { return /layoutPick|location\.replace/.test(e.text); }), 'index.html (the new layout) never moves by itself (no redirect script)');
-    var fw = src('../new.html');
+    T.ok(!inl(P.N).some(function (e) { return /layoutPick|location\.replace/.test(e.text); }), 'new.html (the new layout) never moves by itself (no redirect script)');
+    var fw = src('../v3.html'), front = src('../index.html');
     T.ok(fw && /location\.replace\('\.\/' \+ location\.search \+ location\.hash\)/.test(fw) && /http-equiv="refresh" content="0; url=\.\/"/.test(fw) && !/app\.js/.test(fw),
-      'new.html: only a forward to the front page for old links (keeping "?…" and "#…"), no page of its own');
+      'v3.html: only a forward to the front page for old links (keeping "?…" and "#…"), no page of its own');
+    T.ok(front && /<body class="v3">/.test(front) && /src="app\/v3\/v3\.js\?v=/.test(front) && !/location\.replace/.test(front),
+      'index.html (the front page) is the v3 page and never moves by itself');
   });
 
   T.run('round 322: the hook points in app/app.js', function () {
@@ -332,18 +338,20 @@
     var app = src('../app/app.js'), core = src('../app/new/core.js'), boot = src('../app/new/boot.js');
     if (!app || !core) { T.warn('app/app.js or app/new/core.js not readable here (file://)', ''); return; }
     T.ok(app.indexOf('WL.APP = (function () {') >= 0 && app.indexOf('if (WL.NEWUI) (function (N) {') >= 0 && app.indexOf('N._init(WL.APP);') >= 0,
-      'the bridge: WL.APP on both pages; on index.html the hook points and the modules\' init');
+      'the bridge: WL.APP on both pages; on new.html the hook points and the modules\' init');
     var NAMES = ['render', 'renderStatbar', 'renderSimStatus', 'showStale', 'initSettings', 'renderTotals', 'tabCounts', 'renderConsSlots', 'renderCheat',
       'renderCdTl', 'renderSetupBar', 'renderRefBar', 'renderPresets', 'edStart', 'renderEditor', 'renderRuleEd', 'renderTimeline', 'renderQuickOut',
       'renderPts', 'renderGear', 'renderGearEdit', 'renderTrinketUse', 'renderGbOpt', 'renderNext', 'renderCompareOptions', 'renderCompare', 'chOptions',
       'renderChart', 'renderBuffChart', 'renderLen', 'renderSetups', 'renderBatch', 'lyApply', 'tourShow', 'shareBase'];
     var unbound = NAMES.filter(function (n) { return app.indexOf(n + ' = N.wrap(\'' + n + '\', ' + n + ');') < 0; });
-    T.ok(!unbound.length, 'the ' + NAMES.length + ' hook points of the plan are re-bound on index.html', list(unbound));
+    T.ok(!unbound.length, 'the ' + NAMES.length + ' hook points of the plan are re-bound on new.html', list(unbound));
     var decl = NAMES.filter(function (n) { return app.split('\n  function ' + n + '(').length !== 2 || app.split('function ' + n + '(').length !== 2; });
     T.ok(!decl.length, 'each of them is one plain function of app/app.js (so the re-binding reaches every caller)', list(decl));
     T.eq(app.split('if (detailRaw) return { T: T, head: h };').length - 1, 1, 'detail() gives its parts to WL.APP.detailParts (one line)');
-    T.ok(app.indexOf("shareBase = (function (f) { return function () { return f().replace(/\\/(?:new|classic)\\.html$/, '/'); }; })(shareBase);") >= 0,
-      'share links made on index.html (or classic.html) open the site\'s front page; classic.html\'s links are unchanged');
+    // 2026-12-22: a link opens the kind of page it was made on (the front page is the v3 page now, so new.html's links
+    // keep new.html); index.html and v3.html (the front page's old name) become the folder.
+    T.ok(app.indexOf("shareBase = (function (f) { return function () { return f().replace(/\\/(?:index|v3)\\.html$/, '/'); }; })(shareBase);") >= 0,
+      'share links made on the front page (index.html, or v3.html) name the site\'s folder; new.html and classic.html keep their names');
     // the hook patch after wave 1 (build/hooks-applied.md): what the area modules read through WL.APP besides the plan's list
     var HOOKS = ['get quick() { return quick; }', 'get quickSel() { return quickSel; }', 'get ptVals() { return ptVals; }', 'get heldCustoms() { return heldCustoms; }',
       'get CH_STATS() { return CH_STATS; }', 'get CH_MAX() { return CH_MAX; }', 'get CH_LEN() { return CH_LEN; }', 'setChart: function (c) { chart = c; }',
@@ -353,7 +361,7 @@
     var noHook = HOOKS.filter(function (h) { return app.indexOf(h) < 0; });
     T.ok(!noHook.length, 'WL.APP also gives the ' + HOOKS.length + ' members of the hook patch (quick sim, chart lists, setChart, petName, gbSave, rotation and aura names)', list(noHook));
     T.ok(/if \(WL\.LAYOUT === 'new'\) W = Math\.max\(340, Math\.min\(1500, cw\)\);/.test(app) && /if \(WL\.LAYOUT === 'new' && W >= 620\) direct = true;/.test(app),
-      'renderChart on index.html only: drawn up to 1500 px wide, every line named at its end (classic.html: 1100 px, names up to four lines)');
+      'renderChart on new.html only: drawn up to 1500 px wide, every line named at its end (classic.html: 1100 px, names up to four lines)');
     T.ok(/WL\.LAYOUT = 'new';/.test(core) && /WL\.NEWUI = NEWUI;/.test(core) && /NEWUI\.override\('lyApply'/.test(core) && /NEWUI\.override\('render'/.test(core),
       'app/new/core.js makes WL.NEWUI, and its own overrides: lyApply (nothing) and render (the ranking, then the dock)');
     T.ok(/_ready\(\)/.test(boot), 'app/new/boot.js starts the modules\' ready()');

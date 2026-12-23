@@ -367,7 +367,9 @@
       });
       N.override('tourShow', function (orig, args) {
         tourI = args[0];
-        var st = TOUR[tourI], el = st && st[0] && document.querySelector(st[0]);
+        var st = TOUR[tourI], vb = st && st[3] && document.querySelector('#v3views [data-v3="' + st[3] + '"]');
+        if (vb && vb.getAttribute('aria-current') !== 'page') vb.click();   // v3.html: a step names its view (app/v3/char.js WL.V3_TOUR)
+        var el = st && st[0] && document.querySelector(st[0]);
         if (el && N.phase === 'ready') N.reveal(el, { scroll: false });   // unfold / open the part first; app.js scrolls to it
         var x = window.scrollX, y = window.scrollY, r = orig.apply(null, args);
         // app.js's scrollIntoView (block center / start) also scrolls the window: #dock's step moved it ~220 px, the header
@@ -449,6 +451,7 @@
     },
     ready: function (a) {
       api = a;
+      if (document.body.classList.contains('v3') && WL.V3_TOUR) TOUR = WL.V3_TOUR;   // v3.html's own steps (app/v3/char.js); index.html unchanged
       api.setTour(TOUR);
       bsig = buildSig();
       // after app.js's own listeners (registered further down app.js than init): its tourPlace first, then tourFit

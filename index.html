@@ -1,35 +1,38 @@
 <!DOCTYPE html>
-<!-- GENERATED FILE: tools/build-new-html.js makes index.html from app/new/html/*.html. Do not edit index.html by hand:
-     edit the partials, then run  node tools/build-new-html.js  (with --check it only tests that index.html is up to date). -->
+<!-- GENERATED FILE: tools/build-new-html.js makes new.html and index.html (v3) from app/new/html/*.html. Do not edit new.html or index.html by hand:
+     edit the partials, then run  node tools/build-new-html.js  (with --check it only tests that the pages are up to date). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Xn's Forever Warlock Sim</title>
+<title>Xn's Warlock Sim - Fork by Bock</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" sizes="64x64" href="art/logo-64.png">
 <link rel="apple-touch-icon" href="art/logo-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Cinzel:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
 <!-- 00-shell.html (P0): the page frame of new.html (layout M). tools/build-new-html.js replaces every include directive
      with that partial. Regions: #app > header, #simBar, .topcard, #work (#buildPanel, #dock, #char, #crail); then
      #chartArea, the dialogs, #toast and the compat stubs. Scripts: index.html's list (same files, same order) with
      app/new/core.js and the eight area modules right before app/app.js, and app/new/boot.js after it. -->
-<script src="app/new/theme.js"></script>
-<link rel="stylesheet" href="app/new/classic.css">
-<link rel="stylesheet" href="app/new/base.css">
-<link rel="stylesheet" href="app/new/header.css">
-<link rel="stylesheet" href="app/new/ranking.css">
-<link rel="stylesheet" href="app/new/dock.css">
-<link rel="stylesheet" href="app/new/dock-extra.css">
-<link rel="stylesheet" href="app/new/column.css">
-<link rel="stylesheet" href="app/new/gear.css">
-<link rel="stylesheet" href="app/new/editor.css">
-<link rel="stylesheet" href="app/new/charts.css">
+<script src="app/new/theme.js?v=e00d151279"></script>
+<link rel="stylesheet" href="app/new/classic.css?v=62233bcd35">
+<link rel="stylesheet" href="app/new/base.css?v=5557225518">
+<link rel="stylesheet" href="app/new/header.css?v=9f572b180c">
+<link rel="stylesheet" href="app/new/ranking.css?v=a382375b51">
+<link rel="stylesheet" href="app/new/dock.css?v=3fdf8612ed">
+<link rel="stylesheet" href="app/new/dock-extra.css?v=23cc36704e">
+<link rel="stylesheet" href="app/new/column.css?v=c1f3e93b96">
+<link rel="stylesheet" href="app/new/gear.css?v=9aa5124925">
+<link rel="stylesheet" href="app/new/editor.css?v=af3dd4d71a">
+<link rel="stylesheet" href="app/new/charts.css?v=86bbf93921">
+<link rel="stylesheet" href="app/v3/v3.css?v=ec06428409">
+<script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <!-- app/new/help.js: long help notes fold behind "ⓘ more". Deferred, so it starts after app/new/boot.js; it links its own
      app/new/help.css (the style-file list above is fixed by tests/test-new-layout.js). -->
-<script src="app/new/help.js" defer></script>
+<script src="app/new/help.js?v=41100f2c6c" defer></script>
 </head>
-<body>
+<body class="v3">
 <div class="app" id="app">
 <!-- partial: 10-header.html -->
 <!-- 10-header.html (P1): the page header in M's look: logo, the title (Cinzel), the small buttons (theme #themeBtn, Layout
@@ -41,7 +44,7 @@
   <header>
     <div class="hrow">
       <img class="logo" src="art/logo-64.png" width="26" height="26" alt="">
-      <h1>Xn's Forever Warlock Sim</h1>
+      <h1>Xn's Warlock Sim - Fork by Bock</h1>
       <button type="button" id="themeBtn" class="hbtn">Auto</button>
       <button type="button" id="nLayoutBtn" class="hbtn" data-pop="layout" aria-expanded="false" title="Arrange the page the way you like (kept in this browser)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h6v5H1zM9 2h6v12H9zM1 9h6v5H1z"/></svg>Layout</button>
       <a class="hbtn tw" href="https://www.twitch.tv/ascalontv" target="_blank" rel="noopener" title="Xn's live stream: come by with questions, or just to say hi"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 1 1.5 3.5v10h3V15h1.7l1.6-1.5h2.5L13.5 10V1h-11zm9.8 8.4-2 1.9H7.8L6.2 12.8v-1.5H4.1V2.2h8.2v7.2zM10.6 4.5h-1.2v3.4h1.2V4.5zm-3.2 0H6.2v3.4h1.2V4.5z"/></svg>Twitch</a>
@@ -52,7 +55,7 @@
       <a href="#" id="tourLink" title="A short look around the page">Tour</a><span class="sep" aria-hidden="true">·</span>
       <a href="#chartArea" data-nact="charts" aria-keyshortcuts="C" title="Charts of all builds side by side (key C)">Charts</a><span class="sep" aria-hidden="true">·</span>
       <a href="https://github.com/XNWLK/WarlockSIM/blob/main/PATCHNOTES.md" target="_blank" rel="noopener" title="The patch notes: what each version added or changed">Latest update</a><span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/XNWLK/WarlockSIM" target="_blank" rel="noopener">GitHub</a><span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/bock-dev/WarlockSIM" target="_blank" rel="noopener">GitHub</a><span class="sep" aria-hidden="true">·</span>
       <a href="https://github.com/XNWLK/WarlockSIM/blob/main/MECHANICS.md" target="_blank" rel="noopener" title="The rule book: every formula, and what each talent, spell, pet, racial, buff and consumable does in the sim, with worked examples">How it's calculated</a><span class="sep" aria-hidden="true">·</span>
       <a href="https://xnwlk.github.io/BIS/" target="_blank" rel="noopener" title="Pre-raid best in slot for every build: the Realistic Pre-BiS lists with upgrades and alternatives, and the Real Pre-BiS (the best Phase 1 pieces whatever they cost)">BiS list</a><span class="sep" aria-hidden="true">·</span>
       <span class="lk"><span class="lt">3D practice sim:</span> <a href="https://xnwlk.github.io/ForeverWarlocking/" target="_blank" rel="noopener">Forever Warlocking</a>
@@ -94,7 +97,7 @@
         <span class="meta qmsg" id="quickMsg" role="status"></span>
       </div>
       <label class="c" for="myRace" title="Rank the builds for the race you play. Each build's best race: every build is listed with whichever race does the most damage with it."><span class="lbl">Rank for</span> <select id="myRace"></select></label>
-      <label class="c" for="allRaces" title="Open every build's other races and its no-race baseline under its row. The pill next to each race still opens or closes one build."><input id="allRaces" type="checkbox"> Show all races</label>
+      <label class="c" for="allRaces" title="Compare races: under every build, a row for each other race and one with no race (the baseline), with its DPS and how it compares to the build's own row. Your race (Character view) does not change. The +4 races pill on a build opens or closes just that build."><input id="allRaces" type="checkbox"> Compare races</label>
       <span class="tools">
         <span class="refbar" id="refBar"></span>
         <button type="button" id="shareBtn" class="ghost sm" title="Copies a link that opens the sim with these settings loaded">Share link</button>
@@ -130,7 +133,7 @@
     <div class="tbox"><table id="results" class="rk"><thead><tr>
       <th class="pin" title="Pin a row: it stays shown whatever the cut-off. The first four pins (A to D) can be compared (P)"></th>
       <th class="no">#</th>
-      <th class="bh" title="The race the build is listed with: its best race, or your race if you picked one in Rank for (above the table). The +4 races pill shows the other races and the no-race baseline; Show all races opens them for every build.">Build</th>
+      <th class="bh" title="The race the build is listed with: its best race, or your race if you picked one in Rank for (above the table). The +4 races pill shows the other races and the no-race baseline; Compare races (above the table) opens them for every build.">Build</th>
       <th class="pc">Pets</th>
       <th class="race on dh">DPS<span class="fac">± error</span></th>
       <th class="vs">vs #1</th>
@@ -147,7 +150,7 @@
       <div class="meta" id="runMeta">Starting…</div>
       <div class="foot" hidden>
         <p>Click a row for talents, stats, the DoT chart, per-spell numbers, race comparison and the full rotation log: they open in the analytics under the table. The "+4 races" pill next to the race
-          (or Show all races above the table) shows the build's other races. Stat weights: DPS per 1 spell power; hit / crit / haste / Int shown as the spell power they are worth,
+          (or Compare races above the table) shows the build's other races. Stat weights: DPS per 1 spell power; hit / crit / haste / Int shown as the spell power they are worth,
           computed on each build's best race with common random numbers (hit/haste carry some noise). Data: Wowhead Forever (beta 1.60.1).</p>
         <p>The stat weights are in the Stat weights tab under the table (hover a name for its unit):
           <span class="wname" style="--c:var(--c-sp)" title="DPS per 1 spell power">SP</span> ·
@@ -285,7 +288,7 @@
       <button type="button" role="tab" data-ckind="stat" aria-selected="false" aria-controls="chBody" title="How a build's damage grows as one stat on your gear goes up">DPS by a stat</button>
       <button type="button" role="tab" data-ckind="len" aria-selected="false" aria-controls="chBody" title="Which build is ahead in short and in long fights">DPS by fight length</button>
       <button type="button" role="tab" data-ckind="scale" aria-selected="true" aria-controls="chBody" title="DPS by gear level: every build from no gear stats to the top level">Build Scaling</button>
-      <button type="button" role="tab" data-ckind="buffs" aria-selected="false" aria-controls="chBody" title="For one build: what you lose without each raid buff and debuff you have on, and what you gain with each one you have off">What each raid buff and debuff is worth</button>
+      <button type="button" role="tab" data-ckind="buffs" aria-selected="false" aria-controls="chBody" title="For one build: what you lose without each raid buff and debuff you have on, and what you gain with each one you have off">Raid buff &amp; debuff value</button>
       <button type="button" role="tab" data-ckind="racial" aria-selected="false" aria-controls="chBody" title="Every build and race at 60, 120, 180, 240 and 300 s">Racials by fight length</button>
     </div>
     <span class="meta chkey"><kbd>C</kbd> opens this tab</span>
@@ -299,7 +302,7 @@
         <option value="stat">DPS by a stat</option>
         <option value="len">DPS by fight length</option>
         <option value="scale" selected>Build Scaling (DPS by gear level)</option>
-        <option value="buffs">What each raid buff and debuff is worth</option>
+        <option value="buffs">Raid buff &amp; debuff value</option>
       </select></label>
       <label class="c" for="chStat" id="chStatLbl">Stat <select id="chStat"></select></label>
       <label class="c" for="chBuild">Builds <select id="chBuild"></select></label>
@@ -322,7 +325,7 @@
     </div>
     <div class="chleg" id="chLeg" hidden></div>
     <div class="chgrid" id="chGrid">
-      <div id="chOut"><p class="meta chcap">Pick a chart and press Draw chart. <b>DPS by a stat</b> shows how a build's damage grows as one stat on your gear goes up, with everything else as you have set it — for example where more hit stops helping. <b>DPS by fight length</b> shows which build is ahead in short and in long fights. <b>What each raid buff and debuff is worth</b> measures, for one build, what you lose without each one you have on and what you would gain with each one you have off.</p></div>
+      <div id="chOut"><p class="meta chcap">Pick a chart and press Draw chart. <b>DPS by a stat</b> shows how a build's damage grows as one stat on your gear goes up, with everything else as you have set it — for example where more hit stops helping. <b>DPS by fight length</b> shows which build is ahead in short and in long fights. <b>Raid buff &amp; debuff value</b> measures, for one build, what you lose without each one you have on and what you would gain with each one you have off.</p></div>
       <div class="box chside" id="chSide" aria-live="off" hidden></div>
     </div>
     <div class="chtables" id="chTables"></div>
@@ -365,7 +368,7 @@
     </div>
     <div class="cvrow">
     <div class="cviews" id="cviews" role="tablist" aria-label="Your character, the build editor, codes and batch">
-      <button type="button" role="tab" data-view="char" aria-selected="true">Character &amp; fight<span class="sn" aria-hidden="true">5–7</span></button>
+      <button type="button" role="tab" data-view="char" aria-selected="true">Character &amp; fight<span class="sn" aria-hidden="true">6–7</span></button>
       <button type="button" role="tab" data-view="build" aria-selected="false">Build editor<span class="sn" aria-hidden="true">1–4</span><span class="dot" data-cdraft hidden title="Your draft has changes"> •</span></button>
       <button type="button" role="tab" data-view="io" aria-selected="false">Codes &amp; batch</button>
     </div>
@@ -435,13 +438,13 @@
         <div class="fcols">
         <fieldset><legend>Fight</legend>
           <label class="f" for="duration">Duration (s)<input id="duration" type="number" min="10" step="10"></label>
-          <label class="f" for="iterations">Fights per combo<input id="iterations" type="number" min="10" step="100"></label>
+          <label class="f" for="iterations" title="How many fights are simulated for each build and race. More iterations give steadier numbers (a smaller ±) but a slower Sim!.">Iterations<input id="iterations" type="number" min="10" step="100"></label>
           <label class="f" for="executePct">Execute below (% HP)<input id="executePct" type="number" min="0" max="100"></label>
           <label class="f" for="precast" style="grid-template-columns: minmax(0, 96px) minmax(56px, 114px)" title="A precast is a spell you start before the pull so that its cast finishes as the fight timer starts. It lands at second 0, its cast time costs no fight time, its mana is already spent and its cooldown starts at second 0. Only spells with a cast bar can be precast. A build that cannot precast the chosen spell (Incinerate without the talent, Corruption made instant by talents) starts the fight as usual. Your cooldowns are not used for it.">Precast<select id="precast"></select></label>
         </fieldset>
         <fieldset><legend title="Your health is simulated: Life Tap costs 424 health, Hellfire burns you every second, a Demonic Rune costs 800 and a Goblin Sapper hurts you too. Drain Life, Siphon Life, Death Coil and Touch of the Grave give health back (their damage × the leech factor below). Items with health per 5 seconds, your Demon Armor (below), and a Troll's Regeneration (a fifth of it), keep regenerating in combat every 2.02 s. Without enough health a Life Tap has to wait. Damage from the boss is not simulated.">Healing you receive</legend>
-          <label class="f" for="healAmount" title="Health you are healed for each time. 0 = nobody heals you.">Healed for (health)<input id="healAmount" type="number" min="0" step="100"></label>
-          <label class="f" for="healEvery" title="Seconds between two heals; the first one comes after this many seconds.">… every (s)<input id="healEvery" type="number" min="0" step="1"></label>
+          <div class="v3heal"><label for="healAmount" title="Health you are healed for each time. 0 = nobody heals you.">Healed for <input id="healAmount" type="number" min="0" step="100"></label> <span>hp</span>
+          <label for="healEvery" title="Seconds between two heals; the first one comes after this many seconds.">every <input id="healEvery" type="number" min="0" step="1"></label> <span>sec.</span></div>
           <label class="f" for="leechFactor" title="Drain Life, Siphon Life, Death Coil and Touch of the Grave heal you for their damage times this factor, which the target sets: 1.0 on a level 60 creature in combat logs, about 0.73 on a level 61, mostly 0.5 to 1.0. A level 63 boss is not measured: 1 (the full heal) by default.">Leech heals (× damage)<input id="leechFactor" type="number" min="0" max="2" step="0.05"></label>
           <label class="c" for="o_demonArmor" title="Your own Demon Armor, kept up the whole fight (cast before the pull). In the game: 570 armor, 15 Shadow resistance and 15 health per 5 seconds; Demonic Aegis raises all three by 15% / 30%. Only the health counts here: it regenerates in combat every 2.02 s like the health per 5 seconds of items (0.404 of it a tick). The armor and the Shadow resistance do nothing, because the boss does not hit you. Off: no Demon Armor."><input id="o_demonArmor" type="checkbox"> Demon Armor (yours)</label>
         </fieldset>
@@ -484,7 +487,7 @@
           <label class="c" for="o_multiDot" title="Keep Corruption, Siphon Life, Bane of Agony and Immolate on the extra targets too (inserted right above Life Tap when needed, or right before the filler if the list has none, in every priority list that does not place it itself). Your Curse of the Elements is put on each extra target first (if Keep Curse of the Elements up is on). The Havoc target cannot also take Bane of Agony. Each extra target has its own Improved Shadow Bolt (only from Shadow Bolt crits on it). Extra targets live the whole fight."><input id="o_multiDot" type="checkbox"> Multi-DoT the extra targets</label>
           <label class="f" for="soulHarvestEvery" title="Only for builds with the Soul Harvesting talent; 0 = never (default). Every this many seconds an add (not one of the targets above) is about to die: at your next free moment you put Drain Soul on it (one global cooldown and Drain Soul's mana, no damage; not while moving) and it dies as that global cooldown ends. That gives Soul Harvest for 10 s: 50 / 100% of your Spirit regeneration also runs while you cast, and all of it is 50 / 100% higher. MP5, Life Tap and potions are not raised, and nothing regenerates while you channel.">Add dies under Drain Soul every (s)<input id="soulHarvestEvery" type="number" min="0" step="5"></label>
           <label class="f" for="bossType" title="What the boss is. Only trinket and item effects depend on it: Mark of the Champion and Rune of the Dawn (Undead / Demons), Royal Seal of Eldre'Thalas (Demons), Cannonball Runner (×2 against Undead), Draconic Infused Emblem (×2 against Dragonkin), Bolt's Charged Eyeball (×3 against Dinosaurs), Cursed Murloc Eye (×4 against Murlocs), Smokey's Lighter and Thunderbrew's Boot Flask (×2 against Plants), Kindling Stave (×3 against Plants). A kind such as Satyr also counts as its creature type (Demon).">Boss type<select id="bossType"></select></label>
-          <label class="f" for="zone" title="Where the fight is. Only trinket effects depend on it: Forest / Grassland (Jewel of the Guard Captain, Cleansed Vilebranch Icon, Rune of Perfection, Enriched Seal, Darkspear Voodoo Seal, Golden Banana), Marsh / Swamp (Briarwood Reed), Mountainous (Second Wind), Snowy (Frozen Heart of the Mountain, Everlook Delivery Bot). The other zones are named by trinkets with no effect on your damage.">Zone<select id="zone"></select></label>
+          <label class="f" for="zone" title="Where the fight is. Only trinket effects depend on it: Forest / Grassland (Jewel of the Guard Captain, Cleansed Vilebranch Icon, Rune of Perfection, Enriched Seal, Darkspear Voodoo Seal, Golden Banana), Marsh / Swamp (Briarwood Reed), Mountainous (Second Wind), Snowy (Frozen Heart of the Mountain, Everlook Delivery Bot). The other zones are named by trinkets with no effect on your damage.">Zone<select id="zone" multiple></select></label>
         </fieldset>
         <fieldset><legend>Options</legend>
           <label class="c" for="o_coe"><input id="o_coe" type="checkbox"> Keep Curse of the Elements up</label>
@@ -853,51 +856,54 @@
   </div></dialog>
 </div>
 
-<script src="app/layout-switch.js"></script>
-<script src="data/consumables.js"></script>
-<script src="data/config.js"></script>
-<script src="data/talents.js"></script>
-<script src="data/spells.js"></script>
-<script src="data/races.js"></script>
-<script src="data/builds.js"></script>
-<script src="data/trinkets.js"></script>
-<script src="data/pre-bis-gear.js"></script>
-<script src="data/icons.js"></script>
-<script src="data/tooltips.js"></script>
-<script src="engine/stats.js"></script>
-<script src="engine/spelltable.js"></script>
-<script src="engine/rng.js"></script>
-<script src="engine/resist.js"></script>
-<script src="engine/rotation.js"></script>
-<script src="engine/sim.js"></script>
-<script src="engine/settings-code.js"></script>
-<script src="engine/explain.js"></script>
-<script src="engine/custom-builds.js"></script>
-<script src="engine/apl-io.js"></script>
-<script src="app/sim-pool.js"></script>
-<script src="data/default-results.js"></script>
-<script src="data/length-table.js"></script>
-<script src="data/default-scaling.js"></script>
-<script src="data/items.js"></script>
-<script src="data/item-db.js"></script>
-<script src="data/item-phases.js"></script>
-<script src="data/enchant-phases.js"></script>
-<script src="data/pre-raid-bis.js"></script>
-<script src="data/con-tips.js"></script>
-<script src="app/armory.js"></script>
-<script src="app/vs-gear.js"></script>
-<script src="app/gear-builder.js"></script>
-<script src="app/next-gear.js"></script>
-<script src="app/new/core.js"></script>
-<script src="app/new/header.js"></script>
-<script src="app/new/ranking.js"></script>
-<script src="app/new/dock.js"></script>
-<script src="app/new/dock-extra.js"></script>
-<script src="app/new/column.js"></script>
-<script src="app/new/gear.js"></script>
-<script src="app/new/editor.js"></script>
-<script src="app/new/charts.js"></script>
-<script src="app/app.js"></script>
-<script src="app/new/boot.js"></script>
+<script src="app/layout-switch.js?v=27d782d8f1"></script>
+<script src="data/consumables.js?v=fd7b9eaf46"></script>
+<script src="data/config.js?v=c5d87d2ec0"></script>
+<script src="data/talents.js?v=9bbd97921d"></script>
+<script src="data/spells.js?v=52ec189dd6"></script>
+<script src="data/races.js?v=2f58d55fcc"></script>
+<script src="data/builds.js?v=1406e68108"></script>
+<script src="data/trinkets.js?v=256d0ae6af"></script>
+<script src="data/pre-bis-gear.js?v=6a29ebddd8"></script>
+<script src="data/icons.js?v=618acb3612"></script>
+<script src="data/tooltips.js?v=0561e3c8fb"></script>
+<script src="engine/stats.js?v=2f9973186e"></script>
+<script src="engine/spelltable.js?v=f20e440a2e"></script>
+<script src="engine/rng.js?v=888c7fa840"></script>
+<script src="engine/resist.js?v=7bda7546e1"></script>
+<script src="engine/rotation.js?v=2d36da0cc9"></script>
+<script src="engine/sim.js?v=8e8b1ef1f8"></script>
+<script src="engine/settings-code.js?v=d54087deaf"></script>
+<script src="engine/explain.js?v=75c45eb482"></script>
+<script src="engine/custom-builds.js?v=a074bd6cf2"></script>
+<script src="engine/apl-io.js?v=a60f6b4bc1"></script>
+<script src="app/sim-pool.js?v=fe27e19a84"></script>
+<script src="data/default-results.js?v=4922c63ec5"></script>
+<script src="data/length-table.js?v=b717d32fcc"></script>
+<script src="data/default-scaling.js?v=4f94dc9113"></script>
+<script src="data/items.js?v=af652059fb"></script>
+<script src="data/item-db.js?v=1f2aea92cf"></script>
+<script src="data/item-phases.js?v=30d50009cb"></script>
+<script src="data/enchant-phases.js?v=1353757c32"></script>
+<script src="data/pre-raid-bis.js?v=c39a738d4f"></script>
+<script src="data/con-tips.js?v=734edf6cd5"></script>
+<script src="app/armory.js?v=4eef466779"></script>
+<script src="app/vs-gear.js?v=44bc49447f"></script>
+<script src="app/gear-builder.js?v=3078651996"></script>
+<script src="app/next-gear.js?v=42fc8aa81b"></script>
+<script src="app/new/core.js?v=32ccd7f1a0"></script>
+<script src="app/v3/early.js?v=c4bae68ff5"></script>
+<script src="app/new/header.js?v=c6b696af7e"></script>
+<script src="app/new/ranking.js?v=3137343a67"></script>
+<script src="app/new/dock.js?v=3c7bf215c4"></script>
+<script src="app/new/dock-extra.js?v=37981d6c94"></script>
+<script src="app/new/column.js?v=9bdb65c156"></script>
+<script src="app/new/gear.js?v=17c4c801fe"></script>
+<script src="app/new/editor.js?v=223ae7f71e"></script>
+<script src="app/new/charts.js?v=c8cfd21966"></script>
+<script src="app/app.js?v=3c215d9e02"></script>
+<script src="app/v3/v3.js?v=b66dec446c"></script>
+<script src="app/v3/char.js?v=c7725a65ca"></script>
+<script src="app/new/boot.js?v=120d45da9e"></script>
 </body>
 </html>

@@ -294,12 +294,14 @@
   }
   function signature(rows, all, refR) {
     var o = A.cfg.options || {};
-    return [objId(A.results), A.results.length, all ? 1 : 0, A.myRace || '', rows.map(A.id).join(','), JSON.stringify(A.raceOpen), Object.keys(A.pins).join(','),
+    return [objId(A.results), A.results.length, all ? 1 : 0, A.allRaces ? 1 : 0, A.myRace || '', rows.map(A.id).join(','), JSON.stringify(A.raceOpen), Object.keys(A.pins).join(','),
       A.refRun ? A.refRun.at : '', refR ? A.id(refR) : '', objId(A.prevRun), deltaOn() ? 1 : 0, o.showWithinPct || 0].join('|');
   }
   function draw() {
     var t = table(), tb = t && t.tBodies[0]; if (!tb) return;
-    var rows = A.rowsForView(), all = !!A.allRaces, byId = {};
+    // v3 (body.v3): the switch is "Compare races" and opens every build's race sub-rows (app.js's racesShown) instead of
+    // the race columns: a click on a race head there is "Rank for", which in v3 would silently change the player's own race
+    var rows = A.rowsForView(), all = !!A.allRaces && !document.body.classList.contains('v3'), byId = {};
     A.results.forEach(function (r) { byId[A.id(r)] = r; });
     adopt(rows, byId, all);
     var refR = N.rowRef ? byId[N.rowRef] || null : null;
