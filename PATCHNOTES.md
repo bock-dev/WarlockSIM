@@ -1,7 +1,31 @@
-# Patch notes — Xn's Forever Warlock Sim
+# Patch notes — Xn's Forever Warlock Sim (UI/UX fork by Bock)
 
 What each version added or changed, newest first. Version = the version of the
-[live page](https://claude.ai/artifact/WzHGwM25MtG9kXFG8rcW9W).
+[live page](https://bock-dev.github.io/WarlockSIM/). Up to v282 these are Xn's own releases (the original sim:
+[XNWLK/WarlockSIM](https://github.com/XNWLK/WarlockSIM)); from v283 on, the fork's interface updates.
+
+## v283
+- **A new front page, built around your character.** Your gear sits on a paper doll, as in the game's character pane:
+  click a slot to pick an item or an enchant, sorted by the DPS it adds for your build, with a Phase filter, a
+  one-hand / two-hand filter and Wowhead tooltips. The previous layouts are still there as `new.html` and `classic.html`.
+- **Gear sets you name and keep.** Save what you wear under a name of your choice; sets stay after you close the
+  browser. Choosing a set in the list puts it on, the built-in BiS lists too, and choosing it again after a change puts it
+  back.
+- **Your race is a choice**, and an **Import** menu (armory, paste a code, the addon) is on the front page.
+- **One stats table** (everything, or gear only), and the **DPS stays the simmed number**: after a gear change the
+  estimated gain shows under it until you press Sim! again.
+- **Buffs & Fight in one view**, with consumables under the buffs, Leader of the Pack (it does not stack with Moonkin
+  Aura, which now links the aura itself), **Iterations** for fights per combo, and the 1–7 keys numbered on what they
+  reach.
+- **A tidier Results page**: the ranking with spell bars across, the analytics stacked under it with one card per
+  section, uptimes as a column of the Spells table, drawn legends on the timelines, a rotation log you can expand to the
+  full page, Wowhead links on spells and upgrades, Compare races, and a **60U** button that copies the stat weights for
+  sixtyupgrades.
+- **Enchants:** two-hand-only enchants (Spellblasting) are no longer offered on, or counted for, a one-hander; a
+  one-hander gets its last (or best) enchant back after a staff; speed, resistance, armor and defense enchants are listed
+  (with no DPS effect).
+- **Fixes:** Grassland is its own zone (no longer Forest); an Intellect change no longer counts its crit twice in the
+  weight estimates; deleting a gear set can no longer make Save overwrite another one.
 
 ## v282
 - **A clearer Sim bar.** Sim! shows its key (S, or Esc while it is Stop), the status has a light (green when up to date, orange when the settings changed), and the stats of the selected row sit in one strip, each with a short line in its stat's colour.

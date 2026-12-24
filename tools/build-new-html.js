@@ -100,6 +100,8 @@ const V3_EDITS = [
   ["<title>Xn's Forever Warlock Sim</title>", "<title>Xn's Warlock Sim - Fork by Bock</title>"],
   ["<h1>Xn's Forever Warlock Sim</h1>", "<h1>Xn's Warlock Sim - Fork by Bock</h1>"],
   ['<a href="https://github.com/XNWLK/WarlockSIM" target', '<a href="https://github.com/bock-dev/WarlockSIM" target'],
+  // the fork's patch notes: its v283+ entries above Xn's own (up to v282), which Xn's file does not have
+  ['href="https://github.com/XNWLK/WarlockSIM/blob/main/PATCHNOTES.md"', 'href="https://github.com/bock-dev/WarlockSIM/blob/main/PATCHNOTES.md"'],
   // one font on v3 (v3.css sets the titles in IBM Plex Sans), so Cinzel is not downloaded
   ['&family=Cinzel:wght@600&display=swap', '&display=swap'],
   [BANNER, BANNER.replace('makes new.html', 'makes new.html and index.html (v3)').replace('Do not edit new.html', 'Do not edit new.html or index.html')],
