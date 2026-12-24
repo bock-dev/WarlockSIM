@@ -52,6 +52,10 @@ foreach ($line in $cfg -split "`n") {
     # Round 350: Headmaster's Charge (party member) = the staff's item icon (data/item-db.js icon 329), cut from art/items/icons.jpg
     # into research/icons/ (so it is never downloaded)
     if (-not $ic -and $bk -eq 'headmastersCharge') { $ic = 'inv_jewelry_talisman_12' }
+    # 2026-12-22: Moonkin Aura (24907) and Leader of the Pack (24932), icons from Wowhead Forever's tooltips, in case the raw
+    # spell data lacks the aura spells
+    if (-not $ic -and $bk -eq 'moonkinAura') { $ic = 'spell_nature_moonglow' }
+    if (-not $ic -and $bk -eq 'leaderOfThePack') { $ic = 'spell_nature_unyeildingstamina' }
     if ($ic) { $map["$($section)_$bk"] = $ic }
   }
 }

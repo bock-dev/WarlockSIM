@@ -5,10 +5,12 @@
 // the default split), each box scrolls by itself; the Charts section is a tab of the analytics (key C and the Charts link open
 // it). "Builds ↑" is hidden there (nothing to scroll back to). Narrow windows keep their one scrolling column.
 (function () {
-  function src(path) { try { var x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); return x.status === 200 || x.status === 0 ? x.responseText : ''; } catch (e) { return ''; } }
+  // LF always: with core.autocrlf a Windows checkout has CRLF files (the repository and the site have LF), and the
+  // patterns below look for '\n'
+  function src(path) { try { var x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); return x.status === 200 || x.status === 0 ? x.responseText.replace(/\r\n/g, '\n') : ''; } catch (e) { return ''; } }
   var B = '../app/new/', colc = src(B + 'column.css'), dkc = src(B + 'dock.css'), dkj = src(B + 'dock.js'), chc = src(B + 'charts.css'), chj = src(B + 'charts.js'),
     colj = src(B + 'column.js'), hdc = src(B + 'header.css'), rkc = src(B + 'ranking.css'), shell = src(B + 'html/00-shell.html'), dkh = src(B + 'html/40-dock.html'),
-    chh = src(B + 'html/70-charts.html'), page = src('../index.html');
+    chh = src(B + 'html/70-charts.html'), page = src('../new.html');
 
   T.run('Round 373: the page fits the window', function () {
     T.group('Round 373: a frame of the window, Charts as a tab');
@@ -34,7 +36,7 @@
     T.ok(/@media \(min-width: 1101px\) \{ \.simbar #simToTop \{ display: none; \} \}/.test(hdc), 'header.css: "Builds ↑" only where the page scrolls (narrow windows)');
     if (page) {
       var a = page.indexOf('id="dockbody"'), c = page.indexOf('id="chartArea"'), k = page.indexOf('id="char"');
-      T.ok(a > 0 && c > a && k > c, 'index.html (built from the partials): #chartArea sits in #dockbody, before the column');
+      T.ok(a > 0 && c > a && k > c, 'new.html (built from the partials): #chartArea sits in #dockbody, before the column');
     }
   });
 })();

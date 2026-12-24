@@ -25,6 +25,14 @@ window.T = (function () {
       setTimeout(function () { if (!finished) { record(false, label + ' timed out (120 s)', ''); done(); } }, 120000);
       try { fn(done); } catch (e) { record(false, label + ' threw', String(e && e.stack || e)); done(); }
     },
+    // exclusive(fn): runs fn (it may return a promise) after every fn handed in before it has finished; gives fn's promise.
+    // The async tests run at the same time and their frames share this origin's localStorage: a test that sets a value
+    // for a frame to read, or puts the tester's values aside and back, does it inside exclusive() so another test cannot
+    // change the same keys between its write and the frame's read (test-round329.js, test-new-layout-live.js).
+    exclusive: (function () {
+      var tail = Promise.resolve(), noop = function () { };
+      return function (fn) { var r = tail.then(fn); tail = r.then(noop, noop); return r; };
+    })(),
     render: function () {
       if (pending > 0) { wantRender = true; return; }
       var pass = results.filter(function (r) { return r.ok === true; }).length;

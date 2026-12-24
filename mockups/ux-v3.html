@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warlock Sim · UX v3 mockup (character first)</title>
+<!-- Mockup only. It loads the real data files (items, icons, BiS lists, builds, default results) from the repo, so every
+     slot, item and number is real; DPS after a gear change is an estimate from the default stat weights, not a sim. -->
+<script src="../data/items.js"></script>
+<script src="../data/item-db.js"></script>
+<script src="../data/pre-bis-gear.js"></script>
+<script src="../data/builds.js"></script>
+<script src="../data/default-results.js"></script>
+<style>
+:root{
+  --bg:#0e0c13; --s1:#16131d; --s2:#1e1a28; --s3:#272135; --line:#2e2740;
+  --tx:#ebe7f3; --mu:#9b94ab; --dim:#6e6780;
+  --acc:#8fdc6c; --acc-ink:#0e1a08; --warn:#f2c14e; --bad:#ef6b6b;
+  --shadow:#a07cf2; --fire:#f0894a; --pet:#4cc6b4; --other:#7d7790;
+  --q-common:#d8d8d8; --q-uncommon:#3fe02a; --q-rare:#3d9bff; --q-epic:#b866ff; --q-legendary:#ff9a2e;
+  --r:10px;
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--tx); background:var(--bg);
+}
+*{box-sizing:border-box} body{margin:0} button,select,input,textarea{font:inherit;color:inherit} button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.q-common{color:var(--q-common)} .q-uncommon{color:var(--q-uncommon)} .q-rare{color:var(--q-rare)}
+.q-epic{color:var(--q-epic)} .q-legendary{color:var(--q-legendary)}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:9px 16px;
+  background:rgba(14,12,19,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;white-space:nowrap;margin-right:8px}
+.brand i{width:26px;height:26px;border-radius:7px;background:radial-gradient(circle at 35% 35%,#b6f59a,#3d8f2a 60%,#1b3d12)}
+.views{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px}
+.views button{border:0;background:none;padding:6px 14px;border-radius:7px;color:var(--mu)}
+.views button[aria-current=true]{background:var(--s3);color:var(--tx);font-weight:600}
+.right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--s2);color:var(--mu);white-space:nowrap}
+.pill.stale{background:rgba(242,193,78,.12);color:var(--warn)}
+.btn{border:1px solid var(--line);background:var(--s2);padding:7px 12px;border-radius:8px;white-space:nowrap}
+.btn:hover{background:var(--s3)}
+.btn.primary{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:700}
+.btn.primary:disabled{opacity:.45;cursor:default}
+.btn.import{border-color:rgba(143,220,108,.5);color:var(--acc);font-weight:600}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);min-width:260px;background:var(--s2);border:1px solid var(--line);
+  border-radius:var(--r);padding:6px;display:none;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:40}
+.menu.open .menu-list{display:block}
+.menu-list button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px}
+.menu-list button:hover{background:var(--s3)}
+.menu-list small{display:block;color:var(--mu)}
+.menu-list hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu-list .sec{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);padding:6px 10px 2px}
+
+main{padding:16px}
+.view{display:none} .view.on{display:block}
+
+/* ---------- character view: the paper doll is the page ---------- */
+.charpage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;max-width:1500px;margin:0 auto}
+.doll{display:grid;grid-template-columns:minmax(210px,270px) minmax(280px,1fr) minmax(210px,270px);
+  grid-template-areas:"l c r" "w w w";gap:10px 14px;background:linear-gradient(180deg,#191522,#120f18);
+  border:1px solid var(--line);border-radius:14px;padding:14px}
+.col{display:flex;flex-direction:column;gap:6px}
+.col.l{grid-area:l} .col.r{grid-area:r}
+.weapons{grid-area:w;display:grid;grid-template-columns:repeat(3,minmax(0,250px));justify-content:center;gap:10px}
+.slot{display:flex;align-items:center;gap:9px;text-align:left;background:rgba(0,0,0,.25);border:1px solid transparent;
+  border-radius:8px;padding:5px;min-height:48px;width:100%}
+.slot:hover:not(:disabled){border-color:#4a3f63;background:rgba(160,124,242,.07)}
+.slot[aria-expanded=true]{border-color:var(--acc)}
+.col.r .slot{flex-direction:row-reverse;text-align:right}
+.slot:disabled{opacity:.35;cursor:default}
+.ic{flex:none;width:36px;height:36px;border-radius:5px;border:2px solid #3a3350;background-color:#0b0a0f;
+  background-image:url(../art/items/icons.jpg);background-repeat:no-repeat}
+.ic.q-epic{border-color:#7d3fb3} .ic.q-rare{border-color:#2a6bb5} .ic.q-uncommon{border-color:#2c8f20} .ic.q-legendary{border-color:#b3621c}
+.ic.empty{background-image:none}
+.st{min-width:0;display:flex;flex-direction:column}
+.st small{font-size:11px;color:var(--dim)}
+.st b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st em{font-style:normal;font-size:11.5px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st em.none{color:var(--dim)}
+
+.center{grid-area:c;display:flex;flex-direction:column;gap:10px;min-width:0}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gearbar{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
+.gearbar .field{flex:1 1 200px}
+.gearbar .btn{padding:7px 10px}
+.gearbar .btn:disabled{opacity:.4;cursor:default}
+.gearbar .dirty{flex-basis:100%;font-size:12px;color:var(--warn);min-height:0}
+.gearbar .dirty:empty{display:none}
+.presetbar{max-width:1500px;margin:0 auto 14px}
+.presetbar .field{flex:0 1 520px}
+.pk-foot{display:flex;align-items:center;gap:10px}
+.pk-foot .btn{flex:none}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.field select,.field input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px;width:100%}
+.stage{flex:1;min-height:190px;border-radius:12px;border:1px solid var(--line);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:16px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(160,124,242,.18),transparent 65%),#0f0d15}
+.stage .race{font-family:Georgia,"Times New Roman",serif;font-size:22px;letter-spacing:.06em;color:#d9cdf5}
+.stage .spec{color:var(--mu);font-size:13px;margin-bottom:12px}
+.stage .dps{font-size:40px;font-weight:800;line-height:1}
+.stage .dps small{font-size:14px;font-weight:500;color:var(--mu)}
+.stage .delta{margin-top:6px;font-size:13px}
+.up{color:var(--acc)} .down{color:var(--bad)}
+.stage .hint{margin-top:8px;font-size:11.5px;color:var(--dim)}
+.stats{background:#0f0d15;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stats h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+.stats dl{display:grid;grid-template-columns:1fr auto 1fr auto;gap:3px 10px;margin:0;font-size:13px}
+.stats dt{color:var(--mu)} .stats dd{margin:0;text-align:right;font-weight:600}
+
+/* rail: which build suits this gear */
+.rail{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px;align-self:start;position:sticky;top:70px}
+.rail h2{font-size:14px;margin:0 0 2px} .rail p{margin:0 0 10px;color:var(--mu);font-size:12px}
+.fit{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.fit:hover{background:var(--s2)} .fit[aria-current=true]{background:var(--s2);border-color:#3d3454}
+.fit span{font-weight:600} .fit b{text-align:right}
+.fit .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}
+.fit .bar i{display:block;height:100%;background:var(--shadow)}
+.linkbtn{background:none;border:0;color:var(--acc);padding:0;font-size:12.5px;margin-top:10px}
+
+/* ---------- item picker drawer ---------- */
+.picker{position:fixed;top:53px;right:0;bottom:0;width:440px;max-width:100vw;background:var(--s1);border-left:1px solid var(--line);
+  z-index:30;transform:translateX(100%);transition:transform .18s ease;display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(0,0,0,.4)}
+.picker.open{transform:none}
+.picker:not(.open){visibility:hidden}
+.pk-h{padding:14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pk-h .row1{display:flex;align-items:center;gap:8px} .pk-h h2{margin:0;font-size:16px}
+.pk-h .x{margin-left:auto;background:none;border:0;color:var(--mu);font-size:18px}
+.cur{display:flex;gap:10px;align-items:center;background:var(--s2);border-radius:8px;padding:8px}
+.cur .st b{white-space:normal}
+.pk-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pk-list{overflow:auto;padding:6px;flex:1}
+.cand{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px;border-radius:8px;
+  width:100%;text-align:left;background:none;border:1px solid transparent}
+.cand:hover{background:var(--s2)}
+.cand .ic{grid-row:1/3}
+.cand b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cand small{grid-column:2;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cand .g{grid-row:1/3;grid-column:3;text-align:right;font-weight:700;font-size:13px}
+.cand .g small{display:block;font-weight:400;color:var(--dim)}
+.cand.on{border-color:var(--acc)}
+.pk-foot{padding:10px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px}
+/* The drawer must not hide the right column of slots: the doll moves left and the rail steps aside while picking. */
+@media (min-width:981px){
+  body.picking main{padding-right:456px}
+  body.picking .charpage{grid-template-columns:minmax(0,1fr)}
+  body.picking .rail{display:none}
+}
+
+/* ---------- raid & fight ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;max-width:1500px;margin:0 auto}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:15px;margin:0 0 2px} .card>p{margin:0 0 10px;color:var(--mu);font-size:12px}
+.seg{display:flex;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1 1 auto;border:0;background:none;padding:6px 8px;border-radius:6px;color:var(--mu);font-size:12.5px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--tx);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:4px 10px;font-size:12px;color:var(--mu)}
+.chip[aria-pressed=true]{background:rgba(143,220,108,.12);border-color:rgba(143,220,108,.4);color:var(--tx)}
+.chip[aria-pressed=true]::before{content:"✓ ";color:var(--acc)}
+.lbl{display:block;font-size:12px;color:var(--mu);margin:12px 0 6px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.more{margin-top:10px;font-size:12.5px} .more summary{cursor:pointer;color:var(--mu)}
+
+/* ---------- results ---------- */
+.results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;max-width:1500px;margin:0 auto}
+.pane{background:var(--s1);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pane-h{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.pane-h h2{font-size:15px;margin:0} .pane-h .meta{margin-left:auto;color:var(--mu);font-size:12px}
+.rank{list-style:none;margin:0;padding:6px}
+.rrow{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 10px;padding:10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.rrow:hover{background:var(--s2)} .rrow[aria-selected=true]{background:var(--s2);border-color:#3d3454}
+.rrow .pos{color:var(--dim);font-weight:700;align-self:center;grid-row:1/3}
+.rrow .name{font-weight:650} .rrow .name small{color:var(--mu);font-weight:400;margin-left:6px}
+.rrow .dps{text-align:right;font-weight:700;font-size:16px}
+.rrow .gap{grid-column:3;text-align:right;color:var(--mu);font-size:12px} .rrow .gap.best{color:var(--acc)}
+.mix{grid-column:2;height:10px;border-radius:5px;background:var(--bg);overflow:hidden;display:flex} .mix i{height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 14px 14px;color:var(--mu);font-size:12px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px;color:var(--mu);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--tx);border-bottom-color:var(--acc)}
+.tabpanel{padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi{background:var(--s2);border-radius:8px;padding:10px} .kpi small{display:block;color:var(--mu);font-size:11.5px} .kpi b{font-size:20px}
+h3.sub{font-size:12px;margin:18px 0 8px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.hbars{display:grid;grid-template-columns:120px minmax(0,1fr) 60px;gap:6px 10px;align-items:center;font-size:13px}
+.hbars .t{height:8px;border-radius:4px;background:var(--bg);overflow:hidden} .hbars .t i{display:block;height:100%}
+.hbars .v{text-align:right;color:var(--mu)}
+.explain{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+.placeholder{color:var(--mu);border:1px dashed var(--line);border-radius:8px;padding:28px;text-align:center}
+
+/* ---------- import dialog ---------- */
+dialog{background:var(--s1);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:0;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg-h{display:flex;align-items:center;padding:14px;border-bottom:1px solid var(--line)} .dlg-h h2{margin:0;font-size:16px}
+.dlg-h button{margin-left:auto;background:none;border:0;color:var(--mu);font-size:18px}
+.dlg-tabs{display:flex;gap:4px;padding:10px 14px 0}
+.dlg-b{padding:14px;display:flex;flex-direction:column;gap:10px} .dlg-b p{margin:0;color:var(--mu);font-size:13px}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px}
+
+.notes{max-width:1500px;margin:0 auto 14px;padding:10px 14px;border:1px dashed #4a3f63;border-radius:var(--r);background:#141020;color:var(--mu);font-size:13px}
+.notes b{color:var(--tx)} .notes button{float:right;background:none;border:0;color:var(--mu)}
+
+.bnav{display:none}
+/* ---------- narrower screens ---------- */
+@media (max-width:1250px){ .charpage{grid-template-columns:minmax(0,1fr)} .rail{position:static} }
+@media (max-width:980px){
+  .doll{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"c c" "l r" "w w"}
+  .col.r .slot{flex-direction:row;text-align:left}
+  .weapons{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .results{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .views,.pill,.brand span{display:none}
+  main{padding:10px 10px 74px}
+  .doll{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "l" "r" "w";padding:10px}
+  .weapons{grid-template-columns:minmax(0,1fr)}
+  .stats dl{grid-template-columns:1fr auto}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .picker{top:0}
+  .bnav{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;
+    background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .bnav button{background:none;border:0;padding:12px 0;color:var(--mu);font-size:12.5px}
+  .bnav button[aria-current=true]{color:var(--acc);font-weight:700}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><i aria-hidden="true"></i><span>Forever Warlock Sim</span></div>
+  <nav class="views" aria-label="Views">
+    <button aria-current="true" data-view="vChar">Character</button>
+    <button aria-current="false" data-view="vRaid">Raid &amp; fight</button>
+    <button aria-current="false" data-view="vRes">Results</button>
+  </nav>
+  <div class="right">
+    <span class="pill" id="runState">Results match your setup</span>
+    <div class="menu">
+      <button class="btn import" aria-haspopup="true">⇩ Import ▾</button>
+      <div class="menu-list" role="menu">
+        <div class="sec">Your character</div>
+        <button role="menuitem" data-imp="armory">From the armory<small>Character name and realm</small></button>
+        <button role="menuitem" data-imp="addon">From the in-game addon<small>Paste the export from Xn's Warlock Sim</small></button>
+        <button role="menuitem" data-imp="paste">Paste a code<small>Settings, build or gear code</small></button>
+      </div>
+    </div>
+    <button class="btn primary" id="runBtn" disabled>Run sim</button>
+    <div class="menu">
+      <button class="btn" aria-haspopup="true">⋯</button>
+      <div class="menu-list" role="menu">
+        <button role="menuitem">Share settings code</button>
+        <button role="menuitem">Build editor &amp; APL</button>
+        <button role="menuitem">Batch compare</button>
+        <button role="menuitem">Charts &amp; stat scaling</button>
+        <button role="menuitem">Mechanics</button>
+        <button role="menuitem">Classic layout</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <aside class="notes" id="notes"><button id="hideNotes" aria-label="Hide notes">✕</button>
+    <b>Mockup v3: the character comes first.</b> Your gear in the layout of the in-game character pane is the home view.
+    Click any slot to swap the item or enchant; the list is sorted by estimated DPS gain for the build you chose. Race is
+    a plain choice. <b>Gear sets</b> (gear and enchants only) sit above the character; <b>presets</b> (buffs, consumables
+    and fight, never gear) sit at the top of Raid &amp; fight. Both save under any name and are still there after you
+    close the browser. <b>Import</b> in the top bar is only for bringing your character in. Items, icons and the BiS lists are the repo's real data. DPS after
+    a change is <b>estimated</b> from the default stat weights (set bonuses and the hit cap are not counted); the real
+    page would run the sim.
+  </aside>
+
+  <!-- ================= CHARACTER ================= -->
+  <section class="view on" id="vChar" aria-label="Character">
+    <div class="charpage">
+      <div class="doll">
+        <div class="col l" id="colL"></div>
+        <div class="center">
+          <div class="gearbar">
+            <label class="field">Gear set<select id="setSel"></select></label>
+            <button class="btn" id="setSave" title="Save the changes into this gear set">Save</button>
+            <button class="btn" id="setSaveAs">Save as…</button>
+            <button class="btn" id="setDel" title="Delete this gear set">Delete</button>
+            <span class="dirty" id="setDirty"></span>
+          </div>
+          <div class="who">
+            <label class="field">Race<select id="raceSel">
+              <option value="human">Human</option><option value="gnome">Gnome</option><option value="orc" selected>Orc</option>
+              <option value="undead">Undead</option><option value="troll">Troll</option></select></label>
+            <label class="field">Build (talents &amp; rotation)<select id="buildSel"></select></label>
+          </div>
+          <div class="stage">
+            <div class="race" id="stRace"></div>
+            <div class="spec" id="stSpec"></div>
+            <div class="dps num" id="stDps"></div>
+            <div class="delta num" id="stDelta"></div>
+            <div class="hint" id="stHint"></div>
+          </div>
+          <div class="stats"><h3>Stats from gear</h3><dl id="statsDl"></dl></div>
+        </div>
+        <div class="col r" id="colR"></div>
+        <div class="weapons" id="colW"></div>
+      </div>
+      <aside class="rail">
+        <h2>Your gear in every build</h2>
+        <p>Estimated DPS of each build wearing this gear as <span id="railRace"></span>. Pick one to switch to it.</p>
+        <div id="fits"></div>
+        <button class="linkbtn" data-goto="vRes">Full results &amp; details →</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= RAID & FIGHT ================= -->
+  <section class="view" id="vRaid" aria-label="Raid and fight">
+    <div class="gearbar presetbar">
+      <label class="field">Preset: buffs, consumables and fight (your gear is not part of it)<select id="preSel"></select></label>
+      <button class="btn" id="preSave" title="Save the changes into this preset">Save</button>
+      <button class="btn" id="preSaveAs">Save as…</button>
+      <button class="btn" id="preDel" title="Delete this preset">Delete</button>
+      <span class="dirty" id="preDirty"></span>
+    </div>
+    <div class="cards">
+      <div class="card"><h2>Raid buffs</h2><p>What your raid gives you.</p>
+        <div class="seg"><button aria-pressed="true">Default</button><button aria-pressed="false">Maximum</button><button aria-pressed="false">None</button></div>
+        <div class="chips">
+          <button class="chip" aria-pressed="true">Arcane Intellect</button><button class="chip" aria-pressed="true">Mark of the Wild</button>
+          <button class="chip" aria-pressed="true">Fortitude</button><button class="chip" aria-pressed="true">Divine Spirit</button>
+          <button class="chip" aria-pressed="true">Kings</button><button class="chip" aria-pressed="true">Wisdom</button>
+          <button class="chip" aria-pressed="true">Mana Spring</button><button class="chip" aria-pressed="true">Moonkin aura</button>
+          <button class="chip" aria-pressed="false">Mana Tide</button><button class="chip" aria-pressed="false">Innervate</button>
+          <button class="chip" aria-pressed="false">Power Infusion</button></div>
+        <span class="lbl">Boss debuffs</span>
+        <div class="chips">
+          <button class="chip" aria-pressed="true">Sunder Armor</button><button class="chip" aria-pressed="true">Faerie Fire</button>
+          <button class="chip" aria-pressed="true">Judgement of Wisdom</button><button class="chip" aria-pressed="false">Curse of Recklessness</button>
+          <button class="chip" aria-pressed="false">Another lock's CoE</button></div>
+      </div>
+      <div class="card"><h2>Consumables</h2><p>One pick per slot.</p>
+        <div class="seg"><button aria-pressed="true">Default</button><button aria-pressed="false">Maximum</button><button aria-pressed="false">None</button></div>
+        <div class="fields">
+          <label class="field">Flask<select><option>Supreme Power</option><option>None</option></select></label>
+          <label class="field">Elixir<select><option>Greater Arcane</option><option>None</option></select></label>
+          <label class="field">School elixir<select><option>Shadow + Firepower</option><option>None</option></select></label>
+          <label class="field">Food<select><option>Baked Salmon</option><option>None</option></select></label>
+          <label class="field">Weapon<select><option>Build's own (Spellstone / Oil)</option><option>Wizard Oil</option></select></label>
+          <label class="field">Potion<select><option>Major Spellblasting</option><option>Mana potion</option></select></label>
+        </div>
+      </div>
+      <div class="card"><h2>Fight</h2><p>The boss and how long it lives.</p>
+        <div class="fields">
+          <label class="field">Length (s)<input type="number" value="180"></label>
+          <label class="field">± (s)<input type="number" value="5"></label>
+          <label class="field">Targets<select><option>1</option><option>2 (Bane of Havoc)</option><option>3</option></select></label>
+          <label class="field">Execute below (%)<input type="number" value="35"></label>
+          <label class="field">Fights per build<input type="number" value="1000"></label>
+          <label class="field">Boss type<select><option>Any</option><option>Demon</option><option>Dragonkin</option><option>Undead</option></select></label>
+        </div>
+        <details class="more"><summary>Advanced: movement, latency, armor, resistances…</summary>
+          <div class="fields" style="margin-top:8px">
+            <label class="field">Move every (s)<input type="number" value="0"></label>
+            <label class="field">Latency (ms)<input type="number" value="0"></label>
+            <label class="field">Boss armor<input type="number" value="3731"></label>
+            <label class="field">Shadow resist<input type="number" value="0"></label>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section class="view" id="vRes" aria-label="Results">
+    <div class="results">
+      <div class="pane">
+        <div class="pane-h"><h2>Build ranking</h2><span class="meta" id="rankMeta"></span></div>
+        <ol class="rank" id="rank"></ol>
+        <div class="legend"><span style="--c:var(--shadow)">Shadow</span><span style="--c:var(--fire)">Fire</span><span style="--c:var(--pet)">Pet &amp; Brand</span><span style="--c:var(--other)">Other</span></div>
+      </div>
+      <div class="pane">
+        <div class="pane-h"><h2 id="detH"></h2><span class="meta" id="detSub"></span></div>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="ov">Overview</button><button role="tab" aria-selected="false" data-tab="dmg">Damage</button>
+          <button role="tab" aria-selected="false" data-tab="dots">DoTs</button><button role="tab" aria-selected="false" data-tab="log">Timeline &amp; log</button>
+          <button role="tab" aria-selected="false" data-tab="tal">Talents &amp; rotation</button>
+        </div>
+        <div class="tabpanel" id="tabBody"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside class="picker" id="picker" aria-label="Choose an item">
+  <div class="pk-h">
+    <div class="row1"><h2 id="pkTitle"></h2><button class="x" id="pkClose" aria-label="Close">✕</button></div>
+    <div class="cur" id="pkCur"></div>
+    <div class="pk-tools">
+      <label class="field">Search<input id="pkSearch" placeholder="Item name or source"></label>
+      <label class="field">Enchant<select id="pkEnch"></select></label>
+    </div>
+  </div>
+  <div class="pk-list" id="pkList"></div>
+  <div class="pk-foot" id="pkFoot"></div>
+</aside>
+
+<dialog id="impDlg">
+  <div class="dlg-h"><h2>Import your character</h2><button id="impClose" aria-label="Close">✕</button></div>
+  <div class="dlg-tabs seg" id="impTabs" style="margin:10px 14px 0">
+    <button data-t="armory" aria-pressed="true">Armory</button><button data-t="addon" aria-pressed="false">Addon</button><button data-t="paste" aria-pressed="false">Code</button>
+  </div>
+  <div class="dlg-b" id="impBody"></div>
+  <div class="dlg-f"><button class="btn" id="impCancel">Cancel</button><button class="btn primary" id="impGo">Import</button></div>
+</dialog>
+
+<dialog id="saveDlg">
+  <div class="dlg-h"><h2 id="saveTitle">Save gear set</h2><button id="saveClose" aria-label="Close">✕</button></div>
+  <div class="dlg-b">
+    <label class="field">Name<input id="saveName" maxlength="40" placeholder="e.g. Raid night, Pre-raid, Shadow resist"></label>
+    <p id="saveHint"></p>
+  </div>
+  <div class="dlg-f"><button class="btn" id="saveCancel">Cancel</button><button class="btn primary" id="saveGo">Save</button></div>
+</dialog>
+
+<nav class="bnav" aria-label="Views">
+  <button aria-current="true" data-view="vChar">Character</button>
+  <button aria-current="false" data-view="vRaid">Raid &amp; fight</button>
+  <button aria-current="false" data-view="vRes">Results</button>
+</nav>
+
+<script>
+const WL = window.WL, R = WL.DEFAULT_RESULTS, ITEMS = WL.ITEMS, ENCH = WL.ENCHANTS, ICON = WL.ITEM_ICONS;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = n => Math.round(n).toLocaleString("en-US");
+
+// The in-game pane's order: left column, right column, weapons. Shirt and tabard are kept, greyed, so the shape reads
+// as the pane people know even though they hold no stats.
+const SLOTS_L = ["head", "neck", "shoulder", "back", "chest", "shirt", "tabard", "wrist"];
+const SLOTS_R = ["hands", "waist", "legs", "feet", "finger1", "finger2", "trinket1", "trinket2"];
+const SLOTS_W = ["mainHand", "offHand", "ranged"];
+const LABEL = {head:"Head", neck:"Neck", shoulder:"Shoulder", back:"Back", chest:"Chest", shirt:"Shirt", tabard:"Tabard",
+  wrist:"Wrist", hands:"Hands", waist:"Waist", legs:"Legs", feet:"Feet", finger1:"Finger", finger2:"Finger",
+  trinket1:"Trinket", trinket2:"Trinket", mainHand:"Main hand", offHand:"Off hand", ranged:"Wand"};
+const TYPES = {finger1:["finger"], finger2:["finger"], trinket1:["trinket"], trinket2:["trinket"],
+  mainHand:["mainHand", "oneHand", "twoHand"], offHand:["offHand"]};
+const typesOf = s => TYPES[s] || [s];
+const RACE = {human:"Human", gnome:"Gnome", orc:"Orc", undead:"Undead", troll:"Troll"};
+const STAT = [["sp", "Spell power"], ["shadowSp", "Shadow power"], ["fireSp", "Fire power"], ["hitPct", "Hit", "%"],
+  ["critPct", "Crit", "%"], ["hastePct", "Haste", "%"], ["int", "Intellect"], ["spi", "Spirit"], ["sta", "Stamina"],
+  ["mp5", "MP5"], ["pierce", "Spell Pierce"]];
+const SHORT = {sp:"SP", shadowSp:"Shadow", fireSp:"Fire", hitPct:"Hit", critPct:"Crit", hastePct:"Haste", int:"Int",
+  spi:"Spi", sta:"Sta", mp5:"MP5", pierce:"Pierce"};
+// School shares of each build's damage (default results, bySpell grouped); used to split spell power into Shadow / Fire.
+const MIX = {demo_pact_succ_sb:{shadow:71, fire:7, pet:16, other:6}, wrack_ds:{shadow:98, fire:0, pet:0, other:2},
+  demo_pact_fire:{shadow:12, fire:62, pet:19, other:7}, destro_incin_succ:{shadow:20, fire:62, pet:12, other:6},
+  destro_incin_ds:{shadow:24, fire:74, pet:0, other:2}};
+const SPELLS = {demo_pact_succ_sb:[["Shadow Bolt",50,"shadow"],["Corruption",11,"shadow"],["Bane of Doom",10,"shadow"],["Demonic Brand",9,"pet"],["Searing Pain",7,"fire"],["Succubus melee",7,"pet"]],
+  wrack_ds:[["Wrack",37,"shadow"],["Bane of Agony",26,"shadow"],["Corruption",23,"shadow"],["Siphon Life",8,"shadow"],["Shadow Bolt",6,"shadow"]],
+  demo_pact_fire:[["Searing Pain",39,"fire"],["Immolate",13,"fire"],["Imp Firebolt",11,"pet"],["Soul Fire",10,"fire"],["Demonic Brand",8,"pet"],["Corruption",8,"shadow"]],
+  destro_incin_succ:[["Incinerate",38,"fire"],["Immolate",13,"fire"],["Conflagrate",11,"fire"],["Corruption",11,"shadow"],["Bane of Doom",9,"shadow"],["Succubus melee",6,"pet"]],
+  destro_incin_ds:[["Incinerate",47,"fire"],["Immolate",14,"fire"],["Conflagrate",13,"fire"],["Corruption",9,"shadow"],["Bane of Doom",9,"shadow"],["Shadowburn",6,"shadow"]]};
+const COL = {shadow:"var(--shadow)", fire:"var(--fire)", pet:"var(--pet)", other:"var(--other)"};
+const BUILDS = WL.BUILDS.filter(b => R.weights[b.key]);
+
+const state = {build:"demo_pact_succ_sb", race:"orc", gear:{}, ench:{}, view:"vChar", picking:null, detail:"demo_pact_succ_sb", tab:"ov",
+  set:"b:p1:demo_pact_succ_sb", dirty:false};
+
+// Gear sets: your own named sets (kept in this browser) plus built-in starting points. A built-in set is one build's
+// list, so its value carries the build ("b:p1:<build>") and its label names the build. Saved sets are "s:<name>".
+const SETS_KEY = "wlmock.gearsets";
+const BUILTIN = {p1:"Phase 1 BiS", max:"Max Pre-BiS", pre:"Realistic Pre-BiS", none:"Empty"};
+const savedSets = () => { try { return JSON.parse(localStorage.getItem(SETS_KEY)) || {}; } catch (err) { return {}; } };
+const writeSets = o => localStorage.setItem(SETS_KEY, JSON.stringify(o));
+const shortOf = k => BUILDS.find(b => b.key === k).short;
+function builtinLabel(v) { const [, k, b] = v.split(":"); return k === "none" ? "Empty (naked)" : `${BUILTIN[k]} · ${shortOf(b)}`; }
+function loadSet(v) {
+  if (v.startsWith("b:")) { const [, k, b] = v.split(":"); Object.assign(state, presetFor(k, b)); }
+  else { const s = savedSets()[v.slice(2)]; if (!s) return; state.gear = {...s.gear}; state.ench = {...s.ench}; }
+  state.set = v; state.dirty = false;
+}
+function changedGear() { state.dirty = true; stale(); }
+// What you were wearing (and which set it came from) is kept too, so reopening the sim puts you back where you left off,
+// unsaved changes included.
+const CUR_KEY = "wlmock.current";
+function remember() {
+  const {set, dirty, gear, ench, race, build} = state;
+  try { localStorage.setItem(CUR_KEY, JSON.stringify({set, dirty, gear, ench, race, build})); } catch (err) { /* storage full or blocked: the page still works, it only forgets */ }
+}
+function restore() {
+  let cur = null;
+  try { cur = JSON.parse(localStorage.getItem(CUR_KEY)); } catch (err) { cur = null; }
+  if (!cur || !cur.gear || !RACE[cur.race] || !R.weights[cur.build]) { loadSet(state.set); return; }
+  Object.assign(state, {set:cur.set || "", dirty:!!cur.dirty, gear:cur.gear, ench:cur.ench || {}, race:cur.race, build:cur.build, detail:cur.build});
+  // The set may have been deleted in another tab since: then this is simply unsaved gear.
+  if (state.set.startsWith("s:") && !savedSets()[state.set.slice(2)]) { state.set = ""; state.dirty = true; }
+}
+function renderGearbar() {
+  const saved = Object.keys(savedSets()).sort((a, b) => a.localeCompare(b));
+  const builtins = Object.keys(BUILTIN).map(k => k === "none" ? "b:none:" : `b:${k}:${state.build}`);
+  // A built-in set loaded under another build stays listed under its own label, so the box never mislabels the gear.
+  if (state.set.startsWith("b:") && !builtins.includes(state.set)) builtins.unshift(state.set);
+  const opt = (v, t) => `<option value="${v}" ${v === state.set ? "selected" : ""}>${t}</option>`;
+  $("#setSel").innerHTML = (state.set ? "" : `<option value="" selected>Unsaved gear</option>`)
+    + `<optgroup label="Your gear sets">${saved.length ? saved.map(n => opt("s:" + n, n)).join("") : `<option disabled>None saved yet</option>`}</optgroup>`
+    + `<optgroup label="Starting points">${builtins.map(v => opt(v, builtinLabel(v))).join("")}</optgroup>`;
+  const own = state.set.startsWith("s:");
+  $("#setSave").disabled = !(own && state.dirty);
+  $("#setDel").disabled = !own;
+  $("#setDirty").textContent = state.dirty ? (own ? "Unsaved changes. Save to keep them in this set." : "Changed from the starting point. Use Save as… to keep it.") : "";
+}
+// One name dialog serves both stores; saveTarget says which one the name goes into.
+let saveTarget = "gear";
+const STORES = {
+  gear:{title:"Save gear set", read:() => savedSets(), cur:() => state.set, save:n => doSave(n)},
+  preset:{title:"Save preset", read:() => savedPresets(), cur:() => pre.set, save:n => doSavePreset(n)}};
+function openSave(target) {
+  saveTarget = target;
+  const cur = STORES[target].cur();
+  $("#saveTitle").textContent = STORES[target].title;
+  $("#saveName").value = cur.startsWith("s:") ? cur.slice(2) : "";
+  $("#saveHint").textContent = "";
+  $("#saveDlg").showModal();
+  $("#saveName").select();
+}
+
+// ---------- presets: buffs, debuffs, consumables and fight; never gear ----------
+// The mockup's Raid & fight controls have no model behind them, so a preset is a snapshot of every control in that view.
+const PRE_KEY = "wlmock.presets", PRE_CUR_KEY = "wlmock.presetCurrent";
+const PRE_BUILTIN = {default:"Default raid", max:"Maximum (every buff and consumable)", none:"Solo (no buffs or consumables)"};
+const pre = {set:"b:default", dirty:false};
+const savedPresets = () => { try { return JSON.parse(localStorage.getItem(PRE_KEY)) || {}; } catch (err) { return {}; } };
+const raidCtl = () => ({chips:$$("#vRaid .cards .chip"), segs:$$("#vRaid .cards .seg"), vals:$$("#vRaid .cards input, #vRaid .cards select")});
+function snapRaid() {
+  const c = raidCtl();
+  return {chips:c.chips.map(x => x.getAttribute("aria-pressed") === "true"),
+    segs:c.segs.map(s => $$("button", s).findIndex(b => b.getAttribute("aria-pressed") === "true")),
+    vals:c.vals.map(x => x.value)};
+}
+function applyRaid(s) {
+  const c = raidCtl();
+  c.chips.forEach((x, i) => x.setAttribute("aria-pressed", !!s.chips[i]));
+  c.segs.forEach((sg, i) => $$("button", sg).forEach((b, j) => b.setAttribute("aria-pressed", j === s.segs[i])));
+  c.vals.forEach((x, i) => { if (s.vals[i] != null) x.value = s.vals[i]; });
+}
+const RAID_DEFAULT = snapRaid();
+function builtinPreset(k) {
+  if (k === "default") return RAID_DEFAULT;
+  const on = k === "max";
+  return {...RAID_DEFAULT, chips:RAID_DEFAULT.chips.map(() => on), segs:RAID_DEFAULT.segs.map(() => on ? 1 : 2)};
+}
+function rememberPreset() {
+  try { localStorage.setItem(PRE_CUR_KEY, JSON.stringify({set:pre.set, dirty:pre.dirty, snap:snapRaid()})); } catch (err) { /* forget quietly */ }
+}
+function renderPresetbar() {
+  const saved = Object.keys(savedPresets()).sort((a, b) => a.localeCompare(b));
+  const opt = (v, t) => `<option value="${v}" ${v === pre.set ? "selected" : ""}>${t}</option>`;
+  $("#preSel").innerHTML = (pre.set ? "" : `<option value="" selected>Unsaved setup</option>`)
+    + `<optgroup label="Your presets">${saved.length ? saved.map(n => opt("s:" + n, n)).join("") : `<option disabled>None saved yet</option>`}</optgroup>`
+    + `<optgroup label="Built in">${Object.entries(PRE_BUILTIN).map(([k, t]) => opt("b:" + k, t)).join("")}</optgroup>`;
+  const own = pre.set.startsWith("s:");
+  $("#preSave").disabled = !(own && pre.dirty);
+  $("#preDel").disabled = !own;
+  $("#preDirty").textContent = pre.dirty ? (own ? "Unsaved changes. Save to keep them in this preset." : "Changed from the built-in preset. Use Save as… to keep it.") : "";
+  rememberPreset();
+}
+function loadPreset(v) {
+  const s = v.startsWith("b:") ? builtinPreset(v.slice(2)) : savedPresets()[v.slice(2)];
+  if (!s) return;
+  applyRaid(s); pre.set = v; pre.dirty = false;
+}
+function doSavePreset(name) {
+  const all = savedPresets(); all[name] = snapRaid();
+  localStorage.setItem(PRE_KEY, JSON.stringify(all));
+  pre.set = "s:" + name; pre.dirty = false; renderPresetbar();
+}
+function raidChanged() { pre.dirty = true; stale(); renderPresetbar(); }
+function restorePreset() {
+  let cur = null;
+  try { cur = JSON.parse(localStorage.getItem(PRE_CUR_KEY)); } catch (err) { cur = null; }
+  if (!cur || !cur.snap) return;
+  applyRaid(cur.snap); pre.set = cur.set || ""; pre.dirty = !!cur.dirty;
+  if (pre.set.startsWith("s:") && !savedPresets()[pre.set.slice(2)]) { pre.set = ""; pre.dirty = true; }
+}
+function doSave(name) {
+  const sets = savedSets();
+  sets[name] = {gear:{...state.gear}, ench:{...state.ench}};
+  writeSets(sets);
+  state.set = "s:" + name; state.dirty = false;
+  renderGearbar();
+}
+
+function row(build, race) {
+  const i = R.keys.findIndex((k, n) => k === build && R.results[n].race === race);
+  return i < 0 ? null : R.results[i];
+}
+function weights(b) {
+  const w = R.weights[b].w, m = MIX[b], sch = (m.shadow + m.fire) || 1;
+  return {sp:w.sp, shadowSp:w.sp * m.shadow / sch, fireSp:w.sp * m.fire / sch, hitPct:w.hitPct, critPct:w.critPct,
+    hastePct:w.hastePct, int:w.int, pierce:w.pierce};
+}
+const W8 = Object.fromEntries(BUILDS.map(b => [b.key, weights(b.key)]));
+const value = (st, w) => Object.entries(st || {}).reduce((s, [k, v]) => s + (w[k] || 0) * v, 0);
+
+function statsOf(gear, ench) {
+  const out = {};
+  const add = st => { for (const k in st || {}) out[k] = (out[k] || 0) + st[k]; };
+  for (const s in gear) if (gear[s]) add((ITEMS[gear[s]] || {}).stats);
+  for (const s in ench) if (ench[s]) add((ENCH[ench[s]] || {}).stats);
+  return out;
+}
+function presetFor(name, build) {
+  const src = {p1:WL.P1_BIS_GEAR, max:WL.MAX_BIS_GEAR, pre:WL.PRE_BIS_GEAR}[name];
+  const g = src && src[build];
+  return g ? {gear:{...g.slots}, ench:Object.fromEntries(Object.entries(g.enchants || {}).map(([s, e]) => [s, e.id]))} : {gear:{}, ench:{}};
+}
+// Each build's own Phase 1 BiS is the gear its default result was simmed in, so it is the zero point of the estimate.
+const BIS = Object.fromEntries(BUILDS.map(b => { const p = presetFor("p1", b.key); return [b.key, statsOf(p.gear, p.ench)]; }));
+function estimate(b) {
+  const base = row(b, state.race);
+  if (!base) return null;
+  return base.dps + value(statsOf(state.gear, state.ench), W8[b]) - value(BIS[b], W8[b]);
+}
+
+function iconHtml(id) {
+  const it = ITEMS[id];
+  if (!it) return `<span class="ic empty"></span>`;
+  const sz = ICON.size, x = (it.icon % ICON.cols) * sz, y = Math.floor(it.icon / ICON.cols) * sz;
+  return `<span class="ic q-${it.quality}" style="background-position:-${x}px -${y}px"></span>`;
+}
+const statLine = st => Object.entries(st || {}).map(([k, v]) => `${v}${/Pct$/.test(k) ? "%" : ""} ${SHORT[k] || k}`).join(" · ");
+const twoHanded = () => (ITEMS[state.gear.mainHand] || {}).slot === "twoHand";
+
+function slotHtml(s) {
+  if (s === "shirt" || s === "tabard") return `<button class="slot" disabled><span class="ic empty"></span><span class="st"><small>${LABEL[s]}</small><b>—</b></span></button>`;
+  if (s === "offHand" && twoHanded()) return `<button class="slot" disabled><span class="ic empty"></span><span class="st"><small>Off hand</small><b>Two-handed weapon</b></span></button>`;
+  const it = ITEMS[state.gear[s]], en = ENCH[state.ench[s]];
+  const canEnchant = ENCH && Object.values(ENCH).some(e => e.stats && e.slots && e.slots.some(x => typesOf(s).includes(x) || x === s));
+  return `<button class="slot" data-slot="${s}" aria-expanded="${state.picking === s}">
+    ${iconHtml(state.gear[s])}
+    <span class="st"><small>${LABEL[s]}</small><b class="${it ? "q-" + it.quality : ""}">${it ? it.name : "Empty: click to choose"}</b>
+    ${canEnchant ? `<em class="${en ? "" : "none"}">${en ? en.name : "No enchant"}</em>` : ""}</span></button>`;
+}
+
+function renderChar() {
+  $("#colL").innerHTML = SLOTS_L.map(slotHtml).join("");
+  $("#colR").innerHTML = SLOTS_R.map(slotHtml).join("");
+  $("#colW").innerHTML = SLOTS_W.map(slotHtml).join("");
+  renderGearbar();
+  remember();
+  const b = BUILDS.find(x => x.key === state.build), est = estimate(state.build), base = row(state.build, state.race);
+  $("#stRace").textContent = RACE[state.race];
+  $("#stSpec").textContent = b.name;
+  $("#stDps").innerHTML = est ? `${fmt(est)} <small>DPS</small>` : "—";
+  const d = est - base.dps;
+  $("#stDelta").innerHTML = Math.abs(d) < 0.5 ? `<span class="up">Same as Phase 1 BiS (± ${base.dpsErr.toFixed(1)})</span>`
+    : `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}</span> <span style="color:var(--mu)">vs Phase 1 BiS (${fmt(base.dps)})</span>`;
+  $("#stHint").textContent = Math.abs(d) < 0.5 ? "Simmed result" : "Estimate: press Run sim for the exact number";
+  const st = statsOf(state.gear, state.ench);
+  $("#statsDl").innerHTML = STAT.map(([k, n, u]) => `<dt>${n}</dt><dd class="num">${+(st[k] || 0).toFixed(1)}${u || ""}</dd>`).join("");
+  $("#railRace").textContent = RACE[state.race];
+  const fits = BUILDS.map(x => [x, estimate(x.key)]).sort((p, q) => q[1] - p[1]);
+  const hi = fits[0][1], lo = fits[fits.length - 1][1] * 0.95;
+  $("#fits").innerHTML = fits.map(([x, v]) => `<div class="fit" data-build="${x.key}" aria-current="${x.key === state.build}">
+    <span>${x.short}</span><b class="num">${fmt(v)}</b><span class="bar"><i style="width:${(v - lo) / (hi - lo) * 100}%"></i></span></div>`).join("");
+}
+
+function renderPicker() {
+  const s = state.picking;
+  $("#picker").classList.toggle("open", !!s);
+  document.body.classList.toggle("picking", !!s);
+  if (!s) return;
+  const cur = ITEMS[state.gear[s]], w = W8[state.build];
+  $("#pkTitle").textContent = `${LABEL[s]} · sorted for ${BUILDS.find(b => b.key === state.build).short}`;
+  $("#pkCur").innerHTML = `${iconHtml(state.gear[s])}<span class="st"><small>Equipped</small><b class="${cur ? "q-" + cur.quality : ""}">${cur ? cur.name : "Nothing"}</b>
+    <small>${cur ? statLine(cur.stats) : ""}</small></span>`;
+  const types = typesOf(s), opts = Object.entries(ENCH).filter(([, e]) => e.stats && e.slots && e.slots.some(x => types.includes(x) || x === s));
+  $("#pkEnch").innerHTML = `<option value="">No enchant</option>` + opts.map(([id, e]) => `<option value="${id}" ${+id === +state.ench[s] ? "selected" : ""}>${e.name}</option>`).join("");
+  $("#pkEnch").disabled = !opts.length;
+  const q = $("#pkSearch").value.trim().toLowerCase();
+  // Equipping a two-hander also empties the off hand, so its value counts against the swap.
+  const offVal = s === "mainHand" ? value((ITEMS[state.gear.offHand] || {}).stats, w) : 0;
+  const curVal = value((cur || {}).stats, w);
+  const list = Object.entries(ITEMS).filter(([, it]) => types.includes(it.slot) && (!q || (it.name + " " + (it.from || "")).toLowerCase().includes(q)))
+    .map(([id, it]) => [id, it, value(it.stats, w) - curVal - (it.slot === "twoHand" ? offVal : 0)])
+    .sort((a, b) => b[2] - a[2]).slice(0, 60);
+  $("#pkList").innerHTML = list.map(([id, it, g]) => `<button class="cand ${+id === +state.gear[s] ? "on" : ""}" data-item="${id}">
+    ${iconHtml(id)}<b class="q-${it.quality}">${it.name}</b>
+    <span class="g num ${g > 0.05 ? "up" : g < -0.05 ? "down" : ""}">${+id === +state.gear[s] ? "worn" : (g > 0 ? "+" : "") + g.toFixed(1)}<small>${+id === +state.gear[s] ? "" : "DPS est."}</small></span>
+    <small>${statLine(it.stats)}${it.from ? " — " + it.from : ""}</small></button>`).join("") || `<p class="explain" style="padding:10px">No items match.</p>`;
+  $("#pkFoot").innerHTML = `<span>Sorted by a quick estimate from stat weights (no set bonuses or hit cap).</span>
+    <button class="btn" title="Runs the real sim with each of the 10 items above in this slot">Sim the top 10 for exact DPS</button>`;
+}
+
+function renderRes() {
+  const list = BUILDS.map(b => [b, row(b.key, state.race)]).sort((p, q) => q[1].dps - p[1].dps);
+  const top = list[0][1].dps, floor = list[list.length - 1][1].dps * 0.9;
+  $("#rankMeta").textContent = `as ${RACE[state.race]} · 1,000 fights each`;
+  // Bars start at 90 % of the slowest build: drawn from 0, a few-percent spread would make every bar look the same.
+  $("#rank").innerHTML = list.map(([b, r], i) => {
+    const len = (r.dps - floor) / (top - floor) * 100, gap = r.dps - top;
+    const segs = Object.entries(MIX[b.key]).filter(([, v]) => v).map(([k, v]) => `<i style="width:${len * v / 100}%;background:${COL[k]}"></i>`).join("");
+    return `<li class="rrow" tabindex="0" aria-selected="${b.key === state.detail}" data-detail="${b.key}">
+      <span class="pos">${i + 1}</span><span class="name">${b.short}<small>± ${r.dpsErr.toFixed(1)}</small></span>
+      <span class="dps num">${fmt(r.dps)}</span><span class="mix">${segs}</span>
+      <span class="gap num ${gap ? "" : "best"}">${gap ? `${fmt(gap)} (${(gap / top * 100).toFixed(1)} %)` : "best"}</span></li>`;
+  }).join("");
+  const b = BUILDS.find(x => x.key === state.detail), r = row(b.key, state.race);
+  $("#detH").textContent = b.short;
+  $("#detSub").textContent = `as ${RACE[state.race]}`;
+  let h;
+  if (state.tab === "ov") {
+    const w = R.weights[b.key].w;
+    const wr = [["Hit (1 %)", w.hitPct / w.sp], ["Crit (1 %)", w.critPct / w.sp], ["Haste (1 %)", w.hastePct / w.sp], ["Intellect (1)", w.int / w.sp], ["Spell Pierce (1)", w.pierce / w.sp]].sort((p, q) => q[1] - p[1]);
+    h = `<div class="kpis"><div class="kpi"><small>Average DPS</small><b class="num">${fmt(r.dps)}</b></div>
+      <div class="kpi"><small>Error margin</small><b class="num">± ${r.dpsErr.toFixed(1)}</b></div>
+      <div class="kpi"><small>Before execute</small><b class="num">${fmt(r.dpsPre)}</b></div>
+      <div class="kpi"><small>Execute (&lt; ${r.execPct} %)</small><b class="num">${fmt(r.dpsExec)}</b></div></div>
+      <h3 class="sub">Worth in spell power</h3>
+      <div class="hbars">${wr.map(([k, v]) => `<span>${k}</span><span class="t"><i style="width:${v / wr[0][1] * 100}%;background:var(--acc)"></i></span><span class="v num">${v.toFixed(1)}</span>`).join("")}</div>
+      <h3 class="sub">DPS across ${fmt(r.iterations)} fights</h3>
+      <div style="display:flex;align-items:flex-end;gap:2px;height:80px;border-bottom:1px solid var(--line)">${r.dpsHist.counts.map(c => `<i style="flex:1;height:${c / Math.max(...r.dpsHist.counts) * 100}%;background:var(--shadow);opacity:.75;border-radius:2px 2px 0 0"></i>`).join("")}</div>
+      <div class="explain num" style="display:flex;justify-content:space-between"><span>${fmt(r.dpsMin)}</span><span>median ${fmt(r.dpsMedian)}</span><span>${fmt(r.dpsMax)}</span></div>`;
+  } else if (state.tab === "dmg") {
+    const sp = SPELLS[b.key];
+    h = `<div class="hbars">${sp.map(([k, v, c]) => `<span>${k}</span><span class="t"><i style="width:${v / sp[0][1] * 100}%;background:${COL[c]}"></i></span><span class="v num">${v} %</span>`).join("")}</div>
+      <p class="explain">Click a spell for its damage worked out step by step ("Show the maths").</p>`;
+  } else if (state.tab === "dots") {
+    const up = Object.entries(r.uptimePct).filter(([k]) => k.startsWith("dot:")).map(([k, v]) => [k.slice(4).replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase()), v]);
+    h = `<div class="hbars">${up.map(([k, v]) => `<span>${k}</span><span class="t"><i style="width:${v}%;background:var(--shadow)"></i></span><span class="v num">${v.toFixed(0)} %</span>`).join("")}</div>
+      <div class="placeholder" style="margin-top:14px">DoT chart of a sample fight: one lane per DoT with gaps, refreshes and crits.</div>`;
+  } else {
+    h = `<div class="placeholder">${state.tab === "log" ? "Timeline, mana and the full combat log of a sample fight." : "Talent tree and priority list, with “Edit a copy”."}</div>`;
+  }
+  $("#tabBody").innerHTML = h;
+}
+
+const IMPORT = {
+  armory: `<p>Reads your gear and race from the armory.</p><div class="fields"><label class="field">Character<input placeholder="Name"></label>
+    <label class="field">Realm<select><option>Choose a realm…</option></select></label></div>`,
+  addon: `<p>Copy the export from the Xn's Warlock Sim addon in game and paste it here. It brings your talents, race, demon, gear and stats.</p><textarea rows="6" placeholder="Paste the addon export"></textarea>`,
+  paste: `<p>Paste a settings code, build code or gear code. The sim detects which it is.</p><textarea rows="6" placeholder="Paste a code"></textarea>`};
+function openImport(t) {
+  $$("#impTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  $("#impBody").innerHTML = IMPORT[t];
+  if (!$("#impDlg").open) $("#impDlg").showModal();
+}
+
+function stale() { $("#runState").textContent = "Setup changed · results are old"; $("#runState").classList.add("stale"); $("#runBtn").disabled = false; }
+function show(v) {
+  state.view = v;
+  $$(".view").forEach(x => x.classList.toggle("on", x.id === v));
+  $$("[data-view]").forEach(x => x.setAttribute("aria-current", x.dataset.view === v));
+  if (v === "vRes") renderRes();
+  if (v !== "vChar") { state.picking = null; renderPicker(); }
+}
+
+$("#buildSel").innerHTML = BUILDS.map(b => `<option value="${b.key}">${b.short}</option>`).join("");
+$("#buildSel").onchange = e => { state.build = e.target.value; state.detail = state.build; renderChar(); renderPicker(); };
+$("#raceSel").onchange = e => { state.race = e.target.value; stale(); renderChar(); };
+$("#pkSearch").oninput = renderPicker;
+$("#pkEnch").onchange = e => { state.ench[state.picking] = e.target.value || null; changedGear(); renderChar(); renderPicker(); };
+$("#setSel").onchange = e => { loadSet(e.target.value); stale(); renderChar(); renderPicker(); };
+$("#setSave").onclick = () => doSave(state.set.slice(2));
+$("#setSaveAs").onclick = () => openSave("gear");
+$("#preSaveAs").onclick = () => openSave("preset");
+$("#preSave").onclick = () => doSavePreset(pre.set.slice(2));
+$("#preSel").onchange = e => { loadPreset(e.target.value); stale(); renderPresetbar(); };
+// Same two-click delete as gear sets; the armed timer is per button so arming one never arms the other.
+const armed = {};
+function twoClick(btn, label, act) {
+  if (!armed[btn.id]) {
+    btn.textContent = "Click again to delete";
+    armed[btn.id] = setTimeout(() => { armed[btn.id] = null; btn.textContent = label; }, 3000);
+    return;
+  }
+  clearTimeout(armed[btn.id]); armed[btn.id] = null; btn.textContent = label; act();
+}
+$("#preDel").onclick = () => twoClick($("#preDel"), "Delete", () => {
+  const all = savedPresets(); delete all[pre.set.slice(2)];
+  localStorage.setItem(PRE_KEY, JSON.stringify(all));
+  pre.set = ""; pre.dirty = true; renderPresetbar();
+});
+// Two clicks instead of confirm(): confirm() does nothing when the page runs as a Claude artifact (app.js uses the same rule).
+$("#setDel").onclick = () => twoClick($("#setDel"), "Delete", () => {
+  const sets = savedSets(); delete sets[state.set.slice(2)]; writeSets(sets);
+  state.set = ""; state.dirty = true; renderGearbar(); remember();
+});
+$("#saveName").oninput = e => {
+  const n = e.target.value.trim();
+  const st = STORES[saveTarget];
+  $("#saveHint").textContent = n && st.read()[n] && "s:" + n !== st.cur() ? `Replaces your ${saveTarget === "gear" ? "gear set" : "preset"} "${n}".` : "";
+};
+$("#saveGo").onclick = () => { const n = $("#saveName").value.trim(); if (!n) { $("#saveName").focus(); return; } STORES[saveTarget].save(n); $("#saveDlg").close(); };
+$("#saveName").onkeydown = e => { if (e.key === "Enter") $("#saveGo").click(); };
+$("#saveCancel").onclick = $("#saveClose").onclick = () => $("#saveDlg").close();
+
+document.addEventListener("click", e => {
+  const t = e.target, on = sel => t.closest(sel);
+  let el;
+  if ((el = on(".slot[data-slot]"))) { state.picking = state.picking === el.dataset.slot ? null : el.dataset.slot; $("#pkSearch").value = ""; renderChar(); renderPicker(); return; }
+  if ((el = on(".cand"))) {
+    const s = state.picking; state.gear[s] = +el.dataset.item;
+    if (ITEMS[state.gear[s]].slot === "twoHand") { state.gear.offHand = null; state.ench.offHand = null; }
+    changedGear(); renderChar(); renderPicker(); return;
+  }
+  if (on("#pkClose")) { state.picking = null; renderChar(); renderPicker(); return; }
+  if ((el = on(".fit"))) { state.build = el.dataset.build; state.detail = state.build; $("#buildSel").value = state.build; renderChar(); renderPicker(); return; }
+  if ((el = on("[data-view]")) || (el = on("[data-goto]"))) { show(el.dataset.view || el.dataset.goto); return; }
+  if ((el = on("[data-imp]"))) { $$(".menu").forEach(m => m.classList.remove("open")); openImport(el.dataset.imp); return; }
+  if ((el = on("#impTabs button"))) { openImport(el.dataset.t); return; }
+  if (on("#impClose") || on("#impCancel") || on("#impGo")) { $("#impDlg").close(); return; }
+  if ((el = on(".rrow"))) { state.detail = el.dataset.detail; renderRes(); return; }
+  if ((el = on("[role=tab]"))) { state.tab = el.dataset.tab; $$("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === el)); renderRes(); return; }
+  if ((el = on(".seg button"))) { $$("button", el.parentElement).forEach(x => x.setAttribute("aria-pressed", x === el)); raidChanged(); return; }
+  if ((el = on(".chip"))) { el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true"); raidChanged(); return; }
+  if (on("#hideNotes")) { $("#notes").remove(); return; }
+  if (on("#runBtn")) { $("#runState").textContent = "Results match your setup"; $("#runState").classList.remove("stale"); t.disabled = true; return; }
+  const menu = on(".menu");
+  $$(".menu").forEach(m => { if (m !== menu) m.classList.remove("open"); });
+  if (menu) menu.classList.toggle("open", !!on(".menu > .btn") && !menu.classList.contains("open"));
+});
+// Only the controls in the cards are part of a preset; the preset box above them must not mark itself changed.
+document.addEventListener("change", e => { if (e.target.closest("#vRaid .cards")) raidChanged(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && state.picking) { state.picking = null; renderChar(); renderPicker(); }
+  if (e.key === "Enter" && e.target.classList.contains("rrow")) e.target.click();
+});
+
+restore();
+restorePreset();
+renderPresetbar();
+$("#raceSel").value = state.race;
+$("#buildSel").value = state.build;
+renderChar();
+</script>
+</body>
+</html>

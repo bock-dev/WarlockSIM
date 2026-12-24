@@ -59,6 +59,17 @@ WL.weaponEnchantFor = function (item, cur) {
   if (item.slot === 'twoHand') return cur && (cur.custom || (en && en.twoHand)) ? cur : { id: WL.TWO_HAND_ENCHANT };
   return en && en.twoHand ? null : cur || null;
 };
+// 2026-12-22 (user: "I was able to apply spellblasting to a 1h weapon" — Enchant 2H Weapon - Spellblasting, +65 Spell Power):
+// can enchant entry `entry` (an entry or an enchant id) be on slot `slotKey` while that slot holds `item` (an item, or a
+// WL.ITEMS id)? An enchant made for two-handed weapons only (WL.ENCHANTS .twoHand) fits the main hand only while it holds a
+// two-hander; the flag says nothing about its other slots ("Spirit +5" is also a wrist and feet enchant). Your own typed-in
+// enchant and an empty slot always fit. Used by the sheet (such an enchant adds nothing), the gear code and the pickers.
+WL.enchantFits = function (slotKey, entry, item) {
+  if (entry != null && typeof entry !== 'object') entry = { id: +entry };
+  var en = entry && !entry.custom && entry.id != null ? WL.ENCHANTS[entry.id] : null;
+  if (item != null && typeof item !== 'object') item = WL.ITEMS[item] || null;
+  return !(en && en.twoHand && slotKey === 'mainHand' && item && item.slot !== 'twoHand');
+};
 // After an item went into the main hand of the gear-builder state `gb` (changed in place, and returned): its enchant by
 // WL.weaponEnchantFor, and with a two-hander the off hand and its enchant come off, as in the game.
 WL.gearFixWeapon = function (gb) {
@@ -154,7 +165,7 @@ WL.gearSheet = function (gb, cfg) {
     if (!it || !WL.gearFits(s.key, it) || (s.key === 'offHand' && blocked)) return;
     used.push(s.key); add(items, it.stats);
     var en = s.enchant ? WL.gearEnchant(ench[s.key]) : null;
-    if (en) { enchUsed.push(s.key); add(enchants, en.stats); }
+    if (en && WL.enchantFits(s.key, ench[s.key], it)) { enchUsed.push(s.key); add(enchants, en.stats); }
   });
   var setList = WL.gearSets(gb);                                    // round 210: set bonuses that count
   setList.forEach(function (s) { s.bonuses.forEach(function (b) { if (b.on && b.stats) add(sets, b.stats); }); });
@@ -324,6 +335,10 @@ WL.GEAR_CODE_PREFIX = 'WFG1:';
       var en = { name: String(x.name).slice(0, 80), stats: cleanStats(x.stats) }; if (x.id != null) en.id = x.id;
       enchants[k] = { custom: en };
     });
+    // a hand-made code may put an enchant made for two-handed weapons on a one-hander, which the game does not allow
+    if (enchants.mainHand && !WL.enchantFits('mainHand', enchants.mainHand, WL.gearItem(slots.mainHand))) {
+      ignored.push(WL.ENCHANTS[enchants.mainHand.id].name + ' (two-handed weapons only)'); delete enchants.mainHand;
+    }
     // Round 157: the items in the bags (the in-game addon's "Bags too"), as slot entries — a listed item by its id, any other
     // with the name and stats it carries. Only what fits a Warlock slot type and has a stat of the sheet; the addon sends
     // every equippable item, so an item that is not in the list may still be one a Warlock cannot wear (flagged `unlisted`).

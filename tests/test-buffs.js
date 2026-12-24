@@ -30,6 +30,14 @@
     T.near(s2.critPct - s0.critPct, 31 / 60, 1e-9, 'Kings: extra 31 Int → +0.517% crit');
     var c3 = base(); c3.buffs.moonkinAura.on = true;
     T.near(WL.computeStats(b, 'human', c3).critPct - s0.critPct, 3, 1e-9, 'Moonkin aura +3% crit');
+    // 2026-12-22 (Wowhead Forever 24907 / 24932: both 'Mod Crit Chance % - All' 3%; user: they do not stack)
+    var c3l = base(); c3l.buffs.leaderOfThePack.on = true;
+    T.near(WL.computeStats(b, 'human', c3l).critPct - s0.critPct, 3, 1e-9, 'Leader of the Pack +3% crit (spell crit too in Forever)');
+    var c3b = base(); c3b.buffs.moonkinAura.on = true; c3b.buffs.leaderOfThePack.on = true;
+    T.near(WL.computeStats(b, 'human', c3b).critPct - s0.critPct, 3, 1e-9, 'Moonkin Aura + Leader of the Pack do not stack: +3% (the larger alone), not +6%');
+    T.ok(WL.buffsClash(c3b.buffs.moonkinAura, c3b.buffs.leaderOfThePack), 'the two clash (one excl tag)');
+    T.eq(WL.DEFAULT_CONFIG.buffs.leaderOfThePack.on, false, 'Leader of the Pack is off by default');
+    T.eq(WL.DEFAULT_CONFIG.buffs.moonkinAura.id, 24907, 'Moonkin Aura links the aura (24907), not Moonkin Form (24858)');
     var c4 = base(); c4.buffs.blessingOfWisdom.on = true; c4.buffs.manaSpring.on = true; c4.buffs.restorativeTotems.on = true;
     T.near(WL.computeStats(b, 'human', c4).mp5, 40 + 25 + 6.25, 1e-9, 'MP5 = Wisdom 40 + Mana Spring 25 + Restorative 6.25');
     var c5 = base(); c5.buffs.restorativeTotems.on = true;

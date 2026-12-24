@@ -288,7 +288,7 @@ The examples use the build **Shadow Demo** as an Undead in its Phase 1 BiS gear 
 - Maximum health: 1,414 + 20 + 15 × (326.7 − 20) = **6,034.5**
 - Spell power: 451 gear + 150 Flask of Supreme Power + 35 Greater Arcane Elixir + 28 Baked Salmon / Lobster Stew + 24 Wizard Oil + 60 Demonic Knowledge = **748**; Shadow spells: + 90 gear + 21 Major Spellstone + 40 Elixir of Shadow Power = **899**
 - Hit: 83 base against a level-63 boss + 1 Suppression + 14.9 gear = **98.9%**
-- Crit: 11.62 sheet + 1.3 from 78 Intellect above the sheet ÷ 60 + 3 Moonkin Form aura + 2 Elixir of the Mongoose − 0.03 from the Undead's −2 Intellect ÷ 60 = **17.89%**
+- Crit: 11.62 sheet + 1.3 from 78 Intellect above the sheet ÷ 60 + 3 Moonkin Aura + 2 Elixir of the Mongoose − 0.03 from the Undead's −2 Intellect ÷ 60 = **17.89%**
 - Haste: **3%** (Major Spellstone + Wizard Oil).
 
 #### 2. Shadow Bolt
@@ -899,7 +899,8 @@ threat = damage × (1 − Suppression 4% per point) × spell factor
 | Restorative Totems (on Mana Spring) | Shaman | on | Mana Spring +25% |
 | Mana Tide Totem | Shaman | off | 290 mana every 3 s for 12 s, once, when you drop below 50% mana |
 | Innervate | Druid | off | 5× mana regen (Spirit and MP5, not Blessing of Wisdom / Mana Spring ticks) while casting for 20 s, when you drop below 50% mana (once per Innervate) |
-| Moonkin Form aura | Druid | on | +3% spell crit (raid) |
+| Moonkin Aura | Druid | on | +3% spell crit (raid); does not stack with Leader of the Pack |
+| Leader of the Pack | Druid | off | +3% spell crit (raid); does not stack with Moonkin Aura |
 | Atiesh aura (Warlock) | Warlock | off | +33 spell damage and healing (another Warlock in your party holds Atiesh) |
 | Atiesh aura (Mage) | Mage | off | +2% spell crit (a Mage in your party holds Atiesh) |
 | Atiesh aura (Druid) | Druid | off | 11 mana every 5 s (a Druid in your party holds Atiesh) |

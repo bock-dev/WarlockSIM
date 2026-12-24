@@ -6,7 +6,10 @@
 //  * wfs.scale v: 3 { min, max }; a v2 / v1 setting loads with from 0 (v1: the pierce rule of round 224 stays).
 //  * The shipped chart (data/default-scaling.js) is used only while the gear levels are its own (CH_SCALE_DEF, from 0).
 // In the browser only (frames of this page, same origin). The frames save nothing once ready; the tester's own wfs.scale is
-// put back as soon as a frame's app.js has read the one set for it (other tests open frames at the same time).
+// put back as soon as a frame's app.js has read the one set for it (other tests open frames at the same time). Setting the
+// value, the frame's read and putting the tester's back happen inside T.exclusive (tests/harness.js): test-new-layout-live.js
+// puts every wfs.* key aside and back while its frames run, and its putBack used to remove the value set here before
+// classic.html read it ("haste 2 to 2 saved" then saw the defaults, in most full runs).
 (function () {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function' || typeof location === 'undefined' ||
     !/^https?:$/.test(location.protocol) || typeof Promise === 'undefined') return;
@@ -34,7 +37,7 @@
         var w = f.contentWindow;
         if (w.document !== old && w.WL && w.WL.APP && onApp) { onApp(); onApp = null; }
         if (w.document === old || w.document.readyState !== 'complete' || !w.WL || !w.WL.APP) continue;
-        if (!w.WL.APP.results.length || w.WL.APP.running || (/index\.html$/.test(page) && (!w.WL.NEWUI || w.WL.NEWUI.phase !== 'ready'))) continue;
+        if (!w.WL.APP.results.length || w.WL.APP.running || (/new\.html$/.test(page) && (!w.WL.NEWUI || w.WL.NEWUI.phase !== 'ready'))) continue;
         w.Storage.prototype.setItem = function (k, v) { saved.push({ k: k, v: v }); };   // the tester's settings stay
         await sleep(500);
         return w;
@@ -44,7 +47,7 @@
   }
   function showScale(w) {
     var d = w.document, ch = d.getElementById('charts'); if (ch && !ch.open) ch.open = true;
-    // round 373: on index.html the charts are a tab of the analytics: open it (a closed tab hides the Build Scaling bar)
+    // round 373: on new.html the charts are a tab of the analytics: open it (a closed tab hides the Build Scaling bar)
     if (w.WL && w.WL.NEWUI && w.WL.NEWUI.reveal && d.getElementById('chartArea')) w.WL.NEWUI.reveal('chartArea');
     var tab = d.querySelector('[data-ckind="scale"]'); if (tab) tab.click();
     var k = d.getElementById('chKind'); if (k.value !== 'scale') { k.value = 'scale'; k.dispatchEvent(new w.Event('change', { bubbles: true })); }
@@ -66,13 +69,20 @@
 
   T.async('round 329: Build Scaling, from and to for every stat', function (done) {
     var f = frame(), mine = null;
-    try { mine = localStorage.getItem('wfs.scale'); } catch (e) { }
     function put(v) { try { if (v == null) localStorage.removeItem('wfs.scale'); else localStorage.setItem('wfs.scale', v); } catch (e) { } }
     function back() { put(mine); }
+    // Opens page with wfs.scale = v for its app.js to read, then the tester's value again. mine is read inside the lock each
+    // time, so it is whatever is there between another test's put-aside and put-back, and goes back exactly so.
+    function openWith(v, page) {
+      return T.exclusive(async function () {
+        try { mine = localStorage.getItem('wfs.scale'); } catch (e) { mine = null; }
+        put(v);
+        try { return await open(f, page, back); } finally { back(); }
+      });
+    }
     (async function () {
       // ---------- 1. classic.html, no saved setting: the math, the old settings, the shipped chart, a drawn haste-fixed chart
-      put(null);
-      var w = await open(f, 'classic.html', back);
+      var w = await openWith(null, 'classic.html');
       T.ok(!!w, 'classic.html opens in a frame and gets ready');
       if (!w) return;
       var A = w.WL.APP, D = w.WL.DEFAULT_SCALING;
@@ -165,8 +175,7 @@
 
       // ---------- 2. classic.html with haste 2 to 2 saved: the boxes, no shipped chart
       var fixedSaved = JSON.stringify({ v: 3, min: fix.min, max: fix.max, intSpi: true, race: 'listed' });
-      put(fixedSaved);
-      w = await open(f, 'classic.html', back);
+      w = await openWith(fixedSaved, 'classic.html');
       T.ok(!!w, 'classic.html (haste 2 to 2 saved) opens');
       if (w) {
         T.group('round 329: haste 2 to 2 saved (classic.html)');
@@ -174,34 +183,31 @@
         showScale(w); await sleep(300);
         boxes(w, 'classic.html (saved)', { min: fix.min, max: fix.max });
       }
-      // ---------- 3. index.html with an old v2 setting: from 0, its top level, no shipped chart
-      put(JSON.stringify({ v: 2, max: Object.assign({}, DEF_MAX, { sp: 1500 }), intSpi: true, race: 'listed' }));
-      w = await open(f, 'index.html', back);
-      T.ok(!!w, 'index.html (a v2 setting saved) opens');
+      // ---------- 3. new.html with an old v2 setting: from 0, its top level, no shipped chart
+      w = await openWith(JSON.stringify({ v: 2, max: Object.assign({}, DEF_MAX, { sp: 1500 }), intSpi: true, race: 'listed' }), 'new.html');
+      T.ok(!!w, 'new.html (a v2 setting saved) opens');
       if (w) {
-        T.group('round 329: an old v2 setting (index.html)');
+        T.group('round 329: an old v2 setting (new.html)');
         showScale(w); await sleep(400);
-        boxes(w, 'index.html (v2)', { min: zero(), max: Object.assign({}, DEF_MAX, { sp: 1500 }) });
+        boxes(w, 'new.html (v2)', { min: zero(), max: Object.assign({}, DEF_MAX, { sp: 1500 }) });
         T.ok(!w.WL.APP.chart || w.WL.APP.chart.kind !== 'scale' || !w.WL.APP.chart.shipped, 'another top level: the shipped chart is not used');
         T.ok(/Not drawn yet/.test(w.document.getElementById('chOut').textContent), 'Build Scaling: "Not drawn yet" (Draw chart draws it live)');
-        T.eq((w.WL.NEWUI.errors || []).length, 0, 'index.html: no errors (WL.NEWUI.errors)');
+        T.eq((w.WL.NEWUI.errors || []).length, 0, 'new.html: no errors (WL.NEWUI.errors)');
       }
-      // ---------- 4. index.html, nothing saved: the shipped chart, the from boxes
-      put(null);
-      w = await open(f, 'index.html', back);
-      T.ok(!!w, 'index.html opens');
+      // ---------- 4. new.html, nothing saved: the shipped chart, the from boxes
+      w = await openWith(null, 'new.html');
+      T.ok(!!w, 'new.html opens');
       if (w) {
-        T.group('round 329: the bar (index.html)');
+        T.group('round 329: the bar (new.html)');
         showScale(w); await sleep(400);
-        boxes(w, 'index.html', { min: zero(), max: DEF_MAX });
+        boxes(w, 'new.html', { min: zero(), max: DEF_MAX });
         var C4 = w.WL.APP.chart;
         T.ok(C4 && C4.kind === 'scale' && !!C4.shipped, 'nothing saved: the shipped chart is shown');
         var h3 = w.document.querySelector('#chSide h3');
         T.ok(h3 && /2,000 SP · 17% hit · 30% crit · 20% haste · 100 Spell Pierce/.test(h3.textContent), 'the side box\'s heading: app.js\'s level text', h3 && h3.textContent);
-        T.eq((w.WL.NEWUI.errors || []).length, 0, 'index.html: no errors (WL.NEWUI.errors)');
+        T.eq((w.WL.NEWUI.errors || []).length, 0, 'new.html: no errors (WL.NEWUI.errors)');
       }
     })().catch(function (e) { T.ok(false, 'round 329 live test stopped', String(e && e.stack || e)); }).then(function () {
-      put(mine);
       try { f.remove(); } catch (e) { }
       done();
     });
