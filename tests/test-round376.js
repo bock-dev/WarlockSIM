@@ -18,7 +18,7 @@
     T.ok(/#gear \.gbslot:not\(\.full\) \{ border-style: dashed/.test(g), 'empty slots dashed');
     T.ok(/#gear \.gbil \{/.test(g) && /#gear \.gbil::before \{ content: 'ilvl '; /.test(g) && /#gbWeap \.gbil::before \{ content: ''; \}/.test(g), 'the item level badge (the number alone in the weapon row)');
     T.ok(/#gear \.gbval \{[^}]*border-radius: 999px/.test(g), 'the value as a pill');
-    T.ok(/\(shown && it\.quality \? ' data-q="' \+ esc\(it\.quality\) \+ '"' : ''\)/.test(a) && /<span class="gbil" title="Item level ' \+ it\.ilvl/.test(a), 'app.js writes the quality and the item level');
+    T.ok(/\(shown && it\.quality \? ' data-q="' \+ esc\(it\.quality\) \+ '"' : ''\)/.test(a) && /<span class="gbil" title="Item level ' \+ esc\(it\.ilvl\)/.test(a), 'app.js writes the quality and the item level');
     T.ok(/\.gbil \{ display: none; \}/.test(cl), 'the classic page hides the badge');
     var ids = Object.keys(WL.ITEMS || {}), noLvl = ids.filter(function (k) { return !WL.ITEMS[k].ilvl; });
     T.eq(noLvl.length, 0, 'every item has an item level', noLvl.slice(0, 5));
@@ -30,5 +30,17 @@
     var s = document.querySelector('#gear .gbslot.full[data-q]');
     if (!s) return;
     T.ok(!!s.querySelector('.gbil'), 'a worn item shows its level');
+  });
+
+  T.run('round 397: an enchanted slot shows both values', function () {   // Xn: the item's value green, the enchant's blue
+    T.group('round 397: css and code');
+    var g = src('../app/new/gear.css'), a = src('../app/app.js');
+    T.ok(/#gear \.gbval \.gbve, #gear \.gbhv\.en \{ color: var\(--c-haste\)/.test(g), 'the enchant\'s value is blue, in the slot and in the enchant list');
+    T.ok(/#gear \.gbval \{[^}]*color: var\(--good\)/.test(g) && /#gear \.gbhv \{[^}]*color: var\(--good\)/.test(g), 'the item\'s value stays green');
+    T.ok(!/#gear \.gbsn \{[^}]*(nowrap|overflow)/.test(g) && /#gear \.gbval \{[^}]*white-space: nowrap/.test(g), 'a value without room goes to its own line, never cut off');
+    T.ok(/function gbEnchSp\(e, en, ctx\)/.test(a) && /WL\.enchantAbout\(e\.id, ctx\.b\)/.test(a), 'a weapon enchant\'s effect counts as in the enchant list');
+    if (typeof document === 'undefined' || !document.getElementById('gear')) return;
+    var v = document.querySelector('#gear .gbslot.full .gbve');
+    if (v) T.ok(/^≈ [\d,.]+[+−][\d,.]+ SP$/.test(v.parentNode.textContent), 'e.g. ≈ 130+65 SP: ' + v.parentNode.textContent);
   });
 })();

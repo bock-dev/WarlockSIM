@@ -281,7 +281,6 @@
 /* the quick sim (app.js #edQuickOut) and the value of each point (#edPtsOut), M's quiet look */
 #editor #edQuickOut .qempty { margin: 0; font-size: var(--fs-m); max-width: none; }
 #editor .quick, #editor .ptbox { display: grid; gap: 6px; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 6px 0 0; background: none; font-size: var(--fs-m); }
-#editor .quick.old > :not(.qold), #editor .ptbox.old > :not(.qold) { opacity: .5; }
 #editor .qold { margin: 0; color: var(--c-crit); font-size: var(--fs-m); font-weight: 600; }
 /* the head as M's two quiet lines: name · DPS · race / ± vs the sheet's best (app.js: .qdps, then .qsub with .qname, the race, the vs) */
 #editor .qhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 1px 6px; padding: 0; border: 0; border-radius: 0;
@@ -342,4 +341,16 @@
   #editor .aplio .tlon { margin-left: 0; }
   #editor .edsum table.edsteps td:last-child { display: none; }
   #editor .edsum table.edsteps td:first-child { width: 40%; }
+}
+@media (max-width: 374px) { #editor .trees { grid-template-columns: repeat(2, max-content); } }   /* round 382: three trees need 323px: the third one goes under */
+
+/* ---------- a wide column (round 394; column.css's container cbody): larger talent cells, then two sections a row ---------- */
+@container cbody (min-width: 760px) { #editor .trees { --tc: 28px; } }
+@container cbody (min-width: 900px) {
+  #editor.card::details-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }   /* #editor is a <details>: its content box is the grid */
+  #editor.card > * { grid-column: 1 / -1; }
+  @supports selector(::details-content) { #editor.card > * + * { margin-top: 0; } }   /* a browser without it keeps one section a row */
+  #editor.card > #bs-1, #editor.card > #bs-3 { grid-column: 1; }
+  #editor.card > #bs-2, #editor.card > #bs-4 { grid-column: 2; }
+  #editor.card > .bsec { align-content: start; }
 }

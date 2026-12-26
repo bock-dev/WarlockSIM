@@ -14,18 +14,18 @@
      with that partial. Regions: #app > header, #simBar, .topcard, #work (#buildPanel, #dock, #char, #crail); then
      #chartArea, the dialogs, #toast and the compat stubs. Scripts: index.html's list (same files, same order) with
      app/new/core.js and the eight area modules right before app/app.js, and app/new/boot.js after it. -->
-<script src="app/new/theme.js?v=e00d151279"></script>
-<link rel="stylesheet" href="app/new/classic.css?v=62233bcd35">
-<link rel="stylesheet" href="app/new/base.css?v=5557225518">
-<link rel="stylesheet" href="app/new/header.css?v=9f572b180c">
-<link rel="stylesheet" href="app/new/ranking.css?v=a382375b51">
-<link rel="stylesheet" href="app/new/dock.css?v=3fdf8612ed">
+<script src="app/new/theme.js?v=9f0e72a177"></script>
+<link rel="stylesheet" href="app/new/classic.css?v=28443dc6ef">
+<link rel="stylesheet" href="app/new/base.css?v=ad69314686">
+<link rel="stylesheet" href="app/new/header.css?v=798e0bfd98">
+<link rel="stylesheet" href="app/new/ranking.css?v=a88620f6c9">
+<link rel="stylesheet" href="app/new/dock.css?v=a0419e5471">
 <link rel="stylesheet" href="app/new/dock-extra.css?v=23cc36704e">
-<link rel="stylesheet" href="app/new/column.css?v=c1f3e93b96">
-<link rel="stylesheet" href="app/new/gear.css?v=9aa5124925">
-<link rel="stylesheet" href="app/new/editor.css?v=af3dd4d71a">
-<link rel="stylesheet" href="app/new/charts.css?v=86bbf93921">
-<link rel="stylesheet" href="app/v3/v3.css?v=ec06428409">
+<link rel="stylesheet" href="app/new/column.css?v=f098747a00">
+<link rel="stylesheet" href="app/new/gear.css?v=a7ac024e22">
+<link rel="stylesheet" href="app/new/editor.css?v=229b91eb15">
+<link rel="stylesheet" href="app/new/charts.css?v=a80de8224e">
+<link rel="stylesheet" href="app/v3/v3.css?v=2d69eeb396">
 <script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <!-- app/new/help.js: long help notes fold behind "ⓘ more". Deferred, so it starts after app/new/boot.js; it links its own
@@ -323,6 +323,7 @@
       <label class="c" for="scRace">Race <select id="scRace"><option value="listed">as each build is listed</option><option value="best">the best race at each level (slower)</option></select></label>
       <button type="button" id="scDef" title="Every stat from 0 at level 0 to 2000 spell power, 17% hit, 30% crit, 20% haste and 100 Spell Pierce at the top level; Intellect 600, Spirit 200 and Stamina 640, growing too">Default levels</button>
     </div>
+    <p class="chold" id="chOld" role="status" hidden><span id="chOldTxt"></span> <button type="button" class="xs" data-proxy="chRun">Draw chart again</button></p>
     <div class="chleg" id="chLeg" hidden></div>
     <div class="chgrid" id="chGrid">
       <div id="chOut"><p class="meta chcap">Pick a chart and press Draw chart. <b>DPS by a stat</b> shows how a build's damage grows as one stat on your gear goes up, with everything else as you have set it — for example where more hit stops helping. <b>DPS by fight length</b> shows which build is ahead in short and in long fights. <b>Raid buff &amp; debuff value</b> measures, for one build, what you lose without each one you have on and what you would gain with each one you have off.</p></div>
@@ -372,7 +373,7 @@
       <button type="button" role="tab" data-view="build" aria-selected="false">Build editor<span class="sn" aria-hidden="true">1–4</span><span class="dot" data-cdraft hidden title="Your draft has changes"> •</span></button>
       <button type="button" role="tab" data-view="io" aria-selected="false">Codes &amp; batch</button>
     </div>
-    <label class="widetog" title="While you edit a build the column is 140 px wider (620 px at 1400, 680 at 1600, 720 at 1920) and goes back for Character &amp; fight. A width you dragged yourself gets the same 140 px more here."><input type="checkbox" data-cwide checked> Wide while editing<span class="new">new</span></label>
+    <label class="widetog" title="While you edit a build the column is 140 px wider and goes back for Character &amp; fight. A width you dragged yourself gets the same 140 px more here."><input type="checkbox" data-cwide checked> Wide while editing<span class="new">new</span></label>
     </div>
     <div class="cbody" id="cbody">
     <div class="cview" id="cvChar" data-reveal="view:char">
@@ -385,7 +386,7 @@
         <button type="button" id="resetStats" class="resetbtn" title="Reset gear values, race, the crit option and Engineering to the defaults. Buffs, consumables and fight settings (the tabs below) are not touched.">Reset to defaults</button>
       </div>
       <div class="totbar">
-        <label class="c" for="t_race">Race <select id="t_race"></select></label>
+        <label class="c" for="t_race" title="Only changes the stats shown here. The ranking has its own choice: Rank for, above the list.">Race <select id="t_race" aria-describedby="raceNote"></select></label><span class="meta racenote" id="raceNote">only for the stats shown here, not the ranking</span>
         <label class="c" for="o_critAll"><input id="o_critAll" type="checkbox"> Sheet crit % already includes talents, racials &amp; oil</label>
         <label class="c" for="o_eng" title="Engineering unlocks the explosives and the Arcanite Dragonling in the Consumables tab. No other profession has a DPS effect for a Warlock in Forever."><input id="o_eng" type="checkbox"> Engineering (explosives, Dragonling)</label>
       </div>
@@ -398,7 +399,7 @@
         Timed effects (potions, Power Infusion, Blood Fury, Berserking, Eureka) are applied in the fight when used.
         Default gear: Phase 1 BiS — every build in its own Phase 1 best-in-slot list, raid loot included (Barrow Deeps, Onyxia's Lair, Hyjal Summit; the gear builder shows the list of the build under "Value for").
         Realistic Pre-BiS — every build in its own pre-raid list (no raid items).
-        Max Pre-BiS — every build in its own list of the strongest Phase 1 pieces and enchants (no raid items), whatever the reputation, cost or effort. Custom starts naked.</p></details>
+        Max Pre-BiS — every build in its own list of the strongest Phase 1 pieces and enchants (no raid items), whatever the reputation, cost or effort. Custom is your own gear, kept in this browser (naked until you put something on).</p></details>
     </div>
 
     <div class="card sidecard">
@@ -437,7 +438,7 @@
           <span class="cundow" hidden><button type="button" class="link cundo" data-cundo="fight" title="Back to what the last run used">Undo</button><span class="new">new</span></span></div>
         <div class="fcols">
         <fieldset><legend>Fight</legend>
-          <label class="f" for="duration">Duration (s)<input id="duration" type="number" min="10" step="10"></label>
+          <label class="f" for="duration">Duration (s)<input id="duration" type="number" min="10" max="3600" step="10"></label>
           <label class="f" for="iterations" title="How many fights are simulated for each build and race. More iterations give steadier numbers (a smaller ±) but a slower Sim!.">Iterations<input id="iterations" type="number" min="10" step="100"></label>
           <label class="f" for="executePct">Execute below (% HP)<input id="executePct" type="number" min="0" max="100"></label>
           <label class="f" for="precast" style="grid-template-columns: minmax(0, 96px) minmax(56px, 114px)" title="A precast is a spell you start before the pull so that its cast finishes as the fight timer starts. It lands at second 0, its cast time costs no fight time, its mana is already spent and its cooldown starts at second 0. Only spells with a cast bar can be precast. A build that cannot precast the chosen spell (Incinerate without the talent, Corruption made instant by talents) starts the fight as usual. Your cooldowns are not used for it.">Precast<select id="precast"></select></label>
@@ -486,8 +487,9 @@
           <label class="f" for="targets" title="Extra targets: builds with Bane of Havoc put it on target 2 (15% of the damage you deal to the other targets is copied to it). With Multi-DoT on, your DoTs are also kept on the extra targets. No AoE spells are simulated.">Targets<select id="targets"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <label class="c" for="o_multiDot" title="Keep Corruption, Siphon Life, Bane of Agony and Immolate on the extra targets too (inserted right above Life Tap when needed, or right before the filler if the list has none, in every priority list that does not place it itself). Your Curse of the Elements is put on each extra target first (if Keep Curse of the Elements up is on). The Havoc target cannot also take Bane of Agony. Each extra target has its own Improved Shadow Bolt (only from Shadow Bolt crits on it). Extra targets live the whole fight."><input id="o_multiDot" type="checkbox"> Multi-DoT the extra targets</label>
           <label class="f" for="soulHarvestEvery" title="Only for builds with the Soul Harvesting talent; 0 = never (default). Every this many seconds an add (not one of the targets above) is about to die: at your next free moment you put Drain Soul on it (one global cooldown and Drain Soul's mana, no damage; not while moving) and it dies as that global cooldown ends. That gives Soul Harvest for 10 s: 50 / 100% of your Spirit regeneration also runs while you cast, and all of it is 50 / 100% higher. MP5, Life Tap and potions are not raised, and nothing regenerates while you channel.">Add dies under Drain Soul every (s)<input id="soulHarvestEvery" type="number" min="0" step="5"></label>
-          <label class="f" for="bossType" title="What the boss is. Only trinket and item effects depend on it: Mark of the Champion and Rune of the Dawn (Undead / Demons), Royal Seal of Eldre'Thalas (Demons), Cannonball Runner (×2 against Undead), Draconic Infused Emblem (×2 against Dragonkin), Bolt's Charged Eyeball (×3 against Dinosaurs), Cursed Murloc Eye (×4 against Murlocs), Smokey's Lighter and Thunderbrew's Boot Flask (×2 against Plants), Kindling Stave (×3 against Plants). A kind such as Satyr also counts as its creature type (Demon).">Boss type<select id="bossType"></select></label>
-          <label class="f" for="zone" title="Where the fight is. Only trinket effects depend on it: Forest / Grassland (Jewel of the Guard Captain, Cleansed Vilebranch Icon, Rune of Perfection, Enriched Seal, Darkspear Voodoo Seal, Golden Banana), Marsh / Swamp (Briarwood Reed), Mountainous (Second Wind), Snowy (Frozen Heart of the Mountain, Everlook Delivery Bot). The other zones are named by trinkets with no effect on your damage.">Zone<select id="zone" multiple></select></label>
+          <div class="f msel" title="What the boss is. Only trinket and item effects depend on it: Mark of the Champion and Rune of the Dawn (Undead / Demons), Royal Seal of Eldre'Thalas (Demons), Cannonball Runner (×2 against Undead), Draconic Infused Emblem (×2 against Dragonkin), Bolt's Charged Eyeball (×3 against Dinosaurs), Cursed Murloc Eye (×4 against Murlocs), Smokey's Lighter and Thunderbrew's Boot Flask (×2 against Plants), Kindling Stave (×3 against Plants). A kind such as Satyr also counts as its creature type (Demon). Tick as many as fit: all of them count together, and an effect that two of them raise is raised once."><label for="bossTypeBtn">Boss type</label><button type="button" class="mselbtn" id="bossTypeBtn" aria-expanded="false" aria-controls="bossTypeMenu"></button><input type="hidden" id="bossType"><div class="mselmenu" id="bossTypeMenu" role="group" aria-label="Boss type: tick all that fit" hidden></div></div>
+          <div class="f msel" title="Where the fight is. Only trinket effects depend on it: Forest / Grassland (Jewel of the Guard Captain, Cleansed Vilebranch Icon, Rune of Perfection, Enriched Seal, Darkspear Voodoo Seal, Golden Banana), Marsh / Swamp (Briarwood Reed), Mountainous (Second Wind), Snowy (Frozen Heart of the Mountain, Everlook Delivery Bot). The other zones are named by trinkets with no effect on your damage. Tick as many as fit: all of them count together, and an effect that two of them raise is raised once."><label for="zoneBtn">Zone</label><button type="button" class="mselbtn" id="zoneBtn" aria-expanded="false" aria-controls="zoneMenu"></button><input type="hidden" id="zone"><div class="mselmenu" id="zoneMenu" role="group" aria-label="Zone: tick all that fit" hidden></div></div>
+          <label class="f" for="timeOfDay" title="Day or night in the game while you fight. Only item effects depend on it: Moonwoven Leggings (their spell damage doubles at night).">Time of day<select id="timeOfDay"></select></label>
         </fieldset>
         <fieldset><legend>Options</legend>
           <label class="c" for="o_coe"><input id="o_coe" type="checkbox"> Keep Curse of the Elements up</label>
@@ -858,52 +860,53 @@
 
 <script src="app/layout-switch.js?v=27d782d8f1"></script>
 <script src="data/consumables.js?v=fd7b9eaf46"></script>
-<script src="data/config.js?v=c5d87d2ec0"></script>
+<script src="data/config.js?v=0626b8eb04"></script>
 <script src="data/talents.js?v=9bbd97921d"></script>
-<script src="data/spells.js?v=52ec189dd6"></script>
+<script src="data/spells.js?v=57c7715ecd"></script>
 <script src="data/races.js?v=2f58d55fcc"></script>
-<script src="data/builds.js?v=1406e68108"></script>
-<script src="data/trinkets.js?v=256d0ae6af"></script>
-<script src="data/pre-bis-gear.js?v=6a29ebddd8"></script>
+<script src="data/builds.js?v=07fea4a0cb"></script>
+<script src="data/trinkets.js?v=1898982fb9"></script>
+<script src="data/pre-bis-gear.js?v=5641757fe5"></script>
 <script src="data/icons.js?v=618acb3612"></script>
 <script src="data/tooltips.js?v=0561e3c8fb"></script>
-<script src="engine/stats.js?v=2f9973186e"></script>
-<script src="engine/spelltable.js?v=f20e440a2e"></script>
+<script src="engine/stats.js?v=f1b9a08789"></script>
+<script src="engine/spelltable.js?v=374704aa6f"></script>
 <script src="engine/rng.js?v=888c7fa840"></script>
 <script src="engine/resist.js?v=7bda7546e1"></script>
-<script src="engine/rotation.js?v=2d36da0cc9"></script>
-<script src="engine/sim.js?v=8e8b1ef1f8"></script>
-<script src="engine/settings-code.js?v=d54087deaf"></script>
-<script src="engine/explain.js?v=75c45eb482"></script>
-<script src="engine/custom-builds.js?v=a074bd6cf2"></script>
-<script src="engine/apl-io.js?v=a60f6b4bc1"></script>
+<script src="engine/rotation.js?v=dea7a9edba"></script>
+<script src="engine/sim.js?v=0160887acf"></script>
+<script src="engine/settings-code.js?v=d01e08fd53"></script>
+<script src="engine/explain.js?v=7c9bff5e40"></script>
+<script src="engine/custom-builds.js?v=0e6cb295af"></script>
+<script src="engine/apl-io.js?v=a50cd0f355"></script>
 <script src="app/sim-pool.js?v=fe27e19a84"></script>
-<script src="data/default-results.js?v=4922c63ec5"></script>
-<script src="data/length-table.js?v=b717d32fcc"></script>
-<script src="data/default-scaling.js?v=4f94dc9113"></script>
+<script src="data/default-results.js?v=65ca52afa2"></script>
+<script src="data/length-table.js?v=76dc47fbca"></script>
+<script src="data/default-scaling.js?v=20586cf30d"></script>
 <script src="data/items.js?v=af652059fb"></script>
-<script src="data/item-db.js?v=1f2aea92cf"></script>
-<script src="data/item-phases.js?v=30d50009cb"></script>
-<script src="data/enchant-phases.js?v=1353757c32"></script>
-<script src="data/pre-raid-bis.js?v=c39a738d4f"></script>
+<script src="data/item-db.js?v=e7d63895a3"></script>
+<script src="data/item-phases.js?v=67d9c8612b"></script>
+<script src="data/item-rolls.js?v=7c71934712"></script>
+<script src="data/enchant-phases.js?v=1019748d79"></script>
+<script src="data/pre-raid-bis.js?v=39f6801234"></script>
 <script src="data/con-tips.js?v=734edf6cd5"></script>
-<script src="app/armory.js?v=4eef466779"></script>
-<script src="app/vs-gear.js?v=44bc49447f"></script>
-<script src="app/gear-builder.js?v=3078651996"></script>
-<script src="app/next-gear.js?v=42fc8aa81b"></script>
-<script src="app/new/core.js?v=32ccd7f1a0"></script>
+<script src="app/armory.js?v=cfe1320e26"></script>
+<script src="app/vs-gear.js?v=0de436fb49"></script>
+<script src="app/gear-builder.js?v=6cae2f4b24"></script>
+<script src="app/next-gear.js?v=ca3f800117"></script>
+<script src="app/new/core.js?v=50d95a729e"></script>
 <script src="app/v3/early.js?v=c4bae68ff5"></script>
 <script src="app/new/header.js?v=c6b696af7e"></script>
 <script src="app/new/ranking.js?v=3137343a67"></script>
-<script src="app/new/dock.js?v=3c7bf215c4"></script>
-<script src="app/new/dock-extra.js?v=37981d6c94"></script>
-<script src="app/new/column.js?v=9bdb65c156"></script>
-<script src="app/new/gear.js?v=17c4c801fe"></script>
-<script src="app/new/editor.js?v=223ae7f71e"></script>
-<script src="app/new/charts.js?v=c8cfd21966"></script>
-<script src="app/app.js?v=3c215d9e02"></script>
-<script src="app/v3/v3.js?v=b66dec446c"></script>
-<script src="app/v3/char.js?v=c7725a65ca"></script>
+<script src="app/new/dock.js?v=0b5c2b64e8"></script>
+<script src="app/new/dock-extra.js?v=88cad231ff"></script>
+<script src="app/new/column.js?v=2f44e87b39"></script>
+<script src="app/new/gear.js?v=481e6ba8a9"></script>
+<script src="app/new/editor.js?v=b69ab3d5b0"></script>
+<script src="app/new/charts.js?v=70f062dda9"></script>
+<script src="app/app.js?v=0f4a7991d5"></script>
+<script src="app/v3/v3.js?v=2eb8303dc4"></script>
+<script src="app/v3/char.js?v=385d67a4c9"></script>
 <script src="app/new/boot.js?v=120d45da9e"></script>
 </body>
 </html>

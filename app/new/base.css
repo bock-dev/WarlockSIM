@@ -37,7 +37,8 @@
   --dockH: 440px; --cw: 480px; --cwe: 620px;
 }
 @media (min-width: 1600px) { :root { --cw: 540px; --cwe: 680px; } }
-@media (min-width: 1880px) { :root { --cw: 580px; --cwe: 720px; } }
+/* round 394 (user: "maybe make the right side a little wider?", on an ultrawide): it grows with the window (580 px at every width before) */
+@media (min-width: 1880px) { :root { --cw: clamp(620px, 29vw, 900px); --cwe: calc(clamp(620px, 29vw, 900px) + 140px); } }
 
 /* ---------- tokens: colours, dark. Two ways in, as on the classic page (same attribute and values as its theme button,
    app/new/theme.js): data-theme="dark" on <html> (Dark picked), or Auto (no data-theme, or one the viewer stamps)
@@ -118,6 +119,12 @@ label.c > input[type=checkbox]:disabled { cursor: not-allowed; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .seg button[disabled] { opacity: .5; cursor: default; }
+/* round 382: phones: a row that does not fit wraps (its lines between the buttons stay: the outer ones are clipped) */
+@media (max-width: 760px) {
+  .seg { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .seg button { flex: 1 1 auto; margin-top: -1px; border-top: 1px solid var(--line); }
+  .seg button + button { margin-left: -1px; }
+}
 
 /* ---------- the tab look: a row of tab buttons (aria-selected) with the accent underline. Class .ntabs, never .tabs (that
    one is only the settings tab row, which app.js drives); a count in .cnt, a step number in .sn, a changed mark in .dot.
@@ -189,9 +196,9 @@ table.t tr.on td { background: var(--accent-soft); }
 /* ---------- boxes and key / value lists ---------- */
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 6px 9px 7px; min-width: 0; }
 .stack { display: grid; gap: 7px; }
-.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; font-size: var(--fs-m); }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); gap: 1px 12px; font-size: var(--fs-m); }
 .kv > span:nth-child(odd) { color: var(--muted); }
-.kv > span:nth-child(even) { text-align: right; min-width: 0; }
+.kv > span:nth-child(even) { text-align: right; min-width: 0; white-space: normal; }   /* round 390: a long value wraps; with an auto column it took the whole width and left the labels one word wide */
 .kv .m { font-family: var(--f-num); }
 
 /* ---------- generated parts: M rules above that would hurt what app.js generates, put back the classic way ---------- */

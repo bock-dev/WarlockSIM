@@ -196,15 +196,27 @@
   var OPEN = window.HTMLDetailsElement && Object.getOwnPropertyDescriptor(HTMLDetailsElement.prototype, 'open');
   function setOpen(d, v) { if (OPEN && OPEN.set) OPEN.set.call(d, v); else d.open = v; }
   function openDetails(n) { if (n.tagName === 'DETAILS' && !n.open) { coreOpened.add(n); setOpen(n, true); } }
+  // Round 382: a part without a box of its own (the settings card while the Gear tab is open: display: contents, column.css)
+  // stands for its first child with one (the tab row). unstuck: a sticky row is scrolled to where it belongs, not to where it sticks.
+  NEWUI.boxOf = function (t) {
+    if (t.getClientRects().length || getComputedStyle(t).display !== 'contents') return t;
+    return slice(t.children).filter(function (c) { return c.getClientRects().length; })[0] || t;
+  };
+  NEWUI.unstuck = function (t, fn) {
+    var was = t.style.position, stuck = getComputedStyle(t).position === 'sticky';
+    if (stuck) t.style.position = 'static';
+    try { fn(); } finally { if (stuck) t.style.position = was; }
+  };
   // scrollIntoView also scrolls the window. In M's frame (#app is a grid of the window's height, 1101 px and up: only the
   // list, the dock and the column scroll) a target inside #app keeps the frame in place: when the call moved the window,
   // the window goes back to the frame's top (hooks P1-1, P5-2, P7-3). Outside #app (#chartArea) and in one column
   // (#app a block, the page scrolls): the browser's own scroll, as before.
   function scrollIn(t, block) {
+    t = NEWUI.boxOf(t);
     if (!t.getClientRects().length || !t.scrollIntoView) return;
     var app = $('app'), x = window.scrollX, y = window.scrollY;
     var framed = !!app && app !== t && app.contains(t) && getComputedStyle(app).display === 'grid';
-    t.scrollIntoView({ block: block || 'nearest', inline: 'nearest' });
+    NEWUI.unstuck(t, function () { t.scrollIntoView({ block: block || 'nearest', inline: 'nearest' }); });
     if (framed && (window.scrollX !== x || window.scrollY !== y)) window.scrollTo(x, Math.max(0, Math.round(app.getBoundingClientRect().top + window.scrollY)));
   }
   NEWUI.reveal = function (target, opts) {
@@ -285,7 +297,7 @@
       target = $(id); if (!target) return false;
       NEWUI.reveal(target, { scroll: false });
       if (target.getAttribute('aria-selected') !== 'true') target.click();
-      mark = target.closest('.card') || target;
+      mark = NEWUI.boxOf(target.closest('.card') || target);
     } else if ((n >= 1 && n <= 4) || n === 8) {
       target = $('bs-' + n) || $('editor'); if (!target) return false;
       NEWUI.reveal(target, { scroll: false });
@@ -398,6 +410,32 @@
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && popName) { NEWUI.pop(null); ev.preventDefault(); }
   });
+
+  // ---------- focus after a redraw (round 383) ----------
+  // Many buttons redraw the list they sit in (pins, +4 races, the item lists, Put it on); the browser then drops the focus to
+  // <body>. If a click lost it this way, the same button of the new list gets it back, else its heir (HEIR), else the row it
+  // was in, else the selected row. The page never scrolls for it; a focus that something else set stays.
+  var FKEYS = ['data-pin', 'data-races', 'data-race', 'data-gpick', 'data-gepick', 'data-gfav', 'data-ngwear', 'data-vswear', 'data-gowear', 'data-gslot', 'data-gact', 'data-rk', 'data-id'];
+  var HEIR = { 'data-ngwear': function (v) { return ['data-gitem', v.split(':')[1]]; },          // "on" now: the item itself
+    'data-gact': function (v) { return v === 'off' ? ['data-gact', 'equip'] : v === 'unenchant' ? ['data-gact', 'enchant'] : null; } };
+  function shown(n) { return !!(n && n.isConnected && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden'); }
+  function near(box, key, val, y) {             // the shown element with that mark, the one closest to where the button was
+    return slice(box.querySelectorAll('[' + key + '="' + CSS.escape(val) + '"]')).filter(shown).map(function (n) { return { n: n, d: Math.abs(n.getBoundingClientRect().top - y) }; })
+      .sort(function (a, z) { return a.d - z.d; }).map(function (x) { return x.n; })[0] || null;
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('button, [tabindex]'); if (!b || document.activeElement !== b) return;
+    var key = FKEYS.filter(function (k) { return b.hasAttribute(k); })[0]; if (!key) return;
+    var val = b.getAttribute(key), y = b.getBoundingClientRect().top, row = b.closest('tr[data-id]'), rid = row && row.getAttribute('data-id'), ids = [];
+    for (var n = b.parentElement; n; n = n.parentElement) if (n.id) ids.push(n.id);
+    setTimeout(function () {
+      if (shown(b) || (document.activeElement && document.activeElement !== document.body)) return;
+      var h = HEIR[key] && HEIR[key](val), to = null;
+      ids.forEach(function (id) { var box = !to && $(id); if (box) to = near(box, key, val, y) || (h && near(box, h[0], h[1], y)); });
+      if (!to && ids.indexOf('buildPanel') >= 0) to = (rid && near($('buildPanel'), 'data-id', rid, y)) || document.querySelector('#results tr.row.sel');
+      if (to) to.focus({ preventScroll: true });
+    }, 0);
+  }, true);
 
   // ---------- the two init phases ----------
   NEWUI._init = function (api) {                // the bridge at the top of app/app.js, once

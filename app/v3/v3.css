@@ -110,8 +110,17 @@ body.v3[data-v3view="raid"] #char .meta { color: color-mix(in srgb, var(--ink) 7
    is at least as wide as the healing sentence (--v3fcol: app/v3/v3.js measures it). */
 body.v3 #pane_fight .fcols { display: block; columns: 3 max(300px, var(--v3fcol, 0px)); column-gap: 25px; column-rule: 1px solid var(--line); }   /* the main settings, and the Advanced ones */
 body.v3 #pane_fight .fcols > fieldset { break-inside: avoid; margin: 0 0 14px; width: auto; max-width: none; }
-body.v3 #pane_fight .fcols label.f { grid-template-columns: minmax(0, 1fr) minmax(70px, 150px); }   /* rows as wide as their column */
-body.v3 #pane_fight label.f, body.v3 #pane_fight .fcols label.c { max-width: none; }
+body.v3 #pane_fight .fcols label.f, body.v3 #pane_fight .fcols .f.msel { grid-template-columns: minmax(0, 1fr) minmax(70px, 150px); }   /* rows as wide as their column */
+body.v3 #pane_fight label.f, body.v3 #pane_fight .f.msel, body.v3 #pane_fight .fcols label.c { max-width: none; }
+/* Xn's round 394 drop-down (Boss type) and round 377 Time of day: a row like the others, the box filling its cell; the list
+   opens under the row at the column's width, so it is not cut off at the pane's right edge */
+body.v3 #pane_fight .f.msel { display: grid; align-items: center; gap: 6px; }
+body.v3 #pane_fight .f.msel .mselbtn { width: 100%; min-width: 0; }
+/* the Fight fieldset is a grid of two narrow columns: the place rows (Boss type, the zone pills, Time of day) take the whole
+   width, or the drop-down's button squeezes its label to nothing and the list of boss types is cut off */
+body.v3 #pane_fight fieldset > .f.msel, body.v3 #pane_fight fieldset > .v3zones, body.v3 #pane_fight fieldset > label[for="timeOfDay"],
+body.v3 #pane_fight fieldset > label[for="encPreset"] { grid-column: 1 / -1; }   /* Preset too: its long options squeezed "Preset" to "P" */
+body.v3 #pane_fight fieldset > label:is([for="timeOfDay"], [for="encPreset"]) > select { width: 100%; min-width: 0; }
 /* "Healed for [1000] hp every [10] sec." on one line (user) */
 body.v3 #pane_fight .v3heal { display: flex; align-items: center; gap: 6px; width: max-content; min-height: 22px; white-space: nowrap; font-size: var(--fs-m); }
 body.v3 #pane_fight .v3heal > label { display: inline-flex; align-items: center; gap: 6px; }

@@ -41,9 +41,14 @@ EXCLUDE[237820] = 'Outrider\'s Silk Leggings ilvl 78: no source or reputation on
 [226921, 226922, 226923, 226924, 226925, 226926, 226927, 226928].forEach(id => { EXCLUDE[id] = 'Deathmist (set 1681 piece list, new ids, no source): the Wowhead set page lists 226905–226912 (round 245)'; });
 [288831, 288837, 288906, 288910, 288914, 288915, 288917, 288919, 288923, 288924].forEach(id => { EXCLUDE[id] = 'Molten Core names at item level 30, required level 1, no source: template data, not in the game'; });
 EXCLUDE[237815] ='Sentinel\'s Silk Leggings ilvl 78: the Alliance twin of 237820, no reputation on Wowhead; the Silverwing Exalted pants are 22752 (round 232)';
+EXCLUDE[18023] = 'Blood Ruby Pendant: Wowhead Forever says "This item is not available to players", no source (round 378, 2026-12-21)';
 // Stats where Wowhead's item list disagrees with the item's own tooltip: the tooltip's numbers are used.
 const STATS_FIX = { 254013: { s: { splpwr: 18, spldmg: 6, spi: 7 }, why: 'Earthen Silk Slippers: tooltip +24 damage / +18 healing; the list said 6 / 11 on 2026-11-13' },
   // Round 211 (user: "looks like bad hat lost the shadow dmg on it"): in the game it no longer has its +23 Shadow damage.
+  // Round 377: Wowhead's list adds up both of the item's lines; the part that counts only in one kind of area is an effect
+  // (data/trinkets.js WL.ITEM_FX): "+6 while in Snowy areas", "+4 … doubled in Strongholds and Cities".
+  278223: { s: { spldmg: 61, splheal: 184, spi: 13, sta: 14 }, why: 'Fang of the Forlorn: its +6 only in Snowy areas is an item effect' },
+  279863: { s: { splpwr: 4, splheal: 11, sta: 8, str: 5 }, why: 'Black Horn Necklace: its second +4 only in cities is an item effect' },
   260212: { s: { splpwr: 12, splheal: 25, int: 17, spi: 17 }, why: 'Bad Hat: no Shadow damage in the game any more (user); Wowhead still lists +23' },
   // Round 216 (user: "when i hover over channeler's it shows a different tooltip than when i click on it"): Wowhead changed it after
   // our list of 2026-11-14 — now +14 Intellect, 1% hit, +9 spell damage and healing, no Spirit (its page, read 2026-11-15).
@@ -71,7 +76,20 @@ const STATS_FIX = { 254013: { s: { splpwr: 18, spldmg: 6, spi: 7 }, why: 'Earthe
   10251: { s: { shasplpwr: 30 }, name: "Master's Gloves of Shadow Wrath", why: 'random suffix: the Shadow Wrath roll, +30 (round 309, user: "yes add +30 shadow wrath gloves to the list")' },
   // Round 314 (a public evidence note of in-game tooltips: Searing Dagger shows 18 spell power in game, an implicit caster weapon
   // value without the flag, so Wowhead's list has only its +4 Spirit).
-  273003: { s: { splpwr: 18, spi: 4 }, why: 'Searing Dagger: 18 implicit spell power in its in-game tooltip; the list has only +4 Spirit' } };
+  273003: { s: { splpwr: 18, spi: 4 }, why: 'Searing Dagger: 18 implicit spell power in its in-game tooltip; the list has only +4 Spirit' },
+  // Round 383 (the stats check at the end of this file): the list leaves out an item's negative stats. set: only these keys change.
+  2621: { set: { sta: -5 }, why: 'Cowl of Necromancy: −5 Stamina' },
+  2944: { set: { sta: -3 }, why: 'Cursed Eye of Paleth: −3 Stamina' },
+  4462: { set: { sta: -6 }, why: 'Cloak of Rot: −6 Stamina' },
+  4746: { set: { sta: -11 }, why: "Doomsayer's Robe: −11 Stamina" },
+  5611: { set: { spi: -3 }, why: 'Tear of Grief: −3 Spirit' },
+  6199: { set: { sta: -5 }, why: 'Black Widow Band: −5 Stamina' },
+  6440: { set: { sta: -10 }, why: 'Brainlash: −10 Stamina' },
+  18425: { set: { int: -20 }, why: "Kreeg's Mug: −20 Intellect" },
+  284228: { set: { sta: -10 }, why: 'Vial of Vile Liquid: −10 Stamina' },
+  284668: { set: { sta: -5 }, why: "Apothecary's Concoction: −5 Stamina" },
+  287034: { set: { spi: -10 }, why: "Grove Subjugator's Blade: −10 Spirit" },
+  279892: { set: { manargn: 0 }, why: 'Wisdom of Ursol: its 4 MP5 only in Forest and Grassland areas is an item effect (data/trinkets.js WL.ITEM_FX)' } };
 // Round 217 (user: "swap wrack main to leggings of torment"): items missing from our Wowhead list (stats hidden when it was
 // collected), as raw records from their Wowhead Forever page (read 2026-11-15).
 const EXTRA = [
@@ -106,7 +124,7 @@ const patched = raw.items.filter(x => ITEM_PATCH.applyItem(x, s => patchWarn.pus
 console.log('item patches (' + ITEM_PATCH.PATCHES.map(p => p.file).join(', ') + '): ' + Object.keys(ITEM_PATCH.BY_ID).length + ' items, ' +
   raw.items.filter(x => ITEM_PATCH.BY_ID[x.id]).length + ' of them in the scan, ' + patched + ' changed');
 patchWarn.forEach(s => console.log('  patch warning: ' + s));
-Object.keys(STATS_FIX).forEach(id => { if (ITEM_PATCH.BY_ID[id]) console.log('  patch warning: ' + id + ' has a STATS_FIX entry, which replaces the patched stats'); });
+Object.keys(STATS_FIX).forEach(id => { if (ITEM_PATCH.BY_ID[id] && STATS_FIX[id].s) console.log('  patch warning: ' + id + ' has a STATS_FIX entry, which replaces the patched stats'); });
 // Round 217: where an item comes from, where Wowhead's list names a vendor's NPC as a drop (Rugged Mantle of the Timbermaw: sold
 // by Meilosh, the Timbermaw Hold quartermaster; Wowhead lists only a vendor source).
 // Round 218: Master's Boots are a world drop (109 creatures on its Wowhead Forever page, 2026-11-15); the list names only
@@ -124,7 +142,7 @@ const SLOT = { 1: 'head', 2: 'neck', 3: 'shoulder', 4: 'shirt', 5: 'chest', 20: 
   11: 'finger', 12: 'trinket', 16: 'back', 13: 'oneHand', 21: 'mainHand', 17: 'twoHand', 23: 'offHand', 15: 'ranged', 26: 'ranged', 19: 'tabard' };
 const QUALITY = ['poor', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'artifact', 'heirloom'];
 const WEAPON = { 'weapons/daggers': 'dagger', 'weapons/staves': 'staff', 'weapons/one-handed-swords': 'sword', 'weapons/wands': 'wand' };
-const TEST_NAME = { test: n => /\(TEST\)|^Test\b|\bTEST\b|Deprecated|\bDEP\b|\(old\)|^QA /i.test(n) || /\bOLD\b|zzOLD/.test(n) };   // round 333: OLD only in capitals (Old Gloomlurker Eye, Grasp of the Old God were left out as test items)
+const TEST_NAME = { test: n => /\(TEST\)|^Test\b|\bTEST\b|Deprecated|\bDEP\b|\(old\)|^QA /i.test(n) || /\bOLD\b|zzOLD|^\[TMP\]/.test(n) };   // round 333: OLD only in capitals (Old Gloomlurker Eye, Grasp of the Old God were left out as test items)
 const r2 = x => Math.round(x * 100) / 100;
 const decode = t => String(t || '').replace(/ (?:Always up to date|A spell(?: from [^.]+)?)\.$/, '').replace(/&apos;|&#039;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
@@ -158,7 +176,7 @@ function from(x) {                                         // a short "where it 
   // round 256 (user: "make it say vendor: pix xizzix"): Wowhead's NPC source of a vendor item is the vendor, not a drop
   if (m && m.n && m.t === 1) return (src.indexOf(5) >= 0 && src.indexOf(2) < 0 ? 'Vendor: ' : 'Drop: ') + m.n;
   if (m && m.n && m.t === 5) return 'Quest: ' + m.n;
-  if (m && m.n && m.t === 2 && RAID_CHEST[m.n]) return 'Drop: ' + m.n;   // item scan 2026-12-17: a raid chest by its name ("Drop: Dreambound Cache"), not the bare raid
+  if (m && m.n && m.t === 2 && RAID_CHEST[m.n]) return 'Drop: ' + CHEST_BOSS[m.n];   // round 395: the boss whose chest it is (rounds 364–394: the chest's name)
   if (src.indexOf(5) >= 0) return 'Vendor';
   if (src.indexOf(4) >= 0) return 'Quest';
   if (src.indexOf(2) >= 0) return 'Drop';
@@ -188,7 +206,7 @@ function phaseOf(id, x, kind) {
     const zid = m.z || (m.t === 5 ? m.c : 0), z = PR.zones[zid]; if (z && z > p) { p = z; why = 'zone ' + zid; }   // c = a quest's zone (for a recipe it is the profession list)
     const n = m.n && PR.npcs[m.n]; if (n && n > p) { p = n; why = m.n; }
   });
-  if (kind === 'pvp' && PR.pvpRank > p) { p = PR.pvpRank; why = 'PvP rank'; }
+  if (kind === 'pvp' && !/^Premier\b/.test(x.n) && PR.pvpRank > p) { p = PR.pvpRank; why = 'PvP rank'; }
   if (/Darkmoon/.test(x.n) && PR.darkmoon > p) { p = PR.darkmoon; why = 'Darkmoon Faire'; }
   return { p, why };
 }
@@ -211,6 +229,9 @@ const RAID_BOSS = { 'Onyxia': "Onyxia's Lair",
 // Round 360 (item scan 2026-12-15): raid loot Wowhead lists from a chest (an object, no zone). The Dreambound Cache: Hyjal
 // Summit's Nythus the Dreambound (by its name; Wowhead names no zone for it).
 const RAID_CHEST = { 'Dreambound Cache': 'Hyjal Summit' };
+// Round 395 (2026-12-24, Xn): the boss whose death leaves the chest (public evidence notes: Nythus leaves the Dreambound Cache, Sonya
+// Darkhallow the Cache of the Warden).
+const CHEST_BOSS = { 'Dreambound Cache': 'Nythus the Dreambound' };
 const RAID_GUIDE = { 278299: 'Anara Chillwind', 278305: 'Anara Chillwind', 278514: 'Old Gloomlurker', 278419: 'Old Gloomlurker', 278240: 'Ancient of Decay',
   272403: 'Ancient of Decay', 278509: 'Bandalar', 278211: 'Bandalar',
   278504: 'Gharalis the Abyssal', 278476: 'Onyxia',
@@ -223,6 +244,17 @@ const RAID_LINKED = {
   280882: ['Hyjal Summit', 'Token: Corrupted Pauldrons of the Harbinger (Kathris)'], 280889: ['Hyjal Summit', 'Token: Corrupted Boots of the Harbinger (Tracker Stillwind)'],
   // item scan 2026-12-12: the helm and chest tokens' tooltips now name their boss (Wowhead tooltips of 279033 / 279026)
   280887: ["Onyxia's Lair", 'Token: Corrupted Helm of the Harbinger (Onyxia)'], 280883: ['Hyjal Summit', 'Token: Corrupted Chestguard of the Harbinger (The Wild King)'] };
+// Item scan 2026-12-23 (round 394, Xn: "check for confirmed loot locations for things we dont have"): Wowhead's tier token
+// overview (its news of 2026-12-22) names the last two Warlock tokens' bosses, both in the Barrow Deeps (rounds 338–393 took
+// these two for Hyjal Summit, from the icon's name), and Umbrinoth's drops, Pending until now.
+RAID_LINKED[280888] = ['Barrow Deeps', 'Token: Corrupted Gloves of the Harbinger (Ravus and Darlissa)'];
+RAID_LINKED[280886] = ['Barrow Deeps', 'Token: Corrupted Leggings of the Harbinger (Sonya Darkhallow)'];
+for (const id of [278922, 278923, 278985]) RAID_LINKED[id] = ['Barrow Deeps', 'Drop: Umbrinoth'];   // Legion Commander Mantle, Grips of Tortured Worlds, Felbrand
+RAID_LINKED[278917] = ['Barrow Deeps', 'Drop: Umbrinoth'];   // Drape of the Black March (its icon has Hyjal Summit's art, which rounds 367–393 went by)
+// … and the last raid items without a boss, from the published loot tables of both raids (three of them agree on Hyjal Summit's)
+Object.assign(FROM_FIX, { 278405: 'Drop: Nythus the Dreambound', 278475: 'Drop: Nythus the Dreambound', 278520: 'Drop: Time-Lost Battalion',
+  279513: 'Drop: Hyjal Summit (trash)', 279511: 'Drop: Barrow Deeps (trash)', 279512: 'Drop: Barrow Deeps (trash)',
+  280031: "Drop: Bolt (The Shaper's Terrace)", 279912: "Quest: Mapping the Way Forward / The Dark Crystal (The Shaper's Terrace)" });
 // The Watchers' rings (275968–275984): the reputation of the Barrow Deeps (its trash drops the Unsullied Owl Statuette that raises it);
 // round 226 (user): they come from the raid, so they carry its raid tag (out of the pre-raid lists, in the gear builder's raid filter).
 for (let w = 275968; w <= 275984; w++) if (w !== 275978) RAID_LINKED[w] = ['Barrow Deeps', ''];
@@ -254,8 +286,12 @@ RAID_LINKED[278990] = ['Barrow Deeps', 'Drop: Umbrinoth'];
 RAID_LINKED[278556] = ['Barrow Deeps', 'Drop: Darlissa'];                // Sayaadstep Sandals
 RAID_LINKED[278970] = ['Barrow Deeps', 'Drop: Umbrinoth'];               // Legwraps of Gathering Flame
 RAID_LINKED[278986] = ['Barrow Deeps', 'Drop: Umbrinoth'];               // Defiance Waistcord
-RAID_LINKED[278940] = ['Barrow Deeps', "Drop: Del'lynar's Effects"];     // Circlet of Preserved Moments (a chest)
-RAID_LINKED[278980] = ['Barrow Deeps', 'Drop: Cache of the Warden'];     // Hunter's Trophy (a chest)
+// Round 399 (2026-12-25, a reader's hint by way of Xn): the chest Del'lynar's Effects is Del'lynar Songwood's loot (named after the boss,
+// as round 395 does with the other chests); public game data and the Wowhead pages read in round 371 agree.
+for (const id of [278940, 278671, 278971, 278975]) RAID_LINKED[id] = ['Barrow Deeps', "Drop: Del'lynar Songwood"];   // Circlet of Preserved Moments, Parallax, Gloves of Distant Self, Inverted Stopwatch
+RAID_LINKED[279498] = ['Barrow Deeps', 'Drop: Darlissa'];               // Locket of Forbidden Love
+RAID_LINKED[278976] = ['Barrow Deeps', 'Drop: Sonya Darkhallow'];       // Footpads of Final Judgment (her chest, the Cache of the Warden)
+RAID_LINKED[278980] = ['Barrow Deeps', 'Drop: Sonya Darkhallow'];        // Hunter's Trophy (her chest, the Cache of the Warden; round 395)
 FROM_FIX[278254] = 'Drop: Time-Lost Battalion';   // item scan 2026-12-11: Footwraps of the Fallen Watch (Wowhead's Hyjal loot guide; Wowhead's own drop list names no boss)
 FROM_FIX[278463] = 'Drop: Kathris';          // 2026-12-12, Xn: Shriekstep Slippers are from Kathris (see RAID_GUIDE)
 FROM_FIX[278964] = 'Drop: Darlissa'; FROM_FIX[278981] = 'Drop: Sonya Darkhallow';   // round 362 (see RAID_GUIDE)
@@ -275,6 +311,22 @@ Object.assign(FROM_FIX, {
   19595: 'Vendor: Silverwing / Warsong Supply Officer (Warsong Gulch)', 21565: 'Vendor: Silverwing / Warsong Supply Officer (Warsong Gulch)',
   22678: 'Quest: Epic Armaments of Battle (Argent Dawn)', 226909: 'Vendor: Deliana (Ironforge) / Mokvar (Orgrimmar)',
   226911: 'Vendor: Deliana (Ironforge) / Mokvar (Orgrimmar)', 19957: 'Made from a Punctured Voodoo Doll' });
+// Item scan 2026-12-23 (round 394): the item pages' "Dropped by" / "Sold by" / "Quest" lists, for items that showed a bare
+// "Drop", "Vendor", "Quest" or nothing. Many trash mobs at tiny rates in one or two dungeons = that dungeon's trash.
+const SCHOLO = 'Drop: Scholomance bosses (the Barovs, Instructor Malicia, The Ravenian …)', TRIBUTE = 'Gordok Tribute (Dire Maul)';
+Object.assign(FROM_FIX, {
+  1443: 'World drop', 3475: 'World drop, also General Drakkisath (Upper Blackrock Spire)', 13958: "Quest: Warlord's Command / Maxwell's Mission (Blackrock Spire)",
+  14626: SCHOLO, 14629: SCHOLO, 14631: SCHOLO, 14632: SCHOLO, 14633: SCHOLO,
+  16684: 'Drop: Doctor Theolen Krastinov (Scholomance)', 16705: 'Drop: Lorekeeper Polkelt (Scholomance)',
+  15801: 'Quest: Mission Accomplished!', 15824: 'Quest: Put Her Down / The Pack Mistress (Blackrock Spire)', 18369: 'Quest: Unfinished Gordok Business (Dire Maul)',
+  16685: 'Drop: casters in Stratholme, Scholomance and Lower Blackrock Spire', 16696: 'Drop: casters in Blackrock Spire', 16702: 'Drop: casters in Stratholme and Scholomance',
+  18450: "Drop: Guard Fengus / Slip'kik / Mol'dar (Dire Maul)", 18496: "Drop: Guard Slip'kik / Guard Mol'dar (Dire Maul)",
+  18475: TRIBUTE, 18500: TRIBUTE, 18532: TRIBUTE, 18743: 'Drop: Stratholme (trash)', 22301: "Sothos and Jarien's Heirlooms (Stratholme)",
+  12554: 'Drop: Princess Moira Bronzebeard (Blackrock Depths)', 12556: 'Drop: Princess Moira Bronzebeard (Blackrock Depths)', 13360: 'Drop: Grand Crusader Dathrohan (Stratholme)',
+  10843: "Drop: Shade of Hakkar (Sunken Temple)", 10844: "Drop: Shade of Hakkar (Sunken Temple)",
+  19085: 'Vendor: Jekyll Flandring (Alterac Valley)', 19096: 'Vendor: Jekyll Flandring (Alterac Valley)', 19101: 'Vendor: Jekyll Flandring (Alterac Valley)',
+  19086: 'Vendor: Thanthaldis Snowgleam (Alterac Valley)', 19094: 'Vendor: Thanthaldis Snowgleam (Alterac Valley)', 19098: 'Vendor: Thanthaldis Snowgleam (Alterac Valley)', 19102: 'Vendor: Thanthaldis Snowgleam (Alterac Valley)',
+  19312: 'Vendor: Thanthaldis Snowgleam / Jekyll Flandring (Alterac Valley)', 226906: 'Vendor: Mokvar (Orgrimmar)' });
 const droppedBy = x => { const m = String(TIP[x.id] || '').match(/Dropped by:\s*([^<]+?)\s*(?:Drop Chance|$)/); return m ? m[1].trim() : ''; };
 function raidOf(x) {
   const m = (x.sm || []).map(y => RAIDS[y.z] || RAIDS[y.c] || (y.t === 1 && RAID_BOSS[y.n]) || (y.t === 2 && RAID_CHEST[y.n]) || '').filter(Boolean)[0]; if (m) return m;   // round 360: + a raid chest   // a drop from a raid boss (Onyxia drops carry no zone)
@@ -328,6 +380,33 @@ const iconOf = ic => { ic = ic || 'inv_misc_questionmark'; if (iconAt[ic] == nul
 // quest category: -161 Mage, -262 Priest, …) carries no class flag, but a Warlock cannot get it — left out.
 const CLASS_QUEST = { '-81': 'Warrior', '-82': 'Shaman', '-141': 'Paladin', '-161': 'Mage', '-162': 'Rogue', '-261': 'Hunter', '-262': 'Priest', '-263': 'Druid' };
 const otherClassQuest = x => x.sm && x.sm.length && x.sm.every(s => s.t === 5 && CLASS_QUEST[s.c]);
+// Round 382: an item's side ('Alliance' / 'Horde' / '' both) from the item data: the race mask, the factions of the tooltip's
+// "Requires <faction> - <standing>" lines (one line per side = both sides), the rank pair "Requires <Alliance rank> / <Horde rank>
+// (Rank n)" with the rank in the item's name, and the quest it comes from. A faction in neither table counts as both sides and is printed.
+const FACTION_SIDE = { 'Stormpike Guard': 'Alliance', 'Silverwing Sentinels': 'Alliance', 'The League of Arathor': 'Alliance', 'Theramore Expeditionary Force': 'Alliance',
+  'Frostwolf Clan': 'Horde', 'Warsong Outriders': 'Horde', 'The Defilers': 'Horde', 'Darkspear Raiders': 'Horde' };
+const FACTION_BOTH = ['Booty Bay', 'Everlook', 'Gadgetzan', 'Ratchet', 'Brood of Nozdormu', 'The Watchers'];
+// The item data names no side for a quest. Faction pairs: Saving Sharpbeak (Alliance) / Job Opening: Guard Captain of Revantusk Village
+// (Horde), trinkets of round 306; The Princess's Surprise (Alliance: Songstone of Ironforge) / The Princess Saved? (Horde: Eye of Orgrimmar).
+const QUEST_SIDE = { 2994: 'Alliance', 7862: 'Horde', 4363: 'Alliance', 4004: 'Horde' };
+const unplaced = {};
+function sideOf(x) {
+  if (x.rr && !(x.rr & HORDE)) return 'Alliance';
+  if (x.rr && !(x.rr & ALLIANCE)) return 'Horde';
+  const tip = TIP[x.id] || '', sides = {}; let m;
+  const re = /Requires (?!Level )([A-Z][\w' ]*?) - (?:Neutral|Friendly|Honored|Revered|Exalted)\b/g;
+  while ((m = re.exec(tip))) {
+    if (!FACTION_SIDE[m[1]] && FACTION_BOTH.indexOf(m[1]) < 0) (unplaced[m[1]] = unplaced[m[1]] || []).push(x.id);
+    sides[FACTION_SIDE[m[1]] || 'both'] = 1;
+  }
+  if ((m = /Requires (?!Level )([A-Z][\w ]*?) \/ ([A-Z][\w ]*?) \(Rank \d+\)/.exec(tip))) {
+    if (x.n.indexOf(m[1] + "'s ") >= 0) sides.Alliance = 1; else if (x.n.indexOf(m[2] + "'s ") >= 0) sides.Horde = 1;
+  }
+  const quests = (x.sm || []).filter(s => s.t === 5), q = quests.length ? QUEST_SIDE[quests[0].ti] : '';
+  if (q && quests.every(s => QUEST_SIDE[s.ti] === q)) sides[q] = 1;
+  const k = Object.keys(sides);
+  return k.length === 1 && k[0] !== 'both' ? k[0] : '';
+}
 const dropped = { otherClass: 0, otherClassSet: 0, otherClassQuest: 0, excluded: 0, test: 0, slot: 0, noStat: 0 }, items = {};
 raw.items.slice().sort((a, b) => a.id - b.id).forEach(x => {
   if (EXCLUDE[x.id]) { dropped.excluded++; return; }
@@ -337,7 +416,8 @@ raw.items.slice().sort((a, b) => a.id - b.id).forEach(x => {
   if (TEST_NAME.test(x.n)) { dropped.test++; return; }
   const slot = SLOT[x.sl];
   if (!slot || !WL.GEAR_SLOTS.some(s => s.fits.indexOf(slot) >= 0)) { dropped.slot++; return; }
-  let st = stats((STATS_FIX[x.id] && STATS_FIX[x.id].s) || x.s || {});
+  const sfx = STATS_FIX[x.id] || {};
+  let st = stats(Object.assign({}, sfx.s || x.s, sfx.set));   // set: round 383
   const tfx = WL.TRINKET_FX && WL.TRINKET_FX[x.id];
   if (st.pierce && TIP[x.id] && PEN_TIP.test(TIP[x.id]) && !/Your spells pierce/.test(TIP[x.id])) { st.spellPen = st.pierce; delete st.pierce; }   // round 210
   if (tfx && tfx.stats) st = Object.assign({}, tfx.stats);   // round 209: a trinket's own stats where Wowhead's list counts a zone bonus always
@@ -345,11 +425,11 @@ raw.items.slice().sort((a, b) => a.id - b.id).forEach(x => {
   const it = { name: (STATS_FIX[x.id] && STATS_FIX[x.id].name) || x.n, slot, quality: QUALITY[x.q] || 'common', ilvl: x.l || 0, req: x.r || 0, stats: st, icon: iconOf(x.ic) };
   if (WEAPON[x.cat]) it.weapon = WEAPON[x.cat];
   if (x.set && setHas(x.set, x.id)) it.set = x.set; else if (x.set) unlinked.push(x.id + ' ' + x.n + ' (set ' + x.set + ')');   // round 241, item sync
-  if (x.mx === 1) it.unique = true;
+  // Round 390: the item list's own flag (mx) is 0 for many "Unique-Equipped" items (Rune Band of Wizardry, Prism of Duality …): their tooltip says it.
+  if (x.mx === 1 || /Unique-Equipped(?!:)/.test(TIP[x.id] || x.tt || '')) it.unique = true;
   const uc = uniqueCat(x); if (uc) { it.uniqueCat = uc.cat; it.uniqueMax = uc.max; }   // round 241, item sync
   if (UNIQUE_FIX[x.id] && !uc) { it.uniqueCat = UNIQUE_FIX[x.id]; it.uniqueMax = 1; }   // round 313
-  const side = x.rr && !(x.rr & HORDE) ? 'Alliance' : x.rr && !(x.rr & ALLIANCE) ? 'Horde' : '';
-  if (side) it.side = side;
+  const side = sideOf(x); if (side) it.side = side;            // round 382
   const db = !(x.src || []).length && droppedBy(x);           // item scan 2026-12-10: no source on Wowhead, a boss in the tooltip
   const f = FROM_FIX[x.id] || (RAID_LINKED[x.id] || [])[1] || from(x) || (db ? 'Drop: ' + db : ''); if (f) it.from = f;
   const sc = srcKind(x) || ((db || /^Drop: /.test(FROM_FIX[x.id] || '')) ? 'drop' : ''); if (sc) it.src = sc;
@@ -427,9 +507,13 @@ const ENCH_USEFUL = USEFUL.concat(['sta']);
 // round 216 (user: "show the enchant as a clickable thing too so it goes to the wowhead link"): the Wowhead page of an
 // enchant — the item that applies it when it is not an Enchanting recipe (kit, arcanum: item=…), else its spell (spell=…)
 const whOf = e => { const ench = /^Enchant/.test(e.from || ''); return e.item && !ench ? 'item=' + e.item : e.spell ? 'spell=' + e.spell : e.item ? 'item=' + e.item : null; };   // kits / arcanums: their item
-const enchants = {}, enchDropped = { noSlot: 0, otherClass: 0 };
+const enchants = {}, enchDropped = { noSlot: 0, otherClass: 0, noStat: 0 };
+// Round 388: enchants the game changed after the scan. Arcanum of Rapidity: +1% attack speed until the hotfix of 2026-12-22, now
+// +1% haste (melee, ranged and casting speed), named "Haste +1%". A newer scan that has the new name is left as it is.
+const ENCH_PATCH = { 2543: { from: 'Attack Speed +1%', n: 'Haste +1%', desc: 'Permanently adds 1% haste (attack and casting speed) to a leg or head slot item. Does not stack with other enchantments for the selected equipment slot.' } };
 let enchNoDps = 0;   // kept, but with no stat the sim uses: counted apart so the log does not report them as left out
-(raw.enchants || []).forEach(e => {
+(raw.enchants || []).forEach(e0 => {
+  const ep = ENCH_PATCH[e0.id], e = ep && decode(e0.n) === ep.from ? Object.assign({}, e0, { n: ep.n, desc: ep.desc }) : e0;
   const text = decode(e.desc), slots = enchSlots(text);
   const name = /^\$/.test(e.n) ? decode(e.sn) : decode(e.n);       // an unfinished game text ("$@spelldesc…"): the item's name
   const src = /^Enchant /.test(e.from) ? 'Enchanting' : e.from;   // an enchanting scroll counts as Enchanting
@@ -487,7 +571,7 @@ Object.keys(items).forEach(id => {
   const h = TIPH[id] || '', re = /\((\d)\) Set ?:\s*(?:<a[^>]*spell=(\d+)[^>]*>)?([\s\S]*?)(?:<\/a>)?<\/span>/g, b = []; let m;
   while ((m = re.exec(h))) b.push({ n: +m[1], spell: +m[2] || 0, text: decode(m[3].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()) });
   if (b.length > s.bonuses.length) s.bonuses = b;
-  const sz = h.match(/\(\d+\/(\d+)\)<\/span>/); if (sz) s.size = +sz[1];
+  const sz = h.match(/\(\d+\/(\d+)\)<\/span>/); if (sz) s.size = Math.max(+sz[1], b.reduce((a, x) => Math.max(a, x.n), 0));   // round 390: Champion's Threads says (0/4) above a 6-piece bonus
 });
 // Round 211 (user, with an in-game tooltip of Dreadmist Belt: "these are the dreadmist set bonuses. and deathmist is the
 // other way around, so the 2 piece deathmist is the 6 piece dreadmist etc"): the game's bonuses win over Wowhead's. Dreadmist
@@ -517,8 +601,21 @@ Object.keys(SET_GAME).forEach(sid => { if (itemSets[sid]) { itemSets[sid].bonuse
 Object.keys(itemSets).forEach(sid => itemSets[sid].bonuses.forEach(b => { const st = setStats(b.text); if (Object.keys(st).length) b.stats = st; }));
 console.log('item sets: ' + Object.keys(itemSets).length + ', with bonuses ' + Object.keys(itemSets).filter(k => itemSets[k].bonuses.length).length);
 if (unlinked.length) console.log('set links dropped (not in the set\'s piece list, round 241): ' + unlinked.join(', '));
+console.log('one side only (round 382): ' + ['Alliance', 'Horde'].map(s => s + ' ' + Object.keys(items).filter(id => items[id].side === s).length).join(', ') +
+  '; factions without a known side (left for both): ' + (Object.keys(unplaced).map(f => f + ' (' + unplaced[f].join(' ') + ')').join(', ') || 'none'));
 const ucats = {}; Object.keys(items).forEach(id => { const c = items[id].uniqueCat; if (c) (ucats[c + ' (' + items[id].uniqueMax + ')'] = ucats[c + ' (' + items[id].uniqueMax + ')'] || []).push(id); });
 if (Object.keys(ucats).length) console.log('unique-equipped categories: ' + Object.keys(ucats).map(c => c + ': ' + ucats[c].join(' ')).join('; '));
+
+// Round 383: every item's stats against its tooltip as the page shows it (tools/tip-stats.js). A line here = Wowhead's list is
+// wrong or leaves something out: add a STATS_FIX entry above (and an effect in data/trinkets.js for a part that counts only
+// somewhere), or tools/tip-stats.js KNOWN if it is meant to differ.
+const TIPSTATS = require('./tip-stats.js'), SHOWN = require('./gen-tooltips.js').shown, noTip = [], offTip = [];
+Object.keys(items).forEach(id => {
+  const h = SHOWN(id, TIPH[id]); if (!h) { noTip.push(id); return; }
+  const d = TIPSTATS.tipDiff(id, items[id].stats, h); if (d.length) offTip.push(id + ' ' + items[id].name + ': ' + d.join(', '));
+});
+console.log('stats against the tooltips (round 383): ' + (Object.keys(items).length - noTip.length) + ' items compared, ' + offTip.length + ' differ' + (noTip.length ? '; without a tooltip: ' + noTip.join(' ') : ''));
+offTip.forEach(s => console.log('  differs: ' + s));
 
 const ids = Object.keys(items), eids = Object.keys(enchants);
 const head = '// GENERATED by tools/gen-items.js from the Wowhead Forever data (collected ' + String(raw.collected || '').slice(0, 10) + ') — do not edit by hand.\n' +

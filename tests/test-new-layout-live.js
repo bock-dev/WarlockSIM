@@ -16,7 +16,7 @@
 
   var BK = 'wfsLiveTestBackup';
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  function wfsKeys() { var o = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^wfs\./.test(k)) o.push(k); } return o; }
+  function wfsKeys() { var o = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^wfs\./.test(k) && k !== 'wfs.scale') o.push(k); } return o; }   // not wfs.scale: test-round329.js runs at the same time and saves its own there (clearing it made two of its checks fail now and then)
   function putAside() {
     var old = localStorage.getItem(BK);
     if (old) putBack();                                             // an earlier run was cut off: its copy first
@@ -77,7 +77,7 @@
     T.exclusive(putBack).then(done, done);
   }
 
-  T.async('round 323: classic.html and new.html live, side by side', function (done) {
+  (T.page || T.async)('round 323: classic.html and new.html live, side by side', function (done) {
     var fI = frame(), fN = frame(); frames.push(fI, fN);
     (async function () {
       await T.exclusive(putAside);                                  // see finish()

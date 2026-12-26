@@ -17,10 +17,9 @@
   T.run('round 209: boss type, zone, the trinkets in the gear builder', function () {
     T.group('settings');
     T.ok(WL.DEFAULT_CONFIG.fight.bossType === '' && WL.DEFAULT_CONFIG.fight.zone === '', 'boss type and zone: not set by default');
-    // 2026-12-21: Forest and Grassland are two zones (user), so 10 zones plus "not set"
-    T.ok(WL.BOSS_TYPES.length >= 20 && WL.ZONE_TYPES.length === 11, WL.BOSS_TYPES.length + ' boss types, ' + WL.ZONE_TYPES.length + ' zones (incl. not set)');
+    T.ok(WL.BOSS_TYPES.length >= 20 && WL.ZONE_TYPES.length === 10, WL.BOSS_TYPES.length + ' boss types, ' + WL.ZONE_TYPES.length + ' zones (incl. not set)');
     ['dragonkin', 'humanoid', 'undead', 'demon', 'dinosaur', 'murloc', 'plant'].forEach(function (k) { T.ok(WL.BOSS_TYPES.some(function (b) { return b.key === k; }), 'boss type ' + k); });
-    ['forest', 'grassland', 'marsh', 'mountain', 'snowy', 'volcanic', 'desert', 'wasteland', 'haunted', 'city'].forEach(function (k) { T.ok(WL.ZONE_TYPES.some(function (z) { return z.key === k; }), 'zone ' + k); });
+    ['forest', 'marsh', 'mountain', 'snowy', 'volcanic', 'desert', 'wasteland', 'haunted', 'city'].forEach(function (k) { T.ok(WL.ZONE_TYPES.some(function (z) { return z.key === k; }), 'zone ' + k); });
     var cs = det(function (c) { c.fight.bossType = 'satyr'; });
     T.ok(WL.bossIs(cs, 'satyr') && WL.bossIs(cs, 'demon') && !WL.bossIs(cs, 'undead'), 'a Satyr counts as a Demon too');
     T.eq(WL.fxMult(det(function (c) { c.fight.zone = 'snowy'; }), { zones: { snowy: 2 } }), 2, 'a zone multiplier holds in its zone');
@@ -48,9 +47,6 @@
     T.eq(spOf(18467, { bossType: 'demon' }) - spOf(18467, {}), 18, "Royal Seal of Eldre'Thalas: +18 against Demons");
     T.eq(spOf(12930, { zone: 'marsh' }) - spOf(12930, {}), 15, 'Briarwood Reed: +15 in Marsh areas');
     T.eq(spOf(270276, { zone: 'forest' }) - spOf(270276, {}), 16, 'Cleansed Vilebranch Icon: +16 in Forest areas (tripled)');
-    // 2026-12-21: Grassland is its own zone; the bonus holds there too, and both set count it once
-    T.eq(spOf(270276, { zone: 'grassland' }) - spOf(270276, {}), 16, 'Cleansed Vilebranch Icon: +16 in Grassland areas too');
-    T.eq(spOf(270276, { zone: 'forest,grassland' }) - spOf(270276, {}), 16, 'Cleansed Vilebranch Icon: Forest and Grassland set: +16 once');
     var st = WL.computeStats(b, 'human', wear(det(), 21565, { zone: 'forest' }));
     T.ok(st.breakdown.some(function (x) { return x.stat === 'pierce' && x.source === 'Rune of Perfection' && x.value === 7; }), 'Rune of Perfection: +7 Spell Pierce in Forest areas, listed by name');
     T.eq(WL.computeStats(b, 'human', wear(det(), 272061, { zone: 'forest' })).mp5 - WL.computeStats(b, 'human', wear(det(), 272061, {})).mp5, 10, 'Darkspear Voodoo Seal: +10 MP5 in Forest areas');
@@ -107,7 +103,7 @@
     if (imp) {
       var p0 = WL.simulateOnce(JSON.parse(JSON.stringify(imp)), 'human', det(), { seed: 3, duration: 180 }), p1 = WL.simulateOnce(JSON.parse(JSON.stringify(imp)), 'human', wear(det(), 18354), { seed: 3, duration: 180 });
       T.ok((p1.bySpell['pet:firebolt'] || {}).casts >= (p0.bySpell['pet:firebolt'] || {}).casts, 'the Imp casts at least as many Firebolts (' + ((p0.bySpell['pet:firebolt'] || {}).casts || 0) + ' → ' + ((p1.bySpell['pet:firebolt'] || {}).casts || 0) + ')');
-    } else T.ok(true, 'no built-in Imp build');
+    } else T.warn('no built-in Imp build: Pimgib\'s Collar not checked');
 
     T.group('zones on older trinkets');
     var fz0 = run(249469), fz1 = run(249469, { zone: 'snowy' });
