@@ -71,8 +71,6 @@ const V3_EDITS = [
   ['<body>', '<body class="v3">'],
   // the fork's name and repository (user: "Change the title to Xn's Warlock Sim - Fork by Bock"; "the github link should be
   // updated to this fork's URL"). The patch notes and rule book links still go to the original repository's files.
-  // several zones at once (user); app/v3/v3.js shows it as pills, app.js reads and writes it either way
-  ['Zone<select id="zone"></select>', 'Zone<select id="zone" multiple></select>'],
   // "Show all races" is "Compare races" (user: "unclear what this is supposed to achieve"): in v3 it opens every build's
   // race sub-rows (app/new/ranking.js), and your race stays the one picked on the Character view
   ['<label class="c" for="allRaces" title="Open every build\'s other races and its no-race baseline under its row. The pill next to each race still opens or closes one build."><input id="allRaces" type="checkbox"> Show all races</label>',

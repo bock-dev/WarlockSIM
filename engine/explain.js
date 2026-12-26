@@ -286,7 +286,7 @@ window.WL = window.WL || {};
       if (isb) p.push([isb, 'Improved Shadow Bolt']);
       return p;
     }
-    function others(periodic, grp) {           // effects that come and go
+    function others(periodic) {           // effects that come and go
       var o = [];
       var snf = tv('shadowAndFlame') ? 1 + tv('shadowAndFlame', 'schoolPct') / 100 : 0;
       if (snf) o.push('Shadow and Flame × ' + snf.toFixed(2) + ' for 20 s after a ' + (school === 'shadow' ? 'Conflagrate' : 'Shadowburn'));
@@ -294,7 +294,7 @@ window.WL = window.WL || {};
       if (periodic && tv('wrack') && SPELLS.wrack.dotSpeedSpells.indexOf(bk) >= 0 && !extra) o.push('ticks ' + (1 + SPELLS.wrack.dotSpeedPct / 100) + ' times as often while you channel Wrack (same duration)');
       if (periodic && s.drain && tv('soulSiphon') && !extra) o.push('Soul Siphon × 1.' + ('0' + tv('soulSiphon', 'perEffectPct')).slice(-2) + ' for each of Corruption, Bane of Agony and Siphon Life on the target, at most × ' + (1 + tv('soulSiphon', 'maxPct') / 100).toFixed(2));
       var eu = race.racials.filter(function (r) { return r.effect === 'cooldown' && r.dmgPct; })[0];
-      if (eu && (!periodic || s.kind === 'channel')) o.push('Eureka! adds ' + eu.dmgPct + '% to the talent group ' + (periodic ? 'for every tick that comes while it is up' : 'when the cast finishes while it is up') + ': × ' + f((grp + eu.dmgPct / 100) / grp, 4));
+      if (eu && (!periodic || s.kind === 'channel')) o.push('Eureka! gives ' + eu.dmgPct + '% more ' + (periodic ? 'for every tick that comes while it is up' : 'when the cast finishes while it is up') + ': × ' + f(1 + eu.dmgPct / 100, 2));
       return o;
     }
     var critParts = [f(stats.critPct, 2) + '% from your stats'];
@@ -306,18 +306,19 @@ window.WL = window.WL || {};
 
     if (s.base != null) {                      // a direct hit (also the first part of Immolate)
       var hyb = s.kind === 'hybrid', base = s.base + s.coef * e.sp;
-      var g0 = group([['Shadow Mastery', sm], ['Agonizing Flames', agf], ['Aftermath', bk === 'immolate' ? tv('aftermath', 'immoInitPct') : 0]], e.op0);
+      var g0 = group([['Shadow Mastery', sm], ['Agonizing Flames', agf]], e.op0);
       step(hyb ? 'Base of the initial hit' : 'Base hit', s.base + ' + ' + s.coef + ' × ' + f(e.sp), f(base));
       if (e.op0) step('Talents' + (g0.n > 1 ? ' (they add up)' : ''), g0.text, x2(g0.mult));
+      if (e.ownHit) step('Aftermath' + (e.op0 ? ' (multiplies)' : ''), '+' + Math.round(100 * e.ownHit) + '%', x2(1 + e.ownHit));   // round 392
       if (auras.length) step('Auras' + (auras.length > 1 ? ' (each multiplies)' : ''), auraText(auras), '× ' + f(am, 4));
-      if (e.op0 || auras.length) step(hyb ? 'Initial hit before the boss\'s debuffs' : 'Hit before the boss\'s debuffs', f(base) + (e.op0 ? ' × ' + g0.mult.toFixed(2) : '') + (auras.length ? ' × ' + f(am, 4) : ''), f(e.directDmg));
-      values.direct = e.directDmg; values.directCalc = base * g0.mult * am;
+      if (e.op0 || e.ownHit || auras.length) step(hyb ? 'Initial hit before the boss\'s debuffs' : 'Hit before the boss\'s debuffs', f(base) + (e.op0 ? ' × ' + g0.mult.toFixed(2) : '') + (e.ownHit ? ' × ' + (1 + e.ownHit).toFixed(2) : '') + (auras.length ? ' × ' + f(am, 4) : ''), f(e.directDmg));
+      values.direct = e.directDmg; values.directCalc = base * g0.mult * (1 + e.ownHit) * am;
       var ob = onBoss(false), dv = e.directDmg * partsMult(ob);
       if (ob.length) step('With these on the ' + (extra ? 'target' : 'boss'), partsText(ob), f(dv));
       values.directOnBoss = dv;
       step('A crit', critCalc, f(dv * e.critMult));
       step('Average hit with crits', f(dv) + ' × (1 + ' + f(e.critPct, 2) + '% × ' + f(e.critMult - 1, 3) + ')', f(dv * (1 + e.critPct / 100 * (e.critMult - 1))));
-      var od = others(false, 1 + e.op0); if (od.length) notes.push('Comes and goes: ' + od.join('; ') + '.');
+      var od = others(false); if (od.length) notes.push('Comes and goes: ' + od.join('; ') + '.');
       // Round 275 (user: "yes do it and recheck decimation points"): Decimation's damage at any boss health (public
       // evidence notes of live-realm combat logs); added as the spell lands, so the steps above do not include it.
       var dec = (WL.isShadowBolt(bk) || bk === 'searingPain') ? tv('decimation', 'dmgPct') : 0;
@@ -327,19 +328,19 @@ window.WL = window.WL || {};
     if (s.tickBase != null) {                  // ticks: a DoT, a channel, Immolate's burn
       var tbase = s.tickBase + s.tickCoef * e.sp, what = s.kind === 'hybrid' ? 'burn tick' : 'tick', once = e.ticks === 1;
       var g1 = group([['Shadow Mastery', sm], ['Agonizing Flames', agf],
-        ['Improved Corruption', bk === 'corruption' ? tv('improvedCorruption', 'dmgPct') : 0], ['Improved Bane of Agony', bk === 'baneOfAgony' ? tv('improvedBaneOfAgony', 'dmgPct') : 0],
         ['Improved Drains', s.drain && !s.noImprovedDrains ? tv('improvedDrains', 'dmgPct') : 0]], e.op22);
       step(once ? 'Base' : 'Base of one ' + what, s.tickBase + ' + ' + s.tickCoef + ' × ' + f(e.sp), f(tbase));
       if (e.op22) step('Talents' + (g1.n > 1 ? ' (they add up)' : ''), g1.text, x2(g1.mult));
+      if (e.ownDot) step((bk === 'corruption' ? 'Improved Corruption' : 'Improved Bane of Agony') + (e.op22 ? ' (multiplies)' : ''), '+' + Math.round(100 * e.ownDot) + '%', x2(1 + e.ownDot));   // round 391
       if (auras.length && s.base == null) step('Auras' + (auras.length > 1 ? ' (each multiplies)' : ''), auraText(auras), '× ' + f(am, 4));
-      if (e.op22 || auras.length) step((once ? 'The hit' : 'One ' + what) + ' before the boss\'s debuffs', f(tbase) + (e.op22 ? ' × ' + g1.mult.toFixed(2) : '') + (auras.length ? ' × ' + f(am, 4) : ''), f(e.tickDmg));
-      values.tick = e.tickDmg; values.tickCalc = tbase * g1.mult * am;
+      if (e.op22 || e.ownDot || auras.length) step((once ? 'The hit' : 'One ' + what) + ' before the boss\'s debuffs', f(tbase) + (e.op22 ? ' × ' + g1.mult.toFixed(2) : '') + (e.ownDot ? ' × ' + (1 + e.ownDot).toFixed(2) : '') + (auras.length ? ' × ' + f(am, 4) : ''), f(e.tickDmg));
+      values.tick = e.tickDmg; values.tickCalc = tbase * g1.mult * (1 + e.ownDot) * am;
       var obp = onBoss(true), tvv = e.tickDmg * partsMult(obp);
       if (obp.length) step('With these on the ' + (extra ? 'target' : 'boss'), partsText(obp), f(tvv));
       values.tickOnBoss = tvv;
       if (!once) step('All ' + e.ticks + ' ' + what + 's', f(tvv) + ' × ' + e.ticks + ', one every ' + s.tickEvery + ' s', f(tvv * e.ticks) + ' before crits');
       step('A crit', critCalc + (once ? '' : '; every tick rolls its own'), f(tvv * e.critMult));
-      if (s.ramp) notes.push('The ticks ramp up: ticks 1–4 deal 50%, ticks 5–8 100% and ticks 9–12 150% of the tick above (' + f(tvv * 0.5) + ' / ' + f(tvv) + ' / ' + f(tvv * 1.5) + ').');
+      if (s.ramp) notes.push('The ticks ramp up: the base damage counts 50% in ticks 1–4, 100% in ticks 5–8 and 150% in ticks 9–12, the part from spell power stays the same (' + [0.5, 1, 1.5].map(function (r) { return f(tvv * (s.tickBase * r + s.tickCoef * e.sp) / tbase); }).join(' / ') + ').');
       if (bk === 'baneOfAgony' && tv('amplifyCurse')) notes.push('Amplify Curse (every 3 minutes): every tick of that Bane of Agony × ' + f(1 + tv('amplifyCurse', 'boaPct') / 100, 2) + ', after everything else (' + f(tvv) + ' → ' + f(tvv * (1 + tv('amplifyCurse', 'boaPct') / 100)) + ' for the tick above).' +
         (function () {                                                 // round 248: engine/sim.js ampHold
           var o = cfg.options || {}, pol = o.activesPolicy || 'doom', amp = o.activesAmpLeft != null ? +o.activesAmpLeft : 17;
@@ -347,14 +348,14 @@ window.WL = window.WL || {};
           return ' Blood Fury and Power Infusion wait until that Bane has ' + amp + ' s or less left, so their 15 s cover its biggest ticks.';
         })());
       if (s.aoe) notes.push('Every tick hits every target of the fight, each with its own hit, crit and resist roll.' + (s.selfDamage ? ' It also hits you for ' + f(tbase) + ' per tick (no talents, no crit; less with Molten Skin and Soul Link).' : ''));
-      var op = others(true, 1 + e.op22); if (op.length) notes.push((s.base != null ? 'The burn — comes and goes: ' : 'Comes and goes: ') + op.join('; ') + '.');
+      var op = others(true); if (op.length) notes.push((s.base != null ? 'The burn — comes and goes: ' : 'Comes and goes: ') + op.join('; ') + '.');
       notes.push('Spell power is read at every tick: a potion or Blood Fury that starts later still counts for the ticks after it.');
     }
     var castParts = [];
     if (s.kind === 'channel') castParts.push('Channelled for ' + s.duration + ' s (haste does not shorten it)');
     else if (e.cast > 0) {
-      var hsm = stats.speedMult || 1, hf = (1 + stats.hastePct / 100) * hsm, redBy = s.cast - e.cast;   // round 359: × the world buff [A153]
-      castParts.push('Cast ' + f(e.cast / hf, 2) + ' s' + (redBy > 1e-9 || stats.hastePct || hsm !== 1 ? ' (' + s.cast + ' s' + (redBy > 1e-9 ? ' − ' + f(redBy, 1) + ' s ' + (bk === 'corruption' ? 'Improved Corruption' : 'Bane') : '') + (stats.hastePct ? ', ÷ ' + (1 + stats.hastePct / 100).toFixed(2) + ' haste' : '') + (hsm !== 1 ? ', ÷ ' + hsm.toFixed(2) + ' world buff' : '') + ')' : ''));
+      var hsm = stats.speedMult || 1, hf = (1 + stats.hastePct / 100) * hsm, redBy = s.cast - e.cast - (e.setCast || 0);   // round 379: e.setCast = a set bonus [A156]; round 359: × the world buff [A153]
+      castParts.push('Cast ' + f(e.cast / hf, 2) + ' s' + (redBy > 1e-9 || e.setCast || stats.hastePct || hsm !== 1 ? ' (' + s.cast + ' s' + (redBy > 1e-9 ? ' − ' + f(redBy, 1) + ' s ' + (bk === 'corruption' ? 'Improved Corruption' : 'Bane') : '') + (e.setCast ? ' − ' + f(e.setCast, 1) + ' s set bonus' : '') + (stats.hastePct ? ', ÷ ' + (1 + stats.hastePct / 100).toFixed(2) + ' haste' : '') + (hsm !== 1 ? ', ÷ ' + hsm.toFixed(2) + ' world buff' : '') + ')' : ''));
     } else castParts.push(s.cast > 0 ? 'Instant with your talents' : 'Instant');
     castParts.push(f(e.cost, 0) + ' mana' + (e.cost < s.cost ? ' (' + s.cost + ' − Cataclysm)' : ''));
     if (e.cd) castParts.push(f(e.cd, 0) + ' s cooldown' + (e.cd < s.cd ? ' (' + s.cd + ' s − Decimation)' : ''));

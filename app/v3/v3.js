@@ -946,13 +946,24 @@
   }
 
   // ---------- the fight's zones as pills: any number at once (user) ----------
-  // app.js keeps reading and writing #zone (a multiple select on v3.html); the pills only set its options.
+  // app.js keeps reading and writing #zone (Xn's hidden field of comma-joined keys, round 394); the pills stand in for his
+  // drop-down of tick boxes, which stays hidden here.
+  // The fight's zones, set through app.js's hidden #zone (Xn's round 394: comma-joined keys, read on its change); its tick
+  // boxes in #zoneMenu follow, so his drop-down shows the same zones if it is ever opened.
+  function setZones(keys) {
+    var box = $('zone');
+    if (!box) return;
+    box.value = WL.kindValue(WL.ZONE_TYPES, keys);
+    var on = WL.kindList(box.value);
+    Array.prototype.forEach.call(document.querySelectorAll('#zoneMenu [data-mkind]'), function (x) { x.checked = on.indexOf(x.getAttribute('data-mkind').split(':')[1]) >= 0; });
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   function zoneChips() {
     var sel = $('zone'), A = WL.APP;
     if (!sel || !A || !A.cfg) return;
     var box = $('v3zones');
     if (!box) {
-      var lab = sel.closest('label') || sel;
+      var lab = sel.closest('.msel') || sel.closest('label') || sel;
       box = document.createElement('div');
       box.id = 'v3zones';
       box.className = 'v3zones';
@@ -963,14 +974,11 @@
       lab.classList.add('v3hidden');
       lab.parentNode.insertBefore(box, lab.nextSibling);
       box.addEventListener('change', function () {
-        var on = {};
-        Array.prototype.forEach.call(box.querySelectorAll('input:checked'), function (i) { on[i.value] = 1; });
-        Array.prototype.forEach.call(sel.options, function (o) { o.selected = !!on[o.value]; });
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        setZones(Array.prototype.map.call(box.querySelectorAll('input:checked'), function (i) { return i.value; }));
         zoneChips();
       });
     }
-    var cur = String(A.cfg.fight.zone || '').split(',');
+    var cur = WL.kindList(A.cfg.fight.zone);
     Array.prototype.forEach.call(box.querySelectorAll('input'), function (i) { i.checked = cur.indexOf(i.value) >= 0; i.parentNode.classList.toggle('on', i.checked); });
   }
 

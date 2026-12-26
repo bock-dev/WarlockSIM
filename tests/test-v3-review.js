@@ -64,7 +64,8 @@
 
         T.group('v3 review: the character pane\'s weights');
         var wt = V.weightsFor(k), W = A.weights[k].w, sh = A.gbShareOf(k);
-        T.ok(sh.shadow > 0 && sh.shadow + sh.fire < 1, k + ': its Shadow / Fire shares are of ALL its damage (pet and items in the total)', JSON.stringify(sh));
+        // Xn's round 390: the shares are of the build's own Shadow and Fire damage (of all its damage before), so they add up to 1
+        T.ok(sh.shadow > 0 && Math.abs(sh.shadow + sh.fire - 1) < 1e-9, k + ': its Shadow / Fire shares are of its own Shadow and Fire damage', JSON.stringify(sh));
         T.ok(near(wt.shadowSp, W.sp * sh.shadow, 1e-9) && near(wt.fireSp, W.sp * sh.fire, 1e-9), 'Shadow / Fire spell power = spell power × the school\'s share (as WL.gearValue)', JSON.stringify([wt.shadowSp, wt.fireSp, W.sp]));
         T.ok('spellPen' in wt, 'Spell Penetration is one of the weights (0 until ticked)', JSON.stringify(Object.keys(wt)));
 
@@ -76,14 +77,17 @@
         T.eq(sel.value, k, 'and the Build list still shows the build');
 
         T.group('v3 review: the zone box on the v3 page');
-        var z = d.getElementById('zone');
-        T.ok(z.multiple, 'the v3 page\'s zone box is a multiple select');
-        Array.prototype.forEach.call(z.options, function (o) { o.selected = o.value === 'forest' || o.value === 'snowy'; });
-        A.readSettings();
-        T.eq(A.cfg.fight.zone, 'forest,snowy', 'two zones chosen: cfg.fight.zone holds both');
-        Array.prototype.forEach.call(z.options, function (o) { o.selected = false; });
-        A.readSettings();
-        T.eq(A.cfg.fight.zone, '', 'none chosen: no zone');
+        // Xn's round 394: #zone is a hidden field of comma-joined keys; the v3 page shows pills in place of his drop-down
+        var z = d.getElementById('zone'), pills = d.getElementById('v3zones'), tick = function (keys) {
+          Array.prototype.forEach.call(pills.querySelectorAll('input'), function (i) { i.checked = keys.indexOf(i.value) >= 0; });
+          pills.dispatchEvent(new w.Event('change', { bubbles: true }));
+        };
+        T.ok(z && z.type === 'hidden' && !!pills && z.closest('.msel').classList.contains('v3hidden'), 'the zone pills stand in for the hidden zone field (its drop-down hidden)');
+        tick(['forest', 'snowy']);
+        T.eq(A.cfg.fight.zone, 'forest,snowy', 'two zone pills ticked: cfg.fight.zone holds both');
+        T.ok(d.querySelector('#zoneMenu [data-mkind="zone:snowy"]').checked, 'and the hidden drop-down\'s boxes follow');
+        tick([]);
+        T.eq(A.cfg.fight.zone, '', 'none ticked: no zone');
 
         T.group('v3 review: deleting the chosen gear set');
         var gs = d.getElementById('gbSetSel'), names = function () { return JSON.parse(localStorage.getItem('wfs.gbSets')).map(function (s) { return s.name; }).join(','); };
@@ -159,20 +163,18 @@
         }
         d.querySelector('#v3pick [data-v3close]').click();
 
-        T.group('v3 review: new.html keeps zones it cannot show');
+        // Xn's round 394 gives new.html several zones too (his drop-down of tick boxes), so zones set on the v3 page show there whole
+        T.group('v3 review: new.html shows the zones set on the v3 page');
         var n = await open(f, 'new.html');
         T.ok(!!n && !n.document.body.classList.contains('v3'), 'new.html opens in the frame (the new layout, not the v3 page)');
         if (!n) return;
         var NA = n.WL.APP, nz = n.document.getElementById('zone');
-        T.ok(!nz.multiple, 'its zone box is a single select');
         NA.cfg.fight.zone = 'forest,snowy';
         NA.initSettings();
-        T.eq(nz.value, 'forest', 'two zones set (as on the v3 page): the box shows the first');
+        T.eq(nz.value, 'forest,snowy', 'two zones set (as on the v3 page): its zone field holds both');
+        T.ok(n.document.querySelector('#zoneMenu [data-mkind="zone:forest"]').checked && n.document.querySelector('#zoneMenu [data-mkind="zone:snowy"]').checked, 'and both are ticked in its drop-down');
         NA.readSettings();
         T.eq(NA.cfg.fight.zone, 'forest,snowy', 'reading the settings keeps both');
-        nz.value = 'marsh'; nz.dispatchEvent(new n.Event('change', { bubbles: true }));
-        NA.readSettings();
-        T.eq(NA.cfg.fight.zone, 'marsh', 'choosing another zone there replaces them');
       } catch (e) {
         T.ok(false, 'v3 review test stopped', String(e && e.stack || e));
       } finally {

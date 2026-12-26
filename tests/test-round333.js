@@ -33,10 +33,10 @@
     T.ok(WL.BOSS_TYPES.some(function (b) { return b.key === 'elf' && b.is === 'humanoid'; }), 'boss type Elf (a Humanoid)');
     var g = WL.TRINKET_FX[278419], p = WL.TRINKET_FX[278304] && WL.TRINKET_FX[278304].proc;
     T.ok(g && g.equip.sp === 35 && g.equip.vs.elemental === 1, 'Old Gloomlurker Eye: +35 against Elementals');
-    T.ok(p && p.kind === 'dmg' && p.min === 123 && p.max === 185 && p.school.join() === 'nature,arcane' && p.vs.elf === 3 && p.ppm === 2 && p.minCast === 1.5, 'Prism of Duality: 123–185 Nature or Arcane, ×3 against Elves, 2 a minute on cast time (a guess)');
+    T.ok(p && p.kind === 'dmg' && p.min === 123 && p.max === 185 && p.school.join() === 'nature,arcane' && p.vs.elf === 3 && p.ppm === 2.6 && p.minCast === 1.5, 'Prism of Duality: 123–185 Nature or Arcane, ×3 against Elves, 2.6 a minute on cast time (round 388; 2 before, a guess)');
     var s = WL.ITEM_FX[278229] && WL.ITEM_FX[278229].proc;
     T.ok(s && s.kind === 'ppmCast' && s.min === 82 && s.max === 114 && s.school === 'shadow' && s.vs.undead === 3 && s.icd === 1 && !s.mana, 'Soulrip Staff: 82–114 Shadow, ×3 against Undead, 1 s cooldown, the drained mana not counted');
-    [[278221, 'mainHand', 12], [278254, 'feet', 19], [278504, 'neck', 23]].forEach(function (x) {
+    [[278221, 'mainHand', 26], [278254, 'feet', 19], [278504, 'neck', 30]].forEach(function (x) {
       var f = WL.ITEM_FX[x[0]]; T.ok(f && f.slot === x[1] && f.equip.sp === x[2] && f.equip.vs.undead === 1, f.name + ': +' + x[2] + ' against Undead (' + x[1] + ')');
     });
     var d = WL.SET_FX[2100], sg = WL.SET_FX[241];
@@ -49,8 +49,8 @@
     // Dreambound's chest; item scan of round 360); Onyxia's Lair before, by guess
     T.ok(WL.ITEMS[278419].raid === 'Hyjal Summit' && WL.ITEMS[278504].raid === 'Hyjal Summit' && WL.ITEMS[278476].raid === 'Hyjal Summit', 'raids: Old Gloomlurker Eye, Gharalis\' Nightmare and Bark of the Scale Hyjal Summit (Bark of the Scale: Dreambound Cache, 2026-12-15; Onyxia\'s Lair before, by guess)');
     var pend = Object.keys(WL.ITEMS).filter(function (id) { return WL.ITEMS[id].raid === 'Pending'; });
-    T.ok(WL.ITEMS[278304].raid === 'Hyjal Summit' && WL.ITEMS[278254].raid === 'Hyjal Summit' && pend.length >= 1 && pend.every(function (id) { return +id >= 278000 && +id < 280000 && WL.ITEMS[id].quality === 'epic' && !WL.ITEMS[id].src; }),
-      'the raids\' loot whose raid is not known yet: raid "Pending" (' + pend.length + ' items; Prism of Duality and Footwraps of the Fallen Watch, known since the second scan of 2026-12-10, are Hyjal Summit)');
+    T.ok(WL.ITEMS[278304].raid === 'Hyjal Summit' && WL.ITEMS[278254].raid === 'Hyjal Summit' && !pend.length,
+      'no raid loot with an unknown raid ("Pending") is left (round 394: ' + pend.length + ' items; Prism of Duality and Footwraps of the Fallen Watch, known since the second scan of 2026-12-10, are Hyjal Summit)');
     T.ok(WL.ITEM_SETS[241] &&WL.ITEM_SETS[241].items.indexOf(278476) >= 0 && WL.ITEM_SETS[241].items.indexOf(17064) >= 0, 'Scale of the Gods lists both pieces');
     T.ok(WL.pickSchool(['nature', 'arcane'], 0.2) === 'nature' && WL.pickSchool(['nature', 'arcane'], 0.7) === 'arcane' && WL.pickSchool(['nature', 'arcane'], 0.999999) === 'arcane' && WL.pickSchool('fire', 0.5) === 'fire', 'pickSchool: half each');
     T.ok(WL.schoolName(['nature', 'arcane']) === 'Nature or Arcane' && WL.schoolName('shadow') === 'Shadow', 'schoolName');
@@ -61,7 +61,7 @@
 
   T.run('round 333: spell power against a kind of enemy [A150]', function () {
     T.group('round 333: spell power against a kind of enemy');
-    [[{ neck: 278504 }, 'undead', 23, "Gharalis' Nightmare"], [{ feet: 278254 }, 'undead', 19, 'Footwraps of the Fallen Watch'], [{ mainHand: 278221 }, 'undead', 12, 'Eventide Blade'],
+    [[{ neck: 278504 }, 'undead', 30, "Gharalis' Nightmare (23 before 2026-12-25)"], [{ feet: 278254 }, 'undead', 19, 'Footwraps of the Fallen Watch'], [{ mainHand: 278221 }, 'undead', 26, 'Eventide Blade (12 before 2026-12-25)'],
       [{ trinket1: 278419 }, 'elemental', 35, 'Old Gloomlurker Eye'], [dh(4), 'demon', 21, 'Demonheart Raiment, 4 pieces'], [dh(6), 'satyr', 21, 'Demonheart Raiment, 6 pieces, a Satyr (a Demon)'],
       [{ trinket1: 278476, trinket2: 17064 }, 'dragonkin', 119, 'Scale of the Gods, both (round 366: 33 + 33 + the set\'s 53)'], [{ feet: 278976 }, 'humanoid', 30, 'Footpads of Final Judgment (round 362)']].forEach(function (x) {
       T.near(sp(x[0], x[1]) - sp(x[0], ''), x[2], 1e-9, x[3] + ': +' + x[2] + ' against ' + x[1] + ', nothing without a boss type');

@@ -61,7 +61,8 @@
     T.eq(rw.bySpell.wrack.ticks, nLog, 'and they are dealt: the Wrack ticks counted = the Wrack ticks in the log (' + nLog + ')');
 
     T.group('off: bit for bit as before round 291');
-    T.eq(roff.dps, 737.0297441868174, 'Wrack DS, deterministic 120 s fight, seed 3: the DPS of the engine before round 291');
+    // round 391 changed the damage of Corruption and Bane of Agony (not a clip or a cast): 737.0297441868174 and 18880.849072 until then, checked on v294
+    T.near(roff.dps, 742.2180719009834, 1e-9, 'Wrack DS, deterministic 120 s fight, seed 3: the pinned DPS');
     T.eq(roff.clipped + ' / ' + roff.log.length, '13 / 397', '… the same 13 clips and 397 log lines');
     var hm = WL.ITEM_FX[13937], d20; delete WL.ITEM_FX[13937];   // round 300: without Headmaster's Charge's Use (+20 Intellect), as it was then
     var c20 = off(WL.pageDefaultConfig()); c20.extra = { critPct: 3 / 60 };   // round 303: the Orc's −3 Intellect takes 0.05% crit since then; given back here
@@ -83,19 +84,19 @@
     [WL.ITEMS[13937].stats, WL.ENCHANTS[7662].stats].forEach(function (st) { Object.keys(st).forEach(function (k) { x.sums[k] = (x.sums[k] || 0) + st[k]; }); });
     WL.PRE_BIS_GEAR.wrack_ds = x;
     try { d20 = dpsList(b316, c20, 20); } finally { if (hm) WL.ITEM_FX[13937] = hm; WL.PRE_BIS_GEAR.wrack_ds = keep; }
-    T.eq(d20.reduce(function (a, x) { return a + x; }, 0).toFixed(6), '18880.849072', 'Wrack DS, page defaults, 20 fights: the same sum of DPS as before round 291');
+    T.eq(d20.reduce(function (a, x) { return a + x; }, 0).toFixed(6), '18946.769868', 'Wrack DS, page defaults, 20 fights: the pinned sum of DPS');
     ['demo_pact_succ_sb', 'demo_pact_fire', 'destro_incin_succ', 'destro_incin_ds'].forEach(function (k) {
       var bk = sheet(k), a = dpsList(bk, WL.pageDefaultConfig(), 30), z = dpsList(bk, off(WL.pageDefaultConfig()), 30);
       T.ok(a.every(function (x, j) { return x === z[j]; }), k + ': on and off fight the same (it cuts no channel)');
     });
 
     T.group('unchanged: health and timeline clips, the recast after tick N');
-    // round 119's fixture: a Hellfire forced by the timeline with too little health stops before the tick that would kill you
+    // round 119's fixture: a Hellfire on the timeline with too little health (round 383: it waits; before, it stopped before the tick that would kill you)
     var bh = { key: 't291h', short: 't', name: 't', notes: '', talents: {}, pet: null, sacrifice: null, oil: 'none', rotation: ['hellfire'], timeline: [{ t: 20, k: 'hellfire' }] };
     var hc = function (c) { c.fight.healAmount = 0; c.fight.targets = 3; };
     var h1 = WL.simulateOnce(bh, 'human', det(hc), { seed: 3, duration: 60, log: true }), h0 = WL.simulateOnce(bh, 'human', det(function (c) { hc(c); off(c); }), { seed: 3, duration: 60, log: true });
-    var hClip = function (r) { return r.log.filter(function (e) { return e.type === 'clip' && e.for === 'health'; }).map(function (e) { return e.t; }).join(); };
-    T.ok(hClip(h1) !== '' && hClip(h1) === hClip(h0) && h1.dps === h0.dps, 'Hellfire stopped before a tick would kill you: on the tick, the same with the setting on and off (at ' + hClip(h1) + ' s)');
+    var hHell = function (r) { return r.log.filter(function (e) { return e.spell === 'hellfire' && (e.type === 'cast' || e.type === 'clip'); }).map(function (e) { return e.type + ' ' + e.t; }).join(); };
+    T.ok(/^cast [\d.]+$/.test(hHell(h1)) && hHell(h1) === hHell(h0) && h1.dps === h0.dps && h1.health.min > 0, 'Hellfire with too little health: the same with the setting on and off (' + hHell(h1) + ')');
     var w5 = sheet('wrack_ds'); w5.key = 't291r'; w5.rotation = ['wrack']; delete w5.actWhen; w5.params = Object.assign({}, w5.params, { wrack: { tick: 5 } });
     T.eq(once(w5, det(), 30).dps, once(w5, det(off), 30).dps, 'Wrack cast again on itself after its tick 5: the same with the setting on and off');
   });

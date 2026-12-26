@@ -55,11 +55,11 @@ Click a build for:
 - **Stats:** spell power (also Shadow / Fire only), hit, crit, haste, Intellect, Spirit, Stamina, MP5, Spell Pierce;
   a **quick setup** bar above the build list switches between Phase 1 BiS gear (every build in its own Phase 1 best-in-slot list,
   raid loot included; the default), Realistic Pre-BiS and Max Pre-BiS (every build in its own pre-raid list, no raid items) and
-  Custom (your own gear, starting naked), and between the default and the
+  Custom (your own gear, kept in your browser), and between the default and the
   maximum set of buffs and consumables; **presets** (one "Presets ▾" list: load, save, delete) and **Restore all defaults** sit next to
   "Your character and the fight". Buffs are a compact grid; consumables one slot per group.
 - **Raid buffs:** Arcane Intellect, Mark of the Wild, Fortitude, Divine Spirit, Kings, Wisdom, Mana Spring (+ Restorative
-  Totems), Mana Tide, Innervate, Moonkin aura, Power Infusion.
+  Totems), Mana Tide, Innervate, Moonkin / Feral aura, Power Infusion.
 - **Boss debuffs:** Sunder / Expose Armor, Faerie Fire, Curse of Recklessness, another Warlock's Curse of the Elements,
   Judgement of Wisdom; boss armor and resistances.
 - **Consumables:** flasks, elixirs, food, drinks, weapon oils, Spellstone / Firestone, mana and Spellblasting potions,
@@ -115,12 +115,14 @@ Click a build for:
 
 ## Notice
 
-### Copyright
-Copyright © 2026 XNWLK. All rights reserved.
+### License
+Copyright © 2026 XNWLK. This project is free software under the GNU General Public License, version 3 (GPL-3.0): you may
+use, change and share it, and a version you share must come under the same license, with its source code. The full text
+is in [LICENSE](LICENSE). It comes without any warranty.
 
-This repository has no open-source license. You may view it and fork it on GitHub as GitHub's Terms of Service
-allow. Copying, modifying, redistributing or reusing the code or documentation elsewhere requires the author's
-permission — ask by opening an issue.
+The license covers Xn's own work only: the code and the documentation. Blizzard's icons, names, tooltip text and game
+data, and the data gathered from Wowhead (in `art/items/`, `data/`, `research/` and `tools/item-patch-*.json`), are not
+covered by it. Parts that come from another project are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ### Fan project
 This is an unofficial fan-made tool. It is not affiliated with, endorsed by or sponsored by Blizzard Entertainment or
@@ -130,8 +132,8 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks or registe
 Entertainment, Inc. in the U.S. and/or other countries. Game content shown or used by this tool — spell, talent and
 item names, tooltip text, numbers and icons — belongs to its respective owners and is used for reference only.
 
-Game data was gathered from Wowhead and from measurements in the game. No Wowhead data files are included in this
-repository.
+Game data was gathered from Wowhead and from measurements in the game. The item, spell and
+tooltip data in `data/` and the notes in `research/` come from there.
 
 ### No warranty
 The simulator is provided "as is", without warranty of any kind. Its results are estimates built on documented

@@ -73,42 +73,53 @@ WL.ZONE_TYPES = [
   { key: 'snowy', name: 'Snowy' }, { key: 'volcanic', name: 'Volcanic' }, { key: 'desert', name: 'Desert' },
   { key: 'wasteland', name: 'Wasteland' }, { key: 'haunted', name: 'Haunted' }, { key: 'city', name: 'Stronghold / City' },
 ];
-// Is the boss of this type (its own key, or the creature type it belongs to)?
+// Round 394 (user: "since we can have multiple biomes and multiple boss types, give me an option to select multiple of those"):
+// fight.bossType and fight.zone hold any number of keys, comma-separated ('demon,undead'); one key or '' as before. [A113]
+WL.kindList = function (v) { return (Array.isArray(v) ? v : String(v || '').split(',')).filter(function (k) { return !!k; }); };
+// … the keys of a list (WL.BOSS_TYPES / WL.ZONE_TYPES) in that list's order, as it is stored; keys it does not have are left out
+WL.kindValue = function (list, keys) { return list.filter(function (x) { return x.key && keys.indexOf(x.key) >= 0; }).map(function (x) { return x.key; }).join(','); };
+WL.kindNames = function (list, v) { var l = WL.kindList(v); return list.filter(function (x) { return x.key && l.indexOf(x.key) >= 0; }).map(function (x) { return x.name; }); };
+// Is the boss of this type (one of its own keys, or the creature type one belongs to)?
 WL.bossIs = function (cfg, type) {
-  var k = cfg && cfg.fight && cfg.fight.bossType; if (!k) return false;
-  if (k === type) return true;
-  var b = WL.BOSS_TYPES.filter(function (x) { return x.key === k; })[0];
-  return !!(b && b.is === type);
+  return !!type && WL.kindList(cfg && cfg.fight && cfg.fight.bossType).some(function (k) {
+    return k === type || WL.BOSS_TYPES.some(function (x) { return x.key === k && x.is === type; });
+  });
 };
+// Is the fight in this kind of area?
+WL.inZone = function (cfg, zone) { return !!zone && WL.kindList(cfg && cfg.fight && cfg.fight.zone).indexOf(zone) >= 0; };
 // Does a use / proc effect count in this fight (round 241: onlyVs needs one of its vs types; anything else always)?
 WL.fxOn = function (cfg, o) {
   return !(o && o.onlyVs && o.vs) || Object.keys(o.vs).some(function (k) { return WL.bossIs(cfg, k); });
 };
+// Round 377 (user: "implement time of day in the fight settings. let the default be day"): fight.timeOfDay; an equip effect with
+// night: 1 counts only at night (Moonwoven Leggings). Anything but 'night' is day (old saves and codes have no such setting).
+WL.TIMES_OF_DAY = [{ key: 'day', name: 'Day' }, { key: 'night', name: 'Night' }];
+WL.isNight = function (cfg) { return !!(cfg && cfg.fight && cfg.fight.timeOfDay === 'night'); };
 // The multiplier of an effect's vs / zones conditions in this fight (1 = none apply; 0 = an onlyVs effect that does not count).
-// Is the fight in this kind of area? fight.zone is one zone key or several joined by commas (v3.html, 2026-12-21, user:
-// "the zone settings should be a multi select ... letting the user select any number of combinations"); '' = not set.
-WL.zoneIs = function (cfg, k) {
-  var z = cfg && cfg.fight && cfg.fight.zone;
-  return !!z && !!k && String(z).split(',').indexOf(k) >= 0;
-};
 WL.fxMult = function (cfg, o) {
   if (!WL.fxOn(cfg, o)) return 0;
-  var m = 1;
+  var m = 1, up = 1, down = 1;
   if (o && o.vs) Object.keys(o.vs).forEach(function (k) { if (WL.bossIs(cfg, k)) m = Math.max(m, o.vs[k]); });
-  // the fight's zones that the effect names: the largest of their multipliers (Forest and Grassland both set must not
-  // count a "forest or grassland" bonus twice); one zone: as before
-  var zm = null;
-  if (o && o.zones) Object.keys(o.zones).forEach(function (k) { if (WL.zoneIs(cfg, k)) zm = zm == null ? o.zones[k] : Math.max(zm, o.zones[k]); });
-  if (zm != null) m *= zm;
-  return m;
+  // several areas at once: an effect doubled in two of them is doubled once (as with vs), and one halved in a third is halved too
+  if (o && o.zones) Object.keys(o.zones).forEach(function (k) { if (WL.inZone(cfg, k)) { up = Math.max(up, o.zones[k]); down = Math.min(down, o.zones[k]); } });
+  return m * up * down;
 };
 // Does an equip effect's condition hold (no condition = always)?
 WL.fxHolds = function (cfg, o) {
   if (o.vs && !Object.keys(o.vs).some(function (k) { return WL.bossIs(cfg, k); })) return false;
-  if (o.zones && !Object.keys(o.zones).some(function (k) { return o.zones[k] && WL.zoneIs(cfg, k); })) return false;
+  if (o.zones && !Object.keys(o.zones).some(function (k) { return o.zones[k] && WL.inZone(cfg, k); })) return false;
+  if (o.night && !WL.isNight(cfg)) return false;
+  if (o.still && !(WL.stillShare(cfg, o.still) > 0)) return false;
   return true;
 };
+// Round 377: the share of the fight in which you have not moved for `secs` s (Legwraps of Gathering Flame). 1 without movement
+// (the default); with it (fight.moveEvery / moveDuration) the time in each interval after the move and those seconds.
+WL.stillShare = function (cfg, secs) {
+  var f = (cfg && cfg.fight) || {}, ev = +f.moveEvery || 0, du = +f.moveDuration || 0;
+  return ev > 0 && du > 0 ? Math.max(0, (ev - du - secs) / ev) : 1;
+};
 
+// aoe (round 390): its hit lands on every enemy of the fight, each with its own rolls ("all enemies in front of you", "in a 5 yard radius").
 WL.TRINKET_FX = {
   18820:  { name: 'Talisman of Ephemeral Power',        use: { kind: 'sp', sp: 175, duration: 15, cd: 90 } },
   23046:  { name: 'The Restrained Essence of Sapphiron', use: { kind: 'sp', sp: 130, duration: 20, cd: 120 } },   // + 40 spell power always (item stats)
@@ -122,9 +133,9 @@ WL.TRINKET_FX = {
   272439: { name: 'Serenity Field',                     use: { kind: 'spi', spi: 72, duration: 15, cd: 360 } },   // round 306 (user, 2026-11-30): 6 min, as its tooltip says; 90 s before
   23027:  { name: 'Warmth of Forgiveness',              use: { kind: 'mana', amount: 500, cd: 180 } },
   20525:  { name: 'Earthen Sigil',                      use: { kind: 'mana', amount: 400, cd: 180 } },   // "over 10 sec": counted at once
-  21891:  { name: 'Shard of the Fallen Star',           use: { kind: 'dmg', min: 400, max: 442, school: 'fire', cd: 180 } },
-  13171:  { name: "Smokey's Lighter",                   use: { kind: 'dmg', min: 210, max: 210, school: 'fire', cd: 90, vs: { plant: 2 } } },
-  744:    { name: "Thunderbrew's Boot Flask",           use: { kind: 'dmg', min: 375, max: 375, school: 'fire', cd: 300, vs: { plant: 2 } } },   // 75 every 1 s for 5 s, counted as one hit
+  21891:  { name: 'Shard of the Fallen Star',           use: { kind: 'dmg', aoe: true, min: 400, max: 442, school: 'fire', cd: 180 } },
+  13171:  { name: "Smokey's Lighter",                   use: { kind: 'dmg', aoe: true, min: 210, max: 210, school: 'fire', cd: 90, vs: { plant: 2 } } },
+  744:    { name: "Thunderbrew's Boot Flask",           use: { kind: 'dmg', aoe: true, min: 375, max: 375, school: 'fire', cd: 300, vs: { plant: 2 } } },   // 75 every 1 s for 5 s, counted as one hit
   10587:  { name: 'Goblin Bomb Dispenser',              use: { kind: 'dmg', min: 315, max: 385, school: 'fire', cd: 600 } },
   219345: { name: 'Infernal Lasso',                     use: { kind: 'dmg', min: 504, max: 504, school: 'fire', cd: 300 } },   // 504 over 12 s, counted as one hit
   274760: { name: 'Everlook Delivery Bot',              use: { kind: 'dmgAfter', min: 467, max: 467, school: 'fire', casts: 7, cd: 300, castsZones: { snowy: 0.5 } } },   // "after 6 to 8 spells": 7; halved in Snowy areas: 3 or 4
@@ -133,8 +144,8 @@ WL.TRINKET_FX = {
   13968:  { name: 'Eye of the Beast',                   use: { kind: 'hit', pct: 7, duration: 20, cd: 300 } },   // + 1% spell crit always
   274615: { name: 'Heart of the Primeval',              use: { kind: 'sp', sp: 19, duration: 30, cd: 360 } },
   13382:  { name: 'Cannonball Runner',                  use: { kind: 'dmgOver', min: 85, max: 139, school: 'holy', shots: 10, every: 1, cd: 300, vs: { undead: 2 }, summon: 'Scarlet Cannon' } },   // a cannon for 10 s, Cannon Fire = 1 s cast [A113]
-  10577:  { name: 'Goblin Mortar',                      use: { kind: 'dmg', min: 393, max: 531, school: 'fire', cd: 600 } },
-  260802: { name: 'EZ-Thro Bronze Mortar',              use: { kind: 'dmg', min: 85, max: 115, school: 'fire', cd: 600 } },
+  10577:  { name: 'Goblin Mortar',                      use: { kind: 'dmg', aoe: true, min: 393, max: 531, school: 'fire', cd: 600 } },
+  260802: { name: 'EZ-Thro Bronze Mortar',              use: { kind: 'dmg', aoe: true, min: 85, max: 115, school: 'fire', cd: 600 } },
   22268:  { name: 'Draconic Infused Emblem',            proc: { kind: 'sp', chancePct: 8, sp: 35, duration: 10, vs: { dragonkin: 2 }, onCurse: true, areaCastPerTarget: true, perTarget: true, oneBuff: true } },   // perTarget: round 314 (a public combat-log study: 7.99% on each landed harmful spell hit, 735,654 lone landings; every Warlock spell rolls once where it lands, by its hit or by its debuff, never on a tick) — a landing on an extra target rolls it too (rounds 209–313: your casts on the boss only)   // areaCastPerTarget: round 277 (user: "yes add both"; public evidence notes of live-realm combat logs, Forever, 2026-11-27): Rain of Fire's cast rolls it once per enemy in its area (1 − 0.92ⁿ a cast; 0 of 862 pulses); 7.84% over 1,480 wearers (Warlocks 7.55%), kept at 8%   // onCurse: Round 273 (user: "yes add curses"; a Warcraft Logs report, Forever, Stratholme, one Warlock wearer: Curse of the Elements procced it 8 ms after its cast): "on harmful spellcast" — your curse casts roll it too (Curse of the Elements, Bane of Havoc's cast)   // 8% per damaging cast, no internal cooldown (user, round 216: "draconic infused emblem is an 8% proc with no ICD. i just learned that"; was 100% + 75 s, rounds 209 / 211) [A113]
   // Bolt's Charged Eyeball: "to you or your current target" [A113]; round 229 (user, via a combat log of 210 procs, 2026-11-17):
   // 68% the target, 32% you; 3.0 s cooldown and ~14% per tick confirmed. Round 265 (user: "yes change it to 26"; public
@@ -195,15 +206,16 @@ WL.TRINKET_FX = {
   // Use (stealth detection) does nothing here, its Nature resistance neither.
   278419: { name: 'Old Gloomlurker Eye',                equip: { sp: 35, vs: { elemental: 1 } } },
   // Prism of Duality (Hyjal Summit, + 1.2% spell hit as item stats): "Chance on harmful spellcast to deal 123 to 185 Nature or
-  // Arcane damage. Deals 3 times as much damage to Elves. (100ms cooldown)". No rate is known: 2 a minute on cast time, at
-  // least 1.5 s, is a GUESS (the measured items of this kind run 1.8–2.0: Blade of Eternal Darkness, Kindling Stave, Lord
+  // Arcane damage. Deals 3 times as much damage to Elves. (100ms cooldown)". Its rate runs on cast time, at least 1.5 s; rounds
+  // 333-387: 2 a minute, a GUESS (the measured items of this kind run 1.8–2.0: Blade of Eternal Darkness, Kindling Stave, Lord
   // Sakrasis' Scepter). Once per enemy a spell lands on. Each proc is Nature or Arcane at random (half each): Curse of the
   // Elements only on the Arcane ones.
   // Round 363 (2026-12-16, a public combat-log study, EV-0297; Xn: "make it so curses dont roll it"): curses and Bane of Doom
   // never roll it (0 of 496 lone landings: Curse of the Elements 0 of 125, Curse of Recklessness 0 of 49, Bane of Doom 0 of 66 …);
   // dots that land with damage over time do (Corruption, Wrack, Bane of Agony, Siphon Life). Rounds 333–362: onCurse (curses
-  // rolled it). The rate stays the sim's 2 a minute (Xn, 2026-12-13: keep our implementation; the study reads 2.8). [A154]
-  278304: { name: 'Prism of Duality',                   proc: { kind: 'dmg', ppm: 2, minCast: 1.5, icd: 0.1, min: 123, max: 185, school: ['nature', 'arcane'], vs: { elf: 3 }, perTarget: true, noRoll: { baneOfDoom: 1 } } },
+  // rolled it). The rate stayed the sim's 2 a minute (Xn, 2026-12-13).
+  // Round 388 (Xn, 2026-12-22): 2.6 a minute, as the study now measures it (8,850 procs of 90 casters; Warlocks alone 2.75). [A154]
+  278304: { name: 'Prism of Duality',                   proc: { kind: 'dmg', rollsRev: true, ppm: 2.6, minCast: 1.5, icd: 0.1, min: 123, max: 185, school: ['nature', 'arcane'], vs: { elf: 3 }, perTarget: true, noRoll: { baneOfDoom: 1 } } },
   // Round 366 (2026-12-18, user: "wild god's blessing … and bark of the scale are missing in the trinkets. maybe more are missing?
   // check"; Wowhead Forever tooltips read again 2026-12-18):
   // Wild God's Blessing (Hyjal Summit, Valdrus Blackthorne): "Increases damage done to Beasts by magical spells and effects by up
@@ -222,7 +234,7 @@ WL.TRINKET_FX = {
   // that launched the landing, at least 1.5 s, a GUESS. "Harmful spell casts" as the Scented Runewood Brooch's: curses roll it too
   // (onCurse), once per enemy a spell lands on (perTarget). Shadowflame: Shadow or Fire at random (half each, Prism's style;
   // Curse of the Elements counts on both). The Right Tusk is its melee twin (not for Warlocks).
-  278990: { name: 'Left Tusk of Umbrinoth',             proc: { kind: 'dmg', ppm: 2, minCast: 1.5, icd: 0.1, min: 368, max: 416, school: ['shadow', 'fire'], vs: { demon: 1 }, onlyVs: true, onCurse: true, perTarget: true } },
+  278990: { name: 'Left Tusk of Umbrinoth',             proc: { kind: 'dmg', rollsRev: true, ppm: 2, minCast: 1.5, icd: 0.1, min: 368, max: 416, school: ['shadow', 'fire'], vs: { demon: 1 }, onlyVs: true, onCurse: true, perTarget: true } },
 };
 // Not here (no effect on a Warlock's damage in the sim): threat, defence, resistance, movement and utility trinkets, pets of
 // their own (the Mechanical and Mithril dragonlings, Vanquished Tentacle; round 332: the Arcanite Dragonling is simulated, as
@@ -236,7 +248,7 @@ WL.trinketEquipFx = function (cfg) {
   var items = WL.equippedItemFx(cfg).filter(function (x) { return x.fx.equip && !x.fx.use; });   // an item with a use is already in equippedTrinkets
   return WL.equippedTrinkets(cfg).concat(items).map(function (x) { return { name: x.fx.name, equip: x.fx.equip }; }).concat(WL.setEquipFx(cfg))
     .filter(function (x) { return x.equip && WL.fxHolds(cfg, x.equip); })
-    .map(function (x) { var e = x.equip; return { name: x.name, sp: e.sp || 0, pierce: e.pierce || 0, spellPen: e.spellPen || 0, mp5: e.mp5 || 0, petMp5: e.petMp5 || 0, pet: e.pet || null }; });
+    .map(function (x) { var e = x.equip; return { name: x.name, sp: (e.sp || 0) * (e.still ? WL.stillShare(cfg, e.still) : 1), critPct: e.critPct || 0, belowPct: e.belowPct || 0, pierce: e.pierce || 0, spellPen: e.spellPen || 0, mp5: e.mp5 || 0, petMp5: e.petMp5 || 0, pet: e.pet || null }; });
 };
 
 // Set bonuses with an effect in the fight (round 210, user: "start implementing the set bonuses for phase 1 items"). [A116]
@@ -263,7 +275,8 @@ WL.trinketEquipFx = function (cfg) {
 // only melees), Dreadmist's / Deathmist's heal (healing), anything defensive.
 // Round 333 [A150]: equipAt = { pieces worn: { sp, vs } } — spell power that counts only against that kind of enemy (like a
 // trinket's equip effect: WL.trinketEquipFx below adds it); tapAt = { pieces worn: pct } — Life Tap gives pct % more mana at
-// the same health cost (WL.gearTapPct). Neither is a proc: WL.equippedSetFx leaves them out.
+// the same health cost (WL.gearTapPct). Round 379: castAt = { pieces worn: { spell: s } } — that spell casts s seconds faster
+// (WL.gearCastRed). None of these is a proc: WL.equippedSetFx leaves them out.
 WL.SET_FX = {
   // Round 244: 13.9% (13.93% [12.97, 14.89] in 5,793 landings of five wearers, one a Warlock; rounds 210–243: 100%, Wowhead's
   // listed chance). By spell 11–19%, not following cast time. Rain of Fire damage, Bane of Havoc and ticks never roll it.
@@ -293,6 +306,20 @@ WL.SET_FX = {
   // Scale of the Gods (Onyxia's Lair: Bark of the Scale + Shard of the Scale): (2) "Increases damage done to Dragonkin by
   // magical spells and effects by up to 53" → 53 spell power against Dragonkin; its +10 all resistances does nothing here.
   241:  { name: 'Scale of the Gods', pieces: [278476, 17064], at: {}, equipAt: { 2: { sp: 53, vs: { dragonkin: 1 } } } },
+  // Round 379 (Xn: "make those three changes") [A156]: the PvP sets' "Reduces the casting time of your Immolate spell by 0.2 sec" (spell
+  // 23047): 4 pieces of the blue Premier sets, 3 of the epic ones. castAt = { pieces worn: { spell: seconds off its cast time } },
+  // before haste and on top of Bane. Their spell power and Stamina are item-set stats (data/item-db.js).
+  345: { name: "Champion's Threads", pieces: [272548, 272549, 272552, 272553, 272630, 272643], at: {}, castAt: { 4: { immolate: 0.2 } } },
+  346: { name: "Lieutenant Commander's Threads", pieces: [272657, 272671, 272794, 272796, 272800, 272801], at: {}, castAt: { 4: { immolate: 0.2 } } },
+  391: { name: "Warlord's Threads", pieces: [272554, 272556, 272558, 272559, 272560, 272561], at: {}, castAt: { 3: { immolate: 0.2 } } },
+  392: { name: "Field Marshal's Threads", pieces: [272802, 272803, 272804, 272805, 272807, 272808], at: {}, castAt: { 3: { immolate: 0.2 } } },
+  1734: { name: "Warlord's Threads", pieces: [231588, 231589, 231590, 231591, 231592, 231593], at: {}, castAt: { 3: { immolate: 0.2 } } },
+  1746: { name: "Field Marshal's Threads", pieces: [231582, 231583, 231584, 231585, 231586, 231587], at: {}, castAt: { 3: { immolate: 0.2 } } },
+  // Round 390: the original blue rank sets (Phase 9, not in the game) carry the same bonus.
+  541: { name: "Champion's Dreadgear", pieces: [22855, 22865, 22881, 22884, 23255, 23256], at: {}, castAt: { 4: { immolate: 0.2 } } },
+  547: { name: "Lieutenant Commander's Dreadgear", pieces: [23282, 23283, 23296, 23297, 23310, 23311], at: {}, castAt: { 4: { immolate: 0.2 } } },
+  1760: { name: "Champion's Threads", pieces: [227090, 227092, 227094, 227097, 227098, 227099], at: {}, castAt: { 4: { immolate: 0.2 } } },
+  1774: { name: "Lieutenant Commander's Threads", pieces: [227091, 227093, 227095, 227096, 227100, 227101], at: {}, castAt: { 4: { immolate: 0.2 } } },
 };
 // Round 244: the 5-piece's Arcane Elemental (1324322) only melees — a physical swing every 2.0 s for about 20 s, each hit about
 // 0.62 × 2 s of the creature auto-attack DPS for your level before armor, no spell power — after a 0.95-a-minute roll on cast
@@ -335,10 +362,23 @@ WL.setEquipFx = function (cfg) {
   return out;
 };
 // Life Tap's extra mana in % from the sets you wear (Demonheart Raiment 5: 20).
+// Round 390: what +20% mana from Life Tap (Demonheart Raiment 5) is roughly worth in spell power, per build (4,000 fights each, Phase 1 BiS:
+// +16.7 / +13.6 / +7.3 / +1.6 / 0.0 DPS), for the estimates of a gear swap; another build: the middle. The fights always counted it.
+WL.TAP_ABOUT = { about: 9, by: { destro_incin_ds: 19, destro_incin_succ: 16, demo_pact_fire: 9, wrack_ds: 2, demo_pact_succ_sb: 0 } };
+WL.gearTapWorth = function (cfg, build) {
+  var p = WL.gearTapPct(cfg), k = build && (build.gearOf || build.key), v = WL.TAP_ABOUT.by[k];
+  return p ? p / 20 * (v != null ? v : WL.TAP_ABOUT.about) : 0;
+};
 WL.gearTapPct = function (cfg) {
   var n = WL.setPiecesWorn(cfg), pct = 0;
   Object.keys(n).forEach(function (sid) { var t = WL.SET_FX[sid].tapAt || {}; Object.keys(t).forEach(function (need) { if (n[sid] >= +need) pct += t[need]; }); });
   return pct;
+};
+// Round 379 [A156]: the seconds the sets you wear take off spell `key`'s cast time (the PvP sets: Immolate 0.2).
+WL.gearCastRed = function (cfg, key) {
+  var n = WL.setPiecesWorn(cfg), red = 0;
+  Object.keys(n).forEach(function (sid) { var t = WL.SET_FX[sid].castAt || {}; Object.keys(t).forEach(function (need) { if (n[sid] >= +need) red += t[need][key] || 0; }); });
+  return red;
 };
 // What the sim does with a set bonus (for the gear builder's list of sets).
 WL.setBonusNote = function (sid, b) {
@@ -347,6 +387,8 @@ WL.setBonusNote = function (sid, b) {
   // Round 333 [A150]: a bonus against a kind of enemy, Life Tap's mana (the text tells which of a step's bonuses it is)
   var eq = s && s.equipAt && s.equipAt[b.n], tap = s && s.tapAt && s.tapAt[b.n];
   if (eq && /when fighting|done to/.test(b.text || '')) return 'in the fight, only with Boss type ' + Object.keys(eq.vs).map(function (k) { var x = WL.BOSS_TYPES.filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; }).join(' / ') + ' (Fight & pets)';
+  var cr = s && s.castAt && s.castAt[b.n];
+  if (cr && /casting time/.test(b.text || '')) return 'in the fight: Immolate casts ' + cr.immolate + ' s faster (no real gain with Bane 5/5: its cast is as short as the global cooldown already)';
   if (tap && /Life Tap/.test(b.text || '')) return 'in the fight: Life Tap +' + tap + '% mana';
   if (fx) return 'in the fight' + (fx.chancePct === 100 ? ' (on every landed damaging cast)' : fx.ppm ? ' (' + fx.ppm + ' a minute on cast time)' : fx.onManaCast ? ' (' + fx.chancePct + '% per cast that costs mana)' : fx.chancePct ? ' (' + fx.chancePct + '% per landing)' : '');   // round 244; round 314: onManaCast
   if (b.stats) return '';
@@ -365,29 +407,41 @@ WL.setBonusNote = function (sid, b) {
 //            landing; round 250 (a live hotfix, the user): a channel tick that comes while it is up takes it — that one
 //            tick crits (an area tick on every target) and it is spent (engine/sim.js; rules from a public log study of
 //            Warcraft Logs reports, Forever 1.60.1.70862–70959, and the user's hotfix note of 2026-11-24).
+//            Round 387 (public evidence notes of live-realm combat logs): × WL.spellLevelShare of the spell (Rank 2 Shadow Bolt
+//            never triggers it), and an item's direct spell that does not crit rolls too when its spell level is near yours:
+//            rollsRev on the items whose hit has spell level 55 or 60 in the game files (Prism of Duality, Left Tusk of
+//            Umbrinoth, Blade of Eternal Darkness, Soulrip Staff; a Paladin item of that kind rolled 8.0% of 7,751). Not Kindling
+//            Stave (spell level 1) nor the on-use trinkets (none, or a guess would be needed).
 //   'dmg'    (round 241) a hit of min…max (school) like a trinket's: no spell power, your spell hit and crit (×1.5), Curse of
 //            the Elements on its schools — per landed damaging cast of yours (not your demon's), at combat.dismantleChancePct
 //            (a guess; chancePct when that is not set). vs / onlyVs as for trinkets.
 WL.ENCHANT_FX = {
   // about: its rough worth in spell power for sorting the list (measured on Demo Pact Shadow Bolt Succubus, default settings).
-  7942: { name: 'Grand Sorcerer', about: 44, proc: { kind: 'sp', chancePct: 7, sp: 70, mana: 400, duration: 20 } },          // 1231163 → 1231162 Righteous Blasting
-  7941: { name: 'Grand Arcanist', about: 73, proc: { kind: 'sp', chancePct: 7, sp: 140, mana: 400, duration: 20 } },         // 1231152 → 1231138 Righteous Fire (two-handed)
+  // by (round 390): the same, measured per build (8,000 fights each, about ±1.5; Orc, Phase 1 BiS): Revelation is worth almost nothing to
+  // Wrack DS (few direct hits), Grand Arcanist less there than on the other builds. Another build: `about`.
+  7942: { name: 'Grand Sorcerer', about: 44, by: { demo_pact_succ_sb: 45, demo_pact_fire: 61, destro_incin_succ: 56, destro_incin_ds: 55, wrack_ds: 35 }, proc: { kind: 'sp', chancePct: 7, sp: 70, mana: 400, duration: 20 } },          // 1231163 → 1231162 Righteous Blasting
+  7941: { name: 'Grand Arcanist', about: 73, by: { demo_pact_succ_sb: 82, demo_pact_fire: 100, destro_incin_succ: 92, destro_incin_ds: 91, wrack_ds: 60 }, proc: { kind: 'sp', chancePct: 7, sp: 140, mana: 400, duration: 20 } },         // 1231152 → 1231138 Righteous Fire (two-handed)
   // Round 244 (the user's pick "The small ones"; a public combat-log study, Warcraft Logs, Forever — LOW to MEDIUM confidence,
   // the study itself does not adopt the number): about 5.4% per damage spell of the wearer (9.5% on heals) against the
   // row's 35% (rounds 167–243). about: rescaled by its uptime (1 − 0.946⁴ ≈ 20% against 1 − 0.65⁴ ≈ 82%).
   // Round 314 (a public combat-log study of Insight wearers, Forever 1.60.1.71091–71139): 35% per landing (Chain Heal 33.6%
   // [26.0, 42.1] of 128, Wrath 36.2% of 105, the four spells 34.0% of 394; the row's 35%) once its 45 s cooldown has run out
   // (the smallest gap between two gains is 45.0 s), one roll per cast however many targets it reaches (a cast on an extra
-  // target is a cast of its own). The 5.4% of round 244 was the rate over every landing, cooldown included. Not simulated: a
-  // spell 40 or more levels under the wearer rolls nothing (every rank a level-60 Warlock casts is well within that). about:
+  // target is a cast of its own). The 5.4% of round 244 was the rate over every landing, cooldown included. Round 387: a low
+  // rank rolls less or not at all (WL.spellLevelShare; 0 gains in 1,217 landings of spells 40 or more levels under). about:
   // still ≈ 20% uptime (10 s up, then 45 s cooldown and about 3 casts to the next gain).
-  8216: { name: 'Insight',        about: 7,  proc: { kind: 'spiPct', chancePct: 35, cd: 45, pct: 100, duration: 10 } },       // 1248758 → 1299796
-  8217: { name: 'Revelation',     about: 33, proc: { kind: 'crit', pct: 100, duration: 15 } },                               // 1248806 → 1248808 (+100% crit, 15 s)
+  8216: { name: 'Insight',        about: 7,  by: { demo_pact_succ_sb: 0, demo_pact_fire: 3, destro_incin_succ: 5, destro_incin_ds: 5, wrack_ds: 1 },  proc: { kind: 'spiPct', chancePct: 35, lowRank: true, cd: 45, pct: 100, duration: 10 } },       // 1248758 → 1299796
+  8217: { name: 'Revelation',     about: 24, by: { demo_pact_succ_sb: 22, demo_pact_fire: 19, destro_incin_succ: 20, destro_incin_ds: 24, wrack_ds: 2 }, proc: { kind: 'crit', pct: 100, duration: 15 } },                               // 1248806 → 1248808 (+100% crit, 15 s); about: round 387, below Spell Power +30 on all five builds (−0.8 to −8.4 DPS, Wrack DS −23.4; was 33)
   // Round 241 (user: "implement everything") [A129]: Enchant Weapon - Dismantle (item 273590, spell 435481), "all spells and
   // attacks to sometimes deal 60 to 90 additional damage to mechanical creatures". Aura 435467 (all magic schools, "Aura proc
   // chance 100%", value 10) → 439164 Dismantle, 60–90 Nature; a second aura 442206 says 30%. The real chance is a server
   // script: 10% (the aura's value) is a GUESS, combat.dismantleChancePct. about 0: it works only against Mechanical.
   7210: { name: 'Dismantle',      about: 0,  proc: { kind: 'dmg', chancePct: 10, min: 60, max: 90, school: 'nature', vs: { mechanical: 1 }, onlyVs: true } },   // 435467 → 439164
+};
+// Round 390: an enchant effect's rough worth in spell power for a build (a copy of a built-in build: its base build's).
+WL.enchantAbout = function (id, build) {
+  var fx = WL.ENCHANT_FX[id], by = fx && fx.by, k = build && (build.gearOf || build.key);
+  return !fx ? 0 : by && k && by[k] != null ? by[k] : fx.about || 0;
 };
 // The weapon enchant of the gear builder with an effect here: [{ slot, id, fx }] (main hand; only while the builder is on).
 WL.equippedEnchantFx = function (cfg) {
@@ -399,7 +453,8 @@ WL.equippedEnchantFx = function (cfg) {
 };
 // Round 243 (the user's choice: "Chance 11% × (1 − 2C)") [A106]: Revelation's trigger chance in % for a non-periodic spell
 // that does not crit, at your crit chance critPct (%): combat.revelationChancePct × max(0, 1 − revelationCritFactor ×
-// crit). 0 from 50% crit on. A config without revelationCritFactor uses 1 (the rounds 167–242 formula).
+// crit). 0 from 50% crit on. A config without revelationCritFactor uses 1 (the rounds 167–242 formula). Round 387: × the
+// share of the spell's level (WL.spellLevelShare, data/spells.js; applied in engine/sim.js revRoll): Rank 2 Shadow Bolt never.
 WL.revelationChancePct = function (cb, critPct) {
   var f = cb && cb.revelationCritFactor != null ? cb.revelationCritFactor : 1;
   return ((cb && cb.revelationChancePct) || 0) * Math.max(0, 1 - f * (critPct || 0) / 100);
@@ -424,14 +479,30 @@ WL.revelationChancePct = function (cb, critPct) {
 // prepull (round 300): an on-use buff you put up before the pull that lasts the whole fight — { int, spi, sta }, counted once:
 // engine/stats.js adds it with your buffs (Blessing of Kings multiplies it; it stacks with everything). No global cooldown, no
 // cast in the fight, no setting, no shared cooldown. Not an item stat: the sheet (gear) values and the lists' sums leave it out.
+//   chancePct (round 390) instead of procsPerMin: that chance in % on each such landing, whatever the cast time (Searing Dagger: 100).
+//   ticks, every (round 390): a leech — min…max is one tick's damage, ticks of them every `every` s, no crit; a new proc on the same
+//             target restarts it (the ticks left are lost). Its damage is booked when it procs, only the ticks before the fight's end.
 WL.AREA_CAST_S = 1;   // round 314: the cast time an area channel's cast (Rain of Fire) is priced on, on each enemy (ppmCast items)
 WL.ITEM_FX = {
+  // Round 390 (user: "fix everything you find, even if the difference is small"): the low-level gear whose Wowhead Forever tooltip has an
+  // effect that did nothing here. Rates of the two leeches: a public combat-log study (Forever, 2026-12): Spire of Hakkar 1.85 a minute on cast
+  // time, at least 1.5 s (2,304 procs, 77 casters), Farraki Kris 1.75 (2,545 procs, 81 casters), rolled on each enemy a harmful spell of yours
+  // lands on. Their ticks are ASSUMED never to crit, and the healing is not counted. Spire: "steal 112 life over 8 sec", 4 ticks of 28 ASSUMED. Zum'rah's Vexing Cane
+  // (18082, a chance to summon a troll for 20 s) stays without its effect: neither its rate nor the troll's damage is known. [A127]
+  10844:  { name: 'Spire of Hakkar', slot: 'mainHand', about: 4, proc: { kind: 'ppmCast', procsPerMin: 1.85, minCast: 1.5, icd: 0.01, min: 28, max: 28, ticks: 4, every: 2, school: 'shadow' } },
+  274647: { name: 'Farraki Kris', slot: 'mainHand', about: 2, proc: { kind: 'ppmCast', procsPerMin: 1.75, minCast: 1.5, icd: 0.1, min: 19, max: 19, ticks: 3, every: 2, school: 'shadow' } },
+  273003: { name: 'Searing Dagger', slot: 'mainHand', about: 3, proc: { kind: 'ppmCast', chancePct: 100, minCast: 1.5, icd: 0.01, min: 7, max: 7, school: 'fire' } },   // "Harmful spell casts sear the target for 7 Fire damage"
+  9492:   { name: 'Electromagnetic Gigaflux Reactivator', slot: 'head', about: 1, use: { kind: 'dmg', aoe: true, min: 189, max: 209, school: 'nature', cd: 300 } },   // the barrier does nothing here
+  14134:  { name: 'Cloak of Fire', slot: 'back', about: 0, use: { kind: 'dmgOver', aoe: true, min: 25, max: 25, shots: 3, every: 5, school: 'fire', cd: 120, range: 10 } },   // "to all nearby enemies": within 10 yd (ASSUMED)
+  9397:   { name: 'Energy Cloak', slot: 'back', about: 2, use: { kind: 'mana', amount: 320, cd: 600 } },                 // 300 to 340
+  940:    { name: 'Robes of Insight', slot: 'chest', about: 6, use: { kind: 'costRed', amount: 200, duration: 12, cd: 600 } },
+  284042: { name: "Eluvi'tor", slot: 'mainHand', about: 0, use: { kind: 'spi', spi: 25, duration: 20, cd: 180 } },       // its health regeneration does nothing here
   // "Chance on landing a damaging spell to deal 112 Shadow damage and restore 104 mana to you. (100ms cooldown)".
   // Measured in game: 1.8 a minute on cast time (1.65 to 1.96), at least 1.5 s: 4.5% on an instant or a 1.5 s cast,
   // 9% on a 3 s cast; harmful spells that deal no damage roll too (Corruption, Bane of Agony, Wrack and curse casts:
   // 34 procs in 963 landings, 3.5%); DoT ticks never.
   17780: { name: 'Blade of Eternal Darkness', slot: 'mainHand', about: 7,   // about: its rough worth in spell power for the list (round 235: 3.6 to 10.2 by build, 4 × 1000 fights)
-           proc: { kind: 'ppmCast', procsPerMin: 1.8, minCast: 1.5, icd: 0.1, min: 112, max: 112, school: 'shadow', mana: 104, binary: 'engulfingShadows', areaCastPerTarget: true } },   // areaCastPerTarget: round 314 (a public combat-log study: "an area channel's cast landing on each enemy is priced on 1 s"; an area spell rolls once for each target) — Rain of Fire's cast rolls on each enemy in its area (rounds 235–313: the boss only)   // binary: round 277 (user: "yes add both"; public evidence notes of live-realm combat logs, Forever, 2026-11-27): Engulfing Shadows is fully resisted at the average share while the target has resistance left (41 of 99 casts, 39.8 expected), never partly, and takes no Spell Pierce bonus (0 of 484)
+           proc: { kind: 'ppmCast', rollsRev: true, procsPerMin: 1.8, minCast: 1.5, icd: 0.1, min: 112, max: 112, school: 'shadow', mana: 104, binary: 'engulfingShadows', areaCastPerTarget: true } },   // areaCastPerTarget: round 314 (a public combat-log study: "an area channel's cast landing on each enemy is priced on 1 s"; an area spell rolls once for each target) — Rain of Fire's cast rolls on each enemy in its area (rounds 235–313: the boss only)   // binary: round 277 (user: "yes add both"; public evidence notes of live-realm combat logs, Forever, 2026-11-27): Engulfing Shadows is fully resisted at the average share while the target has resistance left (41 of 99 casts, 39.8 expected), never partly, and takes no Spell Pierce bonus (0 of 484)
   // Round 265 (user: "do it anyway"; public evidence notes of live-realm combat logs, Forever 70888–71139, 2026-11-11 … 11-26,
   // 397 wearers) [A132]: Ignition, 60–81 Fire (×3 against Plants), rolled once per enemy a harmful spell of yours lands on,
   // 1.85 a minute on cast time, at least 1.5 s (fit 1.837, 1.810–1.865; Warlocks alone 1.800); 10 ms cooldown (one proc per
@@ -476,12 +547,12 @@ WL.ITEM_FX = {
   // Lord Sakrasis' Scepter (the game files' rate of that kind; Blade of Eternal Darkness and Kindling Stave measured 1.8–1.85).
   // The drained mana is not counted (it is taken from the target; whether it reaches you is not known). about: a guess.
   278229: { name: 'Soulrip Staff', slot: 'mainHand', about: 3,
-            proc: { kind: 'ppmCast', procsPerMin: 2, minCast: 1.5, icd: 1, min: 82, max: 114, school: 'shadow', vs: { undead: 3 } } },
+            proc: { kind: 'ppmCast', rollsRev: true, procsPerMin: 2, minCast: 1.5, icd: 1, min: 82, max: 114, school: 'shadow', vs: { undead: 3 } } },
   // Spell power against one kind of enemy (equip, like a trinket's; only with that Boss type in Fight & pets):
-  278221: { name: 'Eventide Blade', slot: 'mainHand', equip: { sp: 12, vs: { undead: 1 } } },               // Hyjal Summit, main hand
+  278221: { name: 'Eventide Blade', slot: 'mainHand', equip: { sp: 26, vs: { undead: 1 } } },               // Hyjal Summit, main hand (12 → 26: Wowhead Forever tooltip 2026-12-25)
   278254: { name: 'Footwraps of the Fallen Watch', slot: 'feet', equip: { sp: 19, vs: { undead: 1 } } },   // Hyjal Summit
   278976: { name: 'Footpads of Final Judgment', slot: 'feet', equip: { sp: 30, vs: { humanoid: 1 } } },   // Barrow Deeps (round 362, its tooltip: +30 damage done to Humanoids by magical spells and effects)
-  278504: { name: "Gharalis' Nightmare", slot: 'neck', equip: { sp: 23, vs: { undead: 1 } } },           // Hyjal Summit; + 42 attack power against Undead and Charm resistance do nothing here
+  278504: { name: "Gharalis' Nightmare", slot: 'neck', equip: { sp: 30, vs: { undead: 1 } } },           // Hyjal Summit; + 51 attack power against Undead and Charm resistance do nothing here (23 / 42 → 30 / 51: tooltip 2026-12-25)
   // Round 374 (a player: Footpads of Final Judgment's extra damage to Humanoids is missing from its tooltip; the user: "not all
   // items have their extra type dmg implemented"): every other item whose Wowhead Forever tooltip has "Equip: Increases damage
   // done to <type> by magical spells and effects by up to N" (data/item-tips.js, 2026-12-20). A two-hander counts in the main hand.
@@ -489,9 +560,21 @@ WL.ITEM_FX = {
   18346:  { name: 'Threadbare Trousers', slot: 'legs', equip: { sp: 23, vs: { undead: 1 } } },
   2169:   { name: 'Buzzer Blade', slot: 'mainHand', equip: { sp: 9, vs: { elemental: 1 } } },
   23084:  { name: 'Gloves of Undead Cleansing', slot: 'hands', equip: { sp: 18, vs: { undead: 1 } } },
-  278395: { name: 'Band of the Bound Wyrm', slot: 'finger', equip: { sp: 12, vs: { demon: 1 } } },
-  278454: { name: 'Astralthorn Dagger', slot: 'mainHand', equip: { sp: 14, vs: { elemental: 1 } } },
-  278541: { name: 'Vest of Unshackled Beasts', slot: 'chest', equip: { sp: 11, vs: { humanoid: 1 } } },
+  // Round 377 (Xn: "check if other items have additional effects we are not using"; Wowhead Forever tooltips, 2026-12-21):
+  // Darlissa's Embrace's Demon line; Legwraps of Gathering Flame's +15, doubled "when you have not moved for 5 sec"; Blackthorne
+  // Boots' crit against targets below 25% health (your spells' and item hits'; not your demon's: its crit follows your character
+  // sheet's) — about: its rough worth in spell power for the item lists; Fang of the Forlorn's and Black Horn Necklace's zone
+  // parts, which their item stats counted everywhere until then (tools/gen-items.js STATS_FIX).
+  278964: { name: "Darlissa's Embrace", slot: 'chest', equip: { sp: 35, vs: { demon: 1 } } },
+  278970: { name: 'Legwraps of Gathering Flame', slot: 'legs', equip: { sp: 15, still: 5 } },
+  278203: { name: 'Moonwoven Leggings', slot: 'legs', equip: { sp: 7, night: 1 } },   // "+7 … This effect is doubled at Night"
+  278501: { name: 'Blackthorne Boots', slot: 'feet', about: 15, equip: { critPct: 6, belowPct: 25 } },
+  278223: { name: 'Fang of the Forlorn', slot: 'mainHand', equip: { sp: 6, zones: { snowy: 1 } } },
+  279863: { name: 'Black Horn Necklace', slot: 'neck', equip: { sp: 4, zones: { city: 1 } } },
+  279892: { name: 'Wisdom of Ursol', slot: 'back', equip: { mp5: 4, zones: { forest: 1 } } },   // round 383: "Restores 4 Mana per 5 sec in Forest and Grassland areas"
+  278395: { name: 'Band of the Bound Wyrm', slot: 'finger', equip: { sp: 28, vs: { demon: 1 } } },       // 12 → 28 (Wowhead Forever tooltip 2026-12-25)
+  278454: { name: 'Astralthorn Dagger', slot: 'mainHand', equip: { sp: 28, vs: { elemental: 1 } } },     // 14 → 28 (tooltip 2026-12-25)
+  278541: { name: 'Vest of Unshackled Beasts', slot: 'chest', equip: { sp: 21, vs: { humanoid: 1 } } },  // 11 → 21 (tooltip 2026-12-25)
   279833: { name: "Courier's Clasp", slot: 'neck', equip: { sp: 10, vs: { humanoid: 1 } } },
   279835: { name: "Vine Pruner's Cloak", slot: 'back', equip: { sp: 5, vs: { elemental: 1 } } },
   279880: { name: 'Ancient Voodoo Pouch', slot: 'offHand', equip: { sp: 12, vs: { undead: 1 } } },
@@ -499,6 +582,7 @@ WL.ITEM_FX = {
   287035: { name: "Demon Worshipper's Necklace", slot: 'neck', equip: { sp: 11, vs: { demon: 1 } } },
   287037: { name: "Shaper's Robe", slot: 'chest', equip: { sp: 26, vs: { beast: 1 } } },
   4771:   { name: 'Harvest Cloak', slot: 'back', equip: { sp: 4, vs: { beast: 1 } } },
+  278659: { name: 'Webwoven Sash', slot: 'waist', equip: { sp: 28, vs: { beast: 1 } } },                 // Barrow Deeps; the game's item data of 2026-12-14 (+28 against Beasts), not on the saved Wowhead tooltip
   6695:   { name: 'Stygian Bone Amulet', slot: 'neck', equip: { sp: 12, vs: { undead: 1 } } },
 };
 // Round 300: the pre-pull buffs of the worn items: [{ name, int, spi, sta }] (only while the gear builder is on).
@@ -529,8 +613,23 @@ WL.gearPrepull = function (gb, cfg) {
   WL.prepullFx({ gearBuilder: Object.assign({}, gb, { on: true }), buffs: cfg && cfg.buffs }).forEach(function (p) { o.int += p.int; o.spi += p.spi; o.sta += p.sta; });
   return o;
 };
+// Round 390: the Spell Pierce, Spell Penetration and MP5 that worn items give only in a kind of area (Rune of Perfection, Enriched Seal,
+// Darkspear Voodoo Seal, Wisdom of Ursol), while this fight is in it. The fights always counted them; the estimates left them out.
+WL.PLACE_STATS = ['pierce', 'spellPen', 'mp5'];
+WL.fxPlaceStats = function (fx, cfg, o) {
+  o = o || { pierce: 0, spellPen: 0, mp5: 0 };
+  if (fx && fx.equip && cfg && WL.fxHolds(cfg, fx.equip)) WL.PLACE_STATS.forEach(function (k) { o[k] += +fx.equip[k] || 0; });
+  return o;
+};
+WL.gearPlaceStats = function (gb, cfg) {
+  var c = { gearBuilder: Object.assign({}, gb, { on: true }) }, o = { pierce: 0, spellPen: 0, mp5: 0 };
+  WL.equippedTrinkets(c).concat(WL.equippedItemFx(c).filter(function (x) { return !x.fx.use; })).forEach(function (x) { WL.fxPlaceStats(x.fx, cfg, o); });
+  return o;
+};
 WL.itemValueStats = function (entry, stats, cfg) {
   var id = entry && typeof entry === 'object' ? (entry.id != null ? entry.id : entry.custom && entry.custom.id) : entry;
+  var pf = id != null && (WL.TRINKET_FX[id] || WL.ITEM_FX[id]), pl = pf && pf.equip ? WL.fxPlaceStats(pf, cfg) : null;   // round 390
+  if (pl && (pl.pierce || pl.spellPen || pl.mp5)) { stats = Object.assign({}, stats); WL.PLACE_STATS.forEach(function (k) { if (pl[k]) stats[k] = (+stats[k] || 0) + pl[k]; }); }
   var p = id != null && WL.ITEM_FX[id] && WL.ITEM_FX[id].prepull; if (!p || WL.prepullReplaced(cfg)[+id]) return stats || {};
   var o = Object.assign({}, stats); ['int', 'spi', 'sta'].forEach(function (k) { if (p[k]) o[k] = (+o[k] || 0) + p[k]; });
   return o;
@@ -598,12 +697,19 @@ WL.itemFxText = function (fx, cfg) {   // cfg (round 342): for the note of a sum
       (ppRep ? ' — but not with the same buff from ' + ppRep.name + ', which is on (Buffs): your own Use adds nothing' : '');
   }
   var vs = function (o) { return o.vs ? ', ×' + o.vs[Object.keys(o.vs)[0]] + ' against ' + Object.keys(o.vs).map(function (k) { var b = WL.BOSS_TYPES.filter(function (y) { return y.key === k; })[0]; return b ? b.name : k; }).join(' / ') : ''; };
-  if (fx.equip) { var q = fx.equip; return 'Equip: +' + q.sp + ' spell power' + (q.vs ? ' against ' + Object.keys(q.vs).map(function (k) { var b = WL.BOSS_TYPES.filter(function (y) { return y.key === k; })[0]; return b ? b.name : k; }).join(' / ') + ' (only with that Boss type in Fight & pets)' : ''); }   // round 333 [A150]
+  if (fx.equip && fx.equip.critPct) return 'Equip: +' + fx.equip.critPct + '% crit with your spells while the boss is below ' + fx.equip.belowPct + '% health';   // round 377
+  if (fx.equip) { var q = fx.equip; return 'Equip: +' + (q.mp5 ? q.mp5 + ' mana per 5 s' : q.sp + ' spell power') + (q.still ? ' while you have not moved for ' + q.still + ' s (always, unless you set movement in Fight & pets)' : '') + (q.zones ? ' in ' + Object.keys(q.zones).map(function (k) { var z = WL.ZONE_TYPES.filter(function (y) { return y.key === k; })[0]; return z ? z.name : k; }).join(' / ') + ' areas (only with that Zone in Fight & pets)' : '') + (q.night ? ' at night (only with Time of day Night in Fight & pets)' : '') + (q.vs ? ' against ' + Object.keys(q.vs).map(function (k) { var b = WL.BOSS_TYPES.filter(function (y) { return y.key === k; })[0]; return b ? b.name : k; }).join(' / ') + ' (only with that Boss type in Fight & pets)' : ''); }   // round 333 [A150]
   if (u && u.kind === 'melee') return 'Use: a fighter for ' + u.duration + ' s (' + (u.cd >= 60 ? u.cd / 60 + ' min' : u.cd + ' s') + ' cooldown, once a fight): a swing every ' + u.every + ' s from ' + u.first +
     ' s after the use, ' + u.min + '–' + u.max + ' ' + cap(u.school) + ' damage less the boss\'s armor; its own attack table (' + u.missPct + '% miss, ' + u.dodgePct + '% dodge, ' + u.glancePct + '% glancing at ' +
     u.glanceDmgPct + '%, no crit) — not your demon (no Demonic Brand, no demon buffs)' + (u.summon ? '. ' + WL.itemSummonNote(fx, cfg) : '');   // round 342
-  return p.procsPerMin + ' a minute on your cast time (at least ' + p.minCast + ' s; Rain of Fire\'s cast on ' + WL.AREA_CAST_S + ' s): ' + (p.min === p.max ? p.min : p.min + '–' + p.max) + ' ' +
-    WL.schoolName(p.school) + ' damage' + (p.mana ? ' and ' + p.mana + ' mana' : '') + vs(p) + ', on any landed spell you cast at an enemy (not on DoT ticks)' +
+  if (u) {                                                               // round 390: the other uses, as a trinket's
+    var ucd = ' (' + (u.cd >= 60 ? u.cd / 60 + ' min' : u.cd + ' s') + ' cooldown)', hit = (u.min === u.max ? u.min : u.min + '–' + u.max) + ' ' + WL.schoolName(u.school) + ' damage';
+    return 'Use: ' + (u.kind === 'mana' ? '+' + u.amount + ' mana, used when that much is missing' : u.kind === 'costRed' ? 'your spells cost ' + u.amount + ' less mana for ' + u.duration + ' s'
+      : u.kind === 'spi' ? '+' + u.spi + ' Spirit for ' + u.duration + ' s' : u.kind === 'dmgOver' ? hit + ' every ' + u.every + ' s, ' + u.shots + ' times' : hit) +
+      (u.range != null ? ', only within ' + u.range + ' yd of the boss (Distance, Fight & pets)' : '') + ucd;
+  }
+  return (p.chancePct ? p.chancePct + '% chance: ' : p.procsPerMin + ' a minute on your cast time (at least ' + p.minCast + ' s; Rain of Fire\'s cast on ' + WL.AREA_CAST_S + ' s): ') + (p.min === p.max ? p.min : p.min + '–' + p.max) + ' ' +
+    WL.schoolName(p.school) + ' damage' + (p.ticks ? ' every ' + p.every + ' s for ' + p.ticks * p.every + ' s' : '') + (p.mana ? ' and ' + p.mana + ' mana' : '') + vs(p) + ', on any landed spell you cast at an enemy (not on DoT ticks)' +
     (p.areaCastPerTarget ? '; Rain of Fire\'s cast rolls on each enemy in its area, its pulses never; one proc per cast' : '');
 };
 
@@ -638,7 +744,7 @@ WL.itemSummonNote = function (fx, cfg) {
 // A rough spell-power worth of an effect (its spell power × the part of the time it is up), for sorting the item list.
 // Round 209: with the fight's boss type and zone (cfg), an equip effect that holds counts in full, a proc of 100% too.
 WL.trinketSpWorth = function (fx, cfg) {
-  if (fx && fx.equip) return fx.equip.sp && WL.fxHolds(cfg, fx.equip) ? fx.equip.sp : 0;
+  if (fx && fx.equip) return !WL.fxHolds(cfg, fx.equip) ? 0 : fx.equip.critPct ? fx.about || 0 : (fx.equip.sp || 0) * (fx.equip.still ? WL.stillShare(cfg, fx.equip.still) : 1);   // round 377: crit below a health share (about), standing still
   var p = fx && fx.proc; if (p && p.kind === 'sp') return p.sp * WL.fxMult(cfg, p) * (p.icd ? Math.min(1, p.duration / p.icd) : Math.min(1, p.chancePct / 100 * 4));   // about 4 casts per 10 s; with an internal cooldown: up duration / icd
   var u = fx && fx.use; if (!u || !u.cd) return 0;
   if (u.kind === 'sp') return u.sp * WL.fxMult(cfg, u) * u.duration / u.cd;

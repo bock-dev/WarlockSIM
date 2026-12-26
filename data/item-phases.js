@@ -24,7 +24,7 @@ WL.PHASE_RULES = {
     2159: 1, 16597: 1, 16871: 1,                           // Onyxia's Lair, Hyjal Summit, Barrow Deeps: the Forever raids, open since 2026-12-10
   },
   npcs: { 'Azuregos': 2, 'Lord Kazzak': 2, 'Ysondre': 4, 'Lethon': 4, 'Emeriss': 4, 'Taerar': 4 },   // world bosses
-  pvpRank: 2,                                              // PvP rank gear (the honor system)
+  pvpRank: 9,                                              // the original PvP rank gear (Grand Marshal's, High Warlord's, ...): not in the game (round 388, Xn 2026-12-22; a public study of 100,686 reports: worn 0 times, the Premier pieces 442,096 times). Rounds 210-387: 2. The Premier pieces: Phase 1 (tools/gen-items.js, the list below)
   darkmoon: 3,                                             // Darkmoon Faire (cards and their rewards)
 };
 
@@ -232,4 +232,53 @@ WL.ITEM_PHASE_SET = {
   272797: 1,   // Premier Dreadweave Belt
   272800: 1,   // Premier Dreadweave Robe
   272801: 1,   // Premier Dreadweave Mantle
+  // round 379 (Xn, 2026-12-21: "yes to all three"): the blue Horde Premier Felweave pieces too, like the blue Dreadweave ones
+  272548: 1,   // Premier Felweave Robe
+  272549: 1,   // Premier Felweave Shoulders
+  272550: 1,   // Premier Felweave Belt
+  272551: 1,   // Premier Felweave Bracers
+  272552: 1,   // Premier Felweave Boots
+  272553: 1,   // Premier Felweave Gloves
+  272630: 1,   // Premier Felweave Legguards
+  272643: 1,   // Premier Felweave Cowl
+  // round 380 (Xn, 2026-12-21: "yes, move the cloaks and insignias to phase 1 too"): the last four Premier pieces
+  272578: 1,   // Premier Sergeant's Cloak
+  272698: 1,   // Premier Sergeant's Cloak
+  274968: 1,   // Premier Senior Sergeant's Insignia
+  274969: 1,   // Premier Master Sergeant's Insignia
+  // round 379 (Xn, 2026-12-21: "yes they're in the game now"): the epic Premier PvP pieces of both sides, Phase 1 (PvP rule: 2)
+  272452: 1,   // Premier High Warlord's Blade
+  272554: 1,   // Premier Centurion's Felweave Boots
+  272555: 1,   // Premier Legionnaire's Felweave Bracers
+  272556: 1,   // Premier Champion's Felweave Gloves
+  272557: 1,   // Premier Legionnaire's Felweave Belt
+  272558: 1,   // Premier General's Felweave Mantle
+  272559: 1,   // Premier Warlord's Felweave Hood
+  272560: 1,   // Premier Warlord's Felweave Robe
+  272561: 1,   // Premier General's Felweave Pants
+  272596: 1,   // Premier High Warlord's Razor
+  272603: 1,   // Premier High Warlord's War Staff
+  272683: 1,   // Premier High Warlord's Spellblade
+  272684: 1,   // Premier High Warlord's Quickblade
+  272685: 1,   // Premier High Warlord's Tome of Destruction
+  272686: 1,   // Premier High Warlord's Tome of Mending
+  272693: 1,   // Premier Grand Marshal's Longsword
+  272802: 1,   // Premier Field Marshal's Dreadweave Coronal
+  272803: 1,   // Premier Marshal's Dreadweave Leggings
+  272804: 1,   // Premier Marshal's Dreadweave Shoulders
+  272805: 1,   // Premier Field Marshal's Dreadweave Robe
+  272806: 1,   // Premier Knight-Captain's Dreadweave Cuffs
+  272807: 1,   // Premier Knight-Champion's Dreadweave Boots
+  272808: 1,   // Premier Lieutenant Commander's Dreadweave Gloves
+  // round 388 (Xn, 2026-12-22): two pieces of the original rank gear whose name the rule does not know
+  23207: 6,    // Mark of the Champion (Naxxramas quest; "Champion" is no rank here)
+  220886: 9,   // Knight's Dreadweave Vest
+  220888: 9,   // Knight's Dreadweave Leggings
+  272809: 1,   // Premier Knight-Captain's Dreadweave Sash
+  272843: 1,   // Premier Grand Marshal's Dirk
+  272850: 1,   // Premier Grand Marshal's Stave
+  272856: 1,   // Premier Grand Marshal's Mageblade
+  272859: 1,   // Premier Grand Marshal's Swiftblade
+  278157: 1,   // Premier Grand Marshal's Tome of Restoration
+  278158: 1,   // Premier Grand Marshal's Tome of Power
 };

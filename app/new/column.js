@@ -1,7 +1,7 @@
 // app/new/column.js (P5): the character column (#char: head, views, Stats card, settings tabs, footer, rail) and the
 // Layout popup. Markup: app/new/html/50-column.html; look: app/new/column.css. Layout M on the real page: every control
 // is app.js's own (ids, handlers and settings unchanged); this file adds what M adds around them:
-//   - the column's place: right or left (the Layout popup's lists), its width (drag the inner edge, 360-600 px, double-click
+//   - the column's place: right or left (the Layout popup's lists), its width (drag the inner edge, 360 px to 45% of the window, at least 600, double-click
 //     = the default), folded to a rail (» in the head, NEWUI.get('fold'), the revealer 'unfold:char'), wider while editing
 //     a build ("Wide while editing" in the Build editor view). Kept in this browser: wfs.new.layout, .colW, .colFold, .wideEd.
 //   - "changed since the last run": NEWUI.provide('diff') → [{ key, label, tab, was, now }] (tab = stats | buffs | cons |
@@ -58,7 +58,7 @@
     if (kept && !same(kept, S.ly)) lyStore();
     S.side = S.ly.left.indexOf('char') >= 0 ? 'left' : 'right';
     S.fold = N.store('colFold') === true;
-    var w = +N.store('colW'); S.userW = w >= 360 && w <= 600 ? Math.round(w) : null;
+    var w = +N.store('colW'); S.userW = w >= 360 && w <= 2000 ? Math.round(w) : null;
     S.wide = N.store('wideEd') !== false;
     S.worth = N.store('worth') !== false;
   }
@@ -67,12 +67,15 @@
   // the Build editor while "Wide while editing" is ticked: the default editing width (base.css --cwe), or a dragged width
   // + 140 px (a dragged width is the Character & fight width; the editor keeps the same 140 px more)
   function wideNow() { return N.view() === 'build' && S.wide && !S.fold; }
+  // round 394: the editing extra only takes what the ranking can spare (its table needs 850 px)
+  function widePlus() { return Math.max(0, Math.min(WIDE_PLUS, window.innerWidth - 885 - Math.min(S.userW, maxW()))); }
+  function maxW() { return Math.max(600, Math.round(window.innerWidth * 0.45)); }   // round 394: the widest a drag makes it (600 px on every screen before)
   function applyWork() {
     var w = $('work'), fb = $('cFoldBtn'), wide = wideNow();
     if (w) {
       w.classList.toggle('cfold', S.fold);
       w.classList.toggle('cleft', S.side === 'left');
-      if (S.userW) w.style.setProperty('--cw', (S.userW + (wide ? WIDE_PLUS : 0)) + 'px'); else w.style.removeProperty('--cw');
+      if (S.userW) w.style.setProperty('--cw', (Math.min(S.userW, maxW()) + (wide ? widePlus() : 0)) + 'px'); else w.style.removeProperty('--cw');
       w.classList.toggle('wideed', wide && !S.userW);
       S.ly.stack.forEach(function (id, i) { w.style.setProperty('--ly-' + id, String(i + 1)); });   // narrower windows: the boxes' order
     }
@@ -84,8 +87,10 @@
   function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 1100px)').matches); }
   function setFold(on) {
     on = !!on; if (on === S.fold) return S.fold;
+    var ae = document.activeElement, from = on ? $('char') : $('crail'), had = !!(ae && from && from.contains(ae));
     S.fold = on; N.store('colFold', on ? true : null);
     applyWork(); emitCol();
+    if (had) { var to = on ? document.querySelector('#crail .copen') : $('cFoldBtn'); if (to) to.focus({ preventScroll: true }); }   // round 383: the focus goes to the button that undoes it
     if (N.pop() === 'layout') renderLayoutPop();
     return S.fold;
   }
@@ -98,7 +103,7 @@
   }
   function setColW(px, keep) {
     if (px == null) { S.userW = null; N.store('colW', null); }
-    else { S.userW = Math.round(Math.max(360, Math.min(600, px))); if (keep !== false) N.store('colW', S.userW); }
+    else { S.userW = Math.round(Math.max(360, Math.min(maxW(), px))); if (keep !== false) N.store('colW', S.userW); }
     applyWork();
   }
   function grip() {
@@ -107,7 +112,7 @@
     g.addEventListener('pointerdown', function (e) {
       if (e.button > 0) return;
       var c = $('char'); if (!c) return;
-      x0 = nx = e.clientX; w0 = c.getBoundingClientRect().width - (wideNow() ? WIDE_PLUS : 0);   // the editor's extra 140 px stay on top of what you drag
+      x0 = nx = e.clientX; w0 = c.getBoundingClientRect().width - (wideNow() ? widePlus() : 0);   // the editor's extra width stays on top of what you drag
       try { g.setPointerCapture(e.pointerId); } catch (x) { /* no capture: still works while the pointer stays on it */ }
       g.classList.add('drag'); document.body.classList.add('cdrag'); e.preventDefault();
     });
@@ -147,19 +152,22 @@
   function renderRail() {
     var r = $('crail'); if (!r) return;
     if (!S.fold || !ready) { if (r.firstChild) r.innerHTML = ''; return; }
+    var ae = document.activeElement, had = ae && r.contains(ae) ? ae.getAttribute('data-crail') : null;
     r.innerHTML = '<button type="button" class="copen" data-crail="open" title="Open the column (F)" aria-label="Open the column">«</button>' +
       RAIL.map(function (x) {
         var n = S.byTab[x[0]] || 0;
         return '<button type="button" data-crail="' + x[0] + '" title="' + esc(x[1] + (n ? ' · ' + n + ' changed, not simmed yet' : '')) + '" aria-label="' + esc(x[1]) + '">' + railIcon(x[0], x[1]) +
           (n ? '<span class="chd" aria-hidden="true"></span>' : '') + '</button>';
       }).join('') + '<span class="rl" aria-hidden="true">Your character and the fight</span><span class="new">new</span>';
+    if (had) r.querySelector('[data-crail="' + had + '"]').focus({ preventScroll: true });   // round 383
   }
   function showTab(tabId) {           // a settings tab: the column open, Character & fight, the tab chosen, its card in view
     setFold(false); N.view('char');
     var t = $(tabId); if (!t) return;
     if (t.getAttribute('aria-selected') !== 'true') t.click();
-    var card = t.closest('.card') || t;
-    bringIn(card);
+    if (document.activeElement === $('cFoldBtn')) t.focus({ preventScroll: true });   // round 383: from the rail: on to the tab it opened
+    var card = N.boxOf(t.closest('.card') || t);   // round 382: the Gear tab's card has no box, its tab row has
+    N.unstuck(card, function () { bringIn(card); });
     N.flash(card);
   }
   // Scroll a part of the column into view: inside the column's own scroll box on wide screens (the page itself stays where
@@ -213,7 +221,7 @@
     soulHarvestEvery: 'soulHarvestEvery',   // round 330 [A140]
     petDmgTaken: 'petDmgTaken', petResummon: 'o_petResummon', petSacrificeBelow: 'petSacrificeBelow', petTaunt: 'o_petTaunt',   // round 330e [A142]
     petTaintedBlood: 'o_petTaintedBlood', petSpellLock: 'o_petSpellLock', petDevourPerMin: 'petDevourPerMin', petSoothingKiss: 'o_petSoothingKiss',
-    bossType: 'bossType', zone: 'zone' };
+    bossType: 'bossTypeBtn', zone: 'zoneBtn', timeOfDay: 'timeOfDay' };
   var OPT_IDS = { useCurseOfElements: 'o_coe', includePetDamage: 'o_pet', weightPrecision: 'weightPrecision', activesPolicy: 'o_actives', bookRanks: 'o_bookRanks', dotEndCheck: 'o_dotEnd' };
   var OPT_LABEL = { cheat: 'Cheat mode', weightStats: 'Stat weights for', activesTimeline: 'Cooldown timeline', activesRacialSplit: 'Cooldown timeline: one per race',
     activesAmpLeft: 'Pop cooldowns: Amplify Curse seconds left', trinketUse: 'Trinket use', alwaysShowBestTrees: 'Best build of each tree always shown' };
@@ -251,6 +259,7 @@
     return String(v);
   }
   function valOf(id, v) {
+    if (id === 'bossTypeBtn' || id === 'zoneBtn') return WL.kindNames(id === 'zoneBtn' ? WL.ZONE_TYPES : WL.BOSS_TYPES, v).join(' + ') || 'not set';   // round 394: any number of them
     var e = $(id);
     if (e && e.tagName === 'SELECT') { var o = qa('option', e).filter(function (x) { return x.value === String(v == null ? '' : v); })[0]; if (o) return o.textContent.replace(/\s+/g, ' ').trim(); }
     return fmtV(v);
@@ -430,7 +439,7 @@
   }
 
   // ---------- DPS worth on the tiles ----------
-  var WSTAT = ['sp', 'hitPct', 'critPct', 'hastePct', 'int', 'pierce', 'spellPen', 'spi', 'mp5'];
+  var WSTAT = ['sp', 'hitPct', 'critPct', 'hastePct', 'int', 'pierce', 'spellPen', 'spi', 'mp5', 'sta'];   // sta: round 390 (Undead: a weight since round 374)
   function worthRow() {
     var res = (api && api.results) || []; if (!res.length) return null;
     var r = null, id = N.sel;
@@ -443,11 +452,7 @@
     return { sp: s.sp, shadow: (s.schoolSp || {}).shadow || 0, fire: (s.schoolSp || {}).fire || 0, hitPct: s.hitPct, critPct: s.critPct, hastePct: s.hastePct, int: s.int,
       pierce: s.pierce, spellPen: s.spellPen || 0, spi: s.spi, mp5: s.mp5, sta: s.sta, m: JSON.stringify(s.mult || null) + '|' + (s.speedMult || 1) };   // round 359 (2026-12-15, EV-0302): the world buff's speed has no weight → no estimate [A153]
   }
-  function shares(r) {           // the row's damage by school: school spell power counts as spell power for that share
-    var sh = 0, fi = 0, by = r.bySpell || {};
-    Object.keys(by).forEach(function (k) { var sp = WL.SPELLS && WL.SPELLS[k], d = (by[k] && by[k].dmg) || 0; if (!sp) return; if (sp.school === 'shadow') sh += d; else if (sp.school === 'fire') fi += d; });
-    var t = sh + fi; return t > 0 ? { shadow: sh / t, fire: fi / t } : { shadow: .5, fire: .5 };
-  }
+  function shares(r) { return WL.schoolShares(r) || { shadow: .5, fire: .5 }; }   // the row's damage by school: school spell power counts as spell power for that share
   // the item's own fields that give plain stats (data/config.js buffs, data/consumables.js)
   var PLAIN = ['sp', 'schoolSp', 'oil', 'int', 'spi', 'sta', 'critPct', 'hitPct', 'hastePct', 'mp5', 'pierce', 'spellPen', 'statPct', 'spiPct'];
   function plainItem(o) { return !!o && PLAIN.some(function (k) { return o[k] != null && o[k] !== 0; }); }
@@ -470,7 +475,6 @@
       if (w[k] == null) { miss.push((NM[k] || k) + (k === 'int' && w.critPct != null ? ' (its crit is counted)' : '')); return; }
       sum += d[k] * w[k]; used = true;
     });
-    if (Math.abs(d.sta) > 1e-9) miss.push('Stamina');
     if (!used) return { v: null, k: 'nw', miss: miss };
     return Math.abs(sum) < 1e-9 ? { v: 0, k: 'zero', miss: miss } : { v: sum, k: 'ok', miss: miss };
   }
@@ -727,6 +731,7 @@
     // the click that ends a drag must not reach the page (its row is drawn again by then: a click "outside" would close the popup)
     window.addEventListener('click', function (e) { if (lyJust) { lyJust = false; e.stopPropagation(); e.preventDefault(); } }, true);
     window.addEventListener('resize', function () { if (N.pop() === 'layout') frame(placeLayoutPop); });
+    window.addEventListener('resize', function () { if (S.userW) frame(applyWork); });   // round 394: a dragged width fits the window (maxW)
     window.addEventListener('scroll', keepMenuOpen, true);   // after app.js's own "close the slot lists on any scroll"
   }
 

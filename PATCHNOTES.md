@@ -1,10 +1,20 @@
 # Patch notes — Xn's Forever Warlock Sim (UI/UX fork by Bock)
 
-What each version added or changed, newest first. Version = the version of the
-[live page](https://bock-dev.github.io/WarlockSIM/). Up to v282 these are Xn's own releases (the original sim:
-[XNWLK/WarlockSIM](https://github.com/XNWLK/WarlockSIM)); from v283 on, the fork's interface updates.
+What each version added or changed, newest first. Entries headed **Fork** are this fork's interface updates (the
+[live page](https://bock-dev.github.io/WarlockSIM/)); every other entry is one of Xn's own releases of the original sim
+([XNWLK/WarlockSIM](https://github.com/XNWLK/WarlockSIM)), merged into the fork, with his version numbers.
 
-## v283
+## Fork: Xn's v284 – v300 merged
+- **Everything in Xn's releases v284 to v300 below**, under the v3 front page: among them Affliction ticks and Aftermath /
+  Eureka! as in the combat logs (v295), the full check of the sim (v294), Shadow Demo's two Shadow Bolt ranks (v289), the hit
+  weight near the cap (v288), Arcanum of Rapidity as +1% haste (v292), items with a random part by their roll, several boss
+  types at once, raid loot sources and the best-combination search for item sets (v293–v300).
+- **On the v3 page:** the zone pills set Xn's several-zones field; Boss type is his drop-down with a box for each type (any
+  number at once), and Time of day is a new row under the zones. Grassland stays a zone of its own.
+- **Leader of the Pack** is now Xn's single "Moonkin / Feral aura" buff (+3% crit from either Druid; the two do not stack),
+  in place of the fork's two buffs.
+
+## Fork: v283 (the v3 front page, on Xn's v282)
 - **A new front page, built around your character.** Your gear sits on a paper doll, as in the game's character pane:
   click a slot to pick an item or an enchant, sorted by the DPS it adds for your build, with a Phase filter, a
   one-hand / two-hand filter and Wowhead tooltips. The previous layouts are still there as `new.html` and `classic.html`.
@@ -26,6 +36,148 @@ What each version added or changed, newest first. Version = the version of the
   (with no DPS effect).
 - **Fixes:** Grassland is its own zone (no longer Forest); an Intellect change no longer counts its crit twice in the
   weight estimates; deleting a gear set can no longer make Save overwrite another one.
+
+## v300
+
+**"Best combination" finds item sets now, and six Barrow Deeps items name the boss they drop from. No DPS number changed.**
+
+- **Best combination (gear builder) tries whole item sets:** with more than 240 combinations it only swapped one slot at a time, so it missed sets: the first piece alone is a loss, the bonus only comes with the second or fourth. Now it also puts on enough pieces at once for each bonus of every set among your favourites and bag items, and tries taking off a set you wear. Up to 240 combinations it already tried them all.
+- **Where they drop:** Gloves of Distant Self, Parallax, Inverted Stopwatch and Circlet of Preserved Moments come from Del'lynar Songwood, Locket of Forbidden Love from Darlissa, and Footpads of Final Judgment from Sonya Darkhallow. Five of them only said "one of the last three bosses" before.
+- **The BiS page's "Against one kind of enemy" box is easier to read:** it starts with the best combination, to wear all together. The single swaps follow below, as a choice for when you don't have all of it.
+
+## v299
+
+**Fire Demo's Phase 1 gear wears four Demonheart pieces now. Every other build's DPS stays exactly as it was.**
+
+- **Fire Demo, Phase 1 BiS:** Demonheart Robes and Demonheart Leggings replace Robe of Withered Boughs and Wildweave Pants, next to the Skullcap and Boots it already wore. On most bosses that is as good as before (within about 1 DPS). Against a Demon the four-piece bonus (+21 spell power) makes it about 18 DPS better. The rest of the list was searched again around the four pieces and stays the same.
+- **The BiS page shows what to swap against one kind of enemy:** under every list there is a new box with the swaps that are worth it against Demons, Undead, Beasts and so on, and what they cost on every other boss.
+
+## v298
+
+**Six raid items do more against their kind of enemy, as in the game now, and enchanted gear shows what the item and the enchant are worth. Without a Boss type set in Fight & pets, every DPS number stays exactly as it was.**
+
+- **Five Hyjal Summit items were raised by the game:** Eventide Blade +26 spell power against Undead (12 before), Band of the Bound Wyrm +28 against Demons (12), Astralthorn Dagger +28 against Elementals (14), Gharalis' Nightmare +30 against Undead (23), Vest of Unshackled Beasts +21 against Humanoids (11). Their tooltips show the new numbers too.
+- **Webwoven Sash (Barrow Deeps) has +28 spell power against Beasts.** The sim did not count it before.
+- **Enchanted gear shows both values in the gear builder,** for example ≈ 130+65 SP: the item in green, its enchant in blue. The enchant list shows its values in blue too. A value that does not fit beside the slot name moves to its own line instead of being cut off.
+
+## v297
+
+**The boss behind six raid items. The builds' DPS stays exactly as it was.**
+
+- **Six raid items name their boss instead of a chest:** Band of the Bound Wyrm, Dreamless Sky Epaulets, Lucid Slumber Leggings, Secare'alas and Bark of the Scale drop from Nythus the Dreambound (Hyjal Summit), Hunter's Trophy from Sonya Darkhallow (Barrow Deeps). The BiS page shows them too; no list changed.
+
+## v296
+
+**Several boss types and zones at once, a wider right column on big screens, and where the rest of the raid loot drops. The builds' DPS stays exactly as it was.**
+
+- **Boss type and Zone (Fight & pets) are lists with tick boxes now.** Tick as many as fit the fight, for example Demon and Undead: every item that works against one of them counts. An effect that two of them raise is raised once. Settings codes and links carry all of them; older ones still work.
+- **Every raid item has its raid and its boss (or trash).** Demonheart Gloves (Ravus and Darlissa) and Leggings (Sonya Darkhallow) come from the Barrow Deeps, not Hyjal Summit, and so does Drape of the Black March (Umbrinoth). Legion Commander Mantle, Grips of Tortured Worlds and Felbrand: Umbrinoth. Despair's End and Gorget of Remorse: Nythus the Dreambound. Moonscribe Trousers: Time-Lost Battalion.
+- **About 40 dungeon, quest and vendor items name their source** instead of just "Drop" or "Vendor".
+- **The right column is wider on big screens.** It grows with the window now (620 px at 1920, 742 at 2560, up to 900) instead of staying at 580, and you can drag its edge up to 45% of the window instead of 600 px. A double-click on the edge still brings the default back.
+- **The right column uses the width you give it.** Fight & pets goes from one column to two or three, Buffs and Consumables show up to four a row, the Gear tab puts the gear sums next to the slots, and the build editor shows its steps side by side with larger talent icons. While you edit a build, the column only gets as much wider as the ranking can spare.
+- The Fight & pets card no longer scrolls sideways by a few pixels.
+
+## v295
+
+**Four damage corrections, measured in raid combat logs. Wrack DS gains about 2 DPS in a 3 minute fight (up to 10 in short ones), both Incinerate builds about 1.5; the order of the builds stays.**
+
+- **Improved Corruption and Improved Bane of Agony multiply with Shadow Mastery** (they were added up): with all of them maxed, Corruption and Bane of Agony ticks deal 0.8% more.
+- **Bane of Agony: only the base damage grows from tick to tick.** The part from spell power is the same in every tick. A full Bane deals the same damage as before; one that ends early deals more.
+- **Aftermath multiplies with Agonizing Flames** on Immolate's first hit (they were added up): × 1.65 instead of × 1.60 with both maxed.
+- **Gnome: Eureka!'s 10% multiplies with your talents** instead of adding to them: up to +1 DPS.
+- "Show the maths" and MECHANICS follow the new rules.
+- **Random “of …” items in the gear builder** (Celestial Cape of Shadow Wrath, Solstice Staff of Magic …): pick one of 232 items and its random part next to "Type in your own item", and its stats are filled in.
+
+## v294
+
+**A full check of the whole sim: fights, item data, gear tools, charts and codes. Everything it found is fixed. The builds' DPS and order stay as they were (less than 1 DPS either way).**
+
+Gear tools (numbers shown on the page; the fights were right):
+- **Shadow and Fire spell power were undervalued for the demon builds** in the item list, "Weights say", "What should I get next?" and the Pawn scale. For Shadow Demo, 1 Shadow spell power counts as 0.92 spell power now, 0.75 before; its estimates miss the real fights by 0.7 DPS on average instead of 3.2.
+- **"Weights say" knows the hit cap, Spell Pierce's 1% cut, and the Life Tap bonus of 5 Demonheart pieces.** Procs and on-use effects it leaves out are marked in Compare too.
+- **Weapon enchants are valued per build:** Revelation is worth almost nothing to Wrack DS, but was listed with 24 spell power.
+- **Area bonuses count in the item list:** Rune of Perfection's extra Spell Pierce, the seals' and Wisdom of Ursol's mana.
+- **95 unique items were missing their "Unique" mark**, so the tools could put on two. The Alliance / Horde filter now knows the Premier pieces.
+
+Page:
+- **Loading a preset, code or undo over your own gear now really brings the gear list back.** Before, "Default" could keep the old items.
+- **"DPS by Intellect" now includes the crit Intellect gives**; its line was far too flat. "At your value" uses each build's own list.
+- **Your own copy of a build** opens the gear tools in the right list, and a built-in build's code keeps its list.
+- **Gear codes keep random suffixes:** "of Fiery Wrath" no longer turns into "of Shadow Wrath".
+- **Casts per minute** no longer count weapon procs, and count your casts on extra targets.
+- **Buff tiles:** Stamina counts for Undead.
+- **Mana tab:** the labels under "Mana and health" are readable again; one long value had squeezed them to a word per line.
+
+Fights:
+- **Gnome:** Eureka! and Decimation add up instead of multiplying (−0.3 DPS for Shadow Demo, −0.2 for Fire Demo).
+- **Your demon gets your temporary hit and crit** (Eye of the Beast, Weakness Analyzer).
+- **Gnome: Eureka!'s and Cataclysm's mana savings add up** (20% together, 19% before).
+- **Several enemies:** bombs and area trinkets hit all of them, and Rain of Fire's cast can trigger Prism of Duality on each.
+- **Eight more items do what their tooltip says:** Spire of Hakkar, Farraki Kris, Searing Dagger, Gigaflux Reactivator, Cloak of Fire, Energy Cloak, Robes of Insight and Eluvi'tor.
+- **Small ones:** item procs use your temporary crit, Demonic Brand gets Shadow-only trinket spell power, a demon out of mana wakes up as soon as Life Tap refills it, and custom timelines no longer cut a channel inside its global cooldown.
+
+## v293
+
+- **Gear builder, Compare: "Weights say" no longer counts Intellect's crit twice.** The change on your sheet already has the crit that Intellect gives, and so does the Intellect weight, so items with Intellect looked too good: +30 Intellect was valued at 13.4 DPS for Shadow Demo instead of 7.4 (the fights: 8.5). The fights beside it, the stat weights, the item list and all DPS results were right all along.
+- **"Weights say" now uses each build's own gear list.** With "each build in its own list" it valued the change of the list on screen for every build, although every build fought in its own.
+
+## v292
+- **New enchant: Arcanum of Rapidity (Haste +1%, head and legs).** The hotfix of 22 December made it speed up casting too; before it was attack speed only. Both Incinerate builds now wear it on the head in their Phase 1 lists instead of Spell Power +8: about +3.5 DPS for Incinerate DS and +1.9 for Incinerate Pandemic (Orc, 2 to 5 minute fights). A Gnome playing Incinerate DS should keep Spell Power +8 on the head. The other builds do more damage with Spell Power +8 on both slots.
+- **Incinerate DS: Undead is now its best race** (1,055 DPS, Phase 1 BiS); it was Gnome.
+- **Prism of Duality procs 2.6 times a minute** instead of 2, as measured in combat logs (8,850 procs). Phase 1 BiS: Shadow Demo 1,187 → 1,191, Fire Demo 1,095 → 1,096.
+- **The original PvP rank gear is marked "Not in the game"** (Grand Marshal's, High Warlord's and the other ranks): nobody wore a piece of it in 100,686 combat log reports. It still shows under "All items". The Premier pieces stay in Phase 1.
+- **Shadow Demo, pre-raid: Spell Power +30 on Sageblade instead of Revelation, 998 → 982 DPS.** Combat logs show that low-rank spells do not trigger Revelation (0 in 13,123 rolls), and this build's filler is Rank 2 Shadow Bolt. The sim gave it the full chance, so the old number was too high; with Revelation the list would do about 973. Rank 2 still uses up a Revelation that is there. Phase 1 lists wear no Revelation.
+- **Insight** follows the same rule: a low rank gives less of it or none.
+- **Revelation from item hits:** Prism of Duality, Left Tusk of Umbrinoth, Blade of Eternal Darkness and Soulrip Staff hits that do not crit can now trigger it, as the logs show for items of your level.
+- **Gear builder:** Revelation ranks below Spell Power +30 in the enchant list, as it does in the fights of all five builds.
+
+## v291
+- **Gear builder: "+ proc" and "+ use".** The ≈ SP number of an item leaves out some procs and on-use effects (Prism of Duality's damage, Weakness Analyzer's crit). Those items now say so, with the reason on hover: the fights do count the effect, so such an item can beat one with a higher number.
+
+## v290
+- **Spell tooltips show the rank the build casts.** Shadow Demo's two Shadow Bolt icons both said Rank 9; the filler now shows Rank 2 with its own mana, cast time and damage.
+
+## v289
+- **Shadow Demo does about 6% more damage: 1,120 → 1,187 DPS** (Orc, Phase 1 BiS, 3 minutes). Rank 2 Shadow Bolt gets the full spell power for 40 mana, so it is the filler now. The highest rank is cast while you have 50% mana or more and in the last 12 seconds. Life Tap is no longer needed. The gain grows with the fight: level at 1 minute, about +57 at 2 and +80 at 5. Spell power and haste are worth more to it now, hit, crit and Intellect less.
+- **New in the build editor: "Shadow Bolt (highest rank)"**, with your own mana % and seconds left, for builds that use two ranks. Build codes and rotation import and export know it. The breakdown, the timeline and the priority list name the rank.
+- **Charts say when they are out of date:** drawn with earlier settings, they are dimmed and offer "Draw chart again". Greyed-out parts of the page are readable.
+- **Gear search:** the item you wear is marked "on", and the list keeps its place when you pick something.
+- **The page shows up faster**, most of all on slow computers.
+- **Your own rules:** a rule waiting for a cooldown to be 0 no longer misses the moment the spell is ready.
+- **Fight timeline:** a Life Tap or Hellfire you do not have the health for waits, or is skipped when the next entry is due. Bane of Havoc needs its mana.
+- **Old links and codes** open the same on every page: settings they do not know get their defaults.
+- **Items:** eleven items got their missing negative stats, and Wisdom of Ursol's mana counts only in forest zones.
+
+## v288
+- **Hit is valued right near the cap.** With less than 2% hit missing, the stat weight of hit came out too low; it is now measured over the hit that still fits. 1% hit for Shadow Demo: about 11.4 DPS instead of 6.3, the Incinerate builds 2.9 instead of 1.7. The Pawn scale, the gear builder's values and "What should I get next?" use the new values.
+- **Your own gear comes back.** The Custom button puts on the gear you built last instead of deleting it. Changing a BiS list still makes it your own gear, but the own gear you had before is now kept as a gear set ("My own gear").
+- **Horde and Alliance items.** Items only one side can get are no longer offered to the other (Songstone of Ironforge is Alliance, Eye of Orgrimmar Horde). The Max Pre-BiS list of Incinerate DS, a Gnome, wears the Alliance versions with the same stats: Sentinel's Silk Leggings and Premier Grand Marshal's Stave.
+- **Phones:** the page fits the screen, and the DPS column is visible without swiping.
+- **Links:** several Power Infusions or Innervates arrive as set (three opened as one). A damaged build no longer blocks the build editor.
+- **Build editor:** actions inside a group keep their numbers in codes. Two unusual conditions of your own no longer stop the fight: a filler that asks for the Death Coil finisher, and the cast time of a spell your build does not have.
+- "5 Gear" scrolls to the Gear tab, and clicking a gear slot puts the cursor into the item search.
+
+## v287
+- **Links and codes are checked more strictly.** Share links, settings, build and gear codes now open only with values of the right kind: a number has to be a number, everything else stays plain text. Your old links and codes open as before; a damaged one falls back to the default for what it got wrong and no longer stops the page at "0 / 30".
+
+## v286
+- **The last four Premier PvP pieces are Phase 1 too:** both Premier Sergeant's Cloaks and both Premier Insignias. They have no spell power, so no BiS list changes.
+
+## v285
+- **Premier PvP gear is Phase 1.** The 30 epic Premier pieces of both sides and the eight blue Premier Felweave pieces are in the game, so they show in the gear builder with the Phase 1 filter and in What should I get next?, which now offers each side only its own (Felweave for the Horde, Dreadweave for the Alliance).
+- **Phase 1 BiS stays the same:** none of the epic pieces beats a Phase 1 list. The closest single swap loses about 8 DPS, all six set pieces more than 100, mostly because the set has no hit.
+- **Max Pre-BiS:** Premier High Warlord's War Staff with +65 Spell Power replaces Ironbark Staff for Incinerate DS (+18 DPS), Incinerate Pandemic (+12) and Fire Demo (+6). Shadow Demo and Wrack DS keep Ironbark Staff.
+- **The PvP sets' "Immolate casts 0.2 sec faster" counts now.** With Bane 5/5 it is no real gain: Immolate's 1.5 s cast is as short as the global cooldown already. It helps builds with less Bane.
+
+## v284
+- **New item: Band of Fallen Ambition** (ring, 1.6% hit; Valdrus Blackthorne, Hyjal Summit), in the gear builder and in What should I get next?. Its Strength and Agility do nothing for you. It is 9 to 21 DPS behind the rings of the Phase 1 lists, so no list changes.
+
+## v283
+- **Time of day** (new, in Fight & pets → Encounter, under Zone): Day (default) or Night, for item effects that count at night only. Today that is Moonwoven Leggings (+7 more spell power at night). "Against one kind of enemy" checks the night too.
+- **Item effects the sim did not count before:** Blackthorne Boots (+6% crit while the boss is below 25% health), Legwraps of Gathering Flame (+15 spell power while you stand still) and Darlissa's Embrace (+35 spell power against Demons, only with Boss type Demon or Satyr).
+- **Two items counted too much:** Fang of the Forlorn's +6 spell power now counts only in Snowy areas, and Black Horn Necklace's +4 only in cities.
+- **Moonkin / Feral aura:** the Moonkin buff's new name. Either Druid gives the raid 3% crit, and the two don't stack. The number is the same as before.
+- 21 items that had no tooltip have one now. No build's default DPS and no BiS list changes.
 
 ## v282
 - **A clearer Sim bar.** Sim! shows its key (S, or Esc while it is Stop), the status has a light (green when up to date, orange when the settings changed), and the stats of the selected row sit in one strip, each with a short line in its stat's colour.

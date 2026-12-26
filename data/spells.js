@@ -62,7 +62,7 @@ WL.SPELLS = {
                   tickBase: 57, tickCoef: 0.20, tickEvery: 3, duration: 18, cast: 2.0, cost: 290, range: 30 },
   baneOfAgony:  { id: 11713,   name: 'Bane of Agony',  school: 'shadow', tree: 'affliction',  kind: 'dot', bane: true,
                   tickBase: 46, tickCoef: 0.133, tickEvery: 2, duration: 24, cast: 0, cost: 215, range: 30,
-                  ramp: [0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5] },   // [A15]
+                  ramp: [0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5] },   // of tickBase only, not of the spell power part (round 391) [A15]
   baneOfDoom:   { id: 603,     name: 'Bane of Doom',   school: 'shadow', tree: 'affliction',  kind: 'dot', bane: true,
                   tickBase: 1742, tickCoef: 4.0, tickEvery: 60, duration: 60, cast: 0, cost: 300, range: 30, cd: 60 },
   // Bane of Havoc (talent 105876, spell 1225228): instant, on the 1.5 s GCD (engine/sim.js, since round 199), 5% of base mana, 5 min. 15% of the Warlock's
@@ -104,6 +104,11 @@ WL.SPELLS = {
   healthFunnel: { id: 11695,   name: 'Health Funnel',  school: 'shadow', tree: 'demonology',  kind: 'channel', heal: true, rank: 7,
                   cast: 0, cost: 0, range: 20, tickEvery: 1, duration: 10, healTick: 191.25, healthCost: 79, healthPerTick: 61.2, threatPct: 50 },   // round 368 (game data 1.60.1.71542, Xn: fix): healTick 238.75 → 191.25, healthPerTick 61 → 61.2
 };
+
+// Round 383 (Xn: Rank 2 Shadow Bolt gets its full spell power): a Shadow Bolt that always casts the highest rank, next to the
+// Shadow Bolt at the build's own rank (build.ranks.shadowBolt): a low-rank filler with the big bolt while there is mana for
+// it (action shadowBoltMax, or a rule). The same spell in every other way (WL.isShadowBolt). It has no rank to pick.
+WL.SPELLS.shadowBoltMax = Object.assign({}, WL.SPELLS.shadowBolt, { name: 'Shadow Bolt (highest rank)' });
 
 // AQ20 book ranks (round 42, user): taught only by Grimoire items that drop in Ruins of Ahn'Qiraj (Wowhead Forever:
 // "Used by Item"; Grimoire of Shadow Bolt X = item 21281). Off by default; options.bookRanks swaps these fields in.
@@ -265,8 +270,14 @@ WL.spellAtRank = function (k, r) {
   if (r.id !== a.id) delete o.lvl;
   WL.RANK_FIELDS.forEach(function (f) { if (r[f] !== undefined) o[f] = r[f]; });
   if (r.book) o.book = r.book; else delete o.book;
+  o.level = r.level;                                               // round 387: the rank's spell level (WL.spellLevelShare)
   return o;
 };
+// Round 387 (public evidence notes of live-realm combat logs) [A106]: a spell far under your level rolls some weapon enchants
+// (Revelation, Insight) at a smaller share of their chance: clamp((spell level + 32 − your level) / 20, 0, 1) — all of it from
+// spell level 48 up at level 60, none at 28 and below (0 procs in 13,123 rolls of spells of level 1 to 26). A rank's spell
+// level is the level it is learned at. WL.SPELLS hold no level: every highest rank is of level 52 or more, so the whole chance.
+WL.spellLevelShare = function (s) { return s && s.level != null ? Math.max(0, Math.min(1, (s.level + 32 - 60) / 20)) : 1; };
 // The ranks of build b that change something under cfg: { key: rank entry } (a spell at its "Highest" rank is left out)
 // and nf = the Nightfall rank entry when it is another rank than the Shadow Bolt the build casts otherwise. null = none.
 WL.pickedRanks = function (cfg, b) {
@@ -300,6 +311,7 @@ WL.spellsFor = function (cfg, b) {
         Object.keys(bk).forEach(function (f) { o[f] = bk[f]; });
         s[k] = o;
       });
+      s.shadowBoltMax = Object.assign({}, s.shadowBolt, { name: WL.SPELLS.shadowBoltMax.name });   // round 383
       WL._bookSpells = s;
     }
     base = WL._bookSpells;
@@ -324,7 +336,7 @@ WL.spellsFor = function (cfg, b) {
 WL.rankTag = function (s) { return s && s.rankPicked && s.rank != null ? ' (Rank ' + s.rank + ')' : ''; };
 
 // Any rank of Shadow Bolt (round 57): talents and effects that name Shadow Bolt apply to every rank.
-WL.isShadowBolt = function (k) { return k === 'shadowBolt'; };   // one key for every rank: since round 317 the rank is a build setting (build.ranks); Rank 2 is a normal rank again (user, 2026-12-03)
+WL.isShadowBolt = function (k) { return k === 'shadowBolt' || k === 'shadowBoltMax'; };   // shadowBoltMax: round 383. Else one key for every rank: since round 317 the rank is a build setting (build.ranks); Rank 2 is a normal rank again (user, 2026-12-03)
 
 // Spells whose crit bonus is raised by Pandemic (talent text).
 WL.PANDEMIC_SPELLS = ['corruption', 'baneOfAgony', 'baneOfDoom', 'drainSoul', 'drainLife', 'siphonLife', 'wrack'];

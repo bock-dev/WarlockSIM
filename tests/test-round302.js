@@ -34,7 +34,7 @@
     T.ok(g.slots.mainHand === 22383 && g.slots.offHand === 19315 && g.enchants.mainHand.id === 2504 && !g.sums.fireSp, 'the generated gear follows (Sageblade + Therazane\'s Touch, Spell Power +30 since 2026-12-10; no Fire spell power of Elemental Mage Staff left)');
     T.eq(WL.PRE_BIS_GEAR._common.slots.mainHand, 22383, '_common: Sageblade (2026-12-10; Headmaster\'s Charge from round 251)');
     // round 342 (item summons off by default): Shadow Demo's Max list is back on Ironbark Staff (2026-12-10: Sageblade + Book of the Dead)
-    T.ok(KEYS.every(function (k) { var w = 20220; return WL.MAX_PRE_RAID_BIS[k].mainHand === w && WL.MAX_BIS_GEAR[k].slots.mainHand === w; }), 'Max Pre-BiS: Ironbark Staff as before (round 342: Shadow Demo\'s too; 2026-12-10: Shadow Demo\'s Max list Sageblade + Book of the Dead)');
+    T.ok(KEYS.every(function (k) { var w = { demo_pact_fire: 272603, destro_incin_succ: 272603, destro_incin_ds: 272850 }[k] || 20220; return WL.MAX_PRE_RAID_BIS[k].mainHand === w && WL.MAX_BIS_GEAR[k].slots.mainHand === w; }), 'Max Pre-BiS: Ironbark Staff, since round 379 Premier High Warlord\'s War Staff for the two Incinerate builds and Fire Demo (round 342: Shadow Demo\'s too; 2026-12-10: Shadow Demo\'s Max list Sageblade + Book of the Dead)');
     var b = bk('destro_incin_ds'), N = 500;
     var run = function (id) {
       var keep = WL.PRE_BIS_GEAR.destro_incin_ds, c;
@@ -70,12 +70,13 @@
         var x = r.log.filter(function (q) { return q.type === 'cast' && Math.abs(q.t - e.t) < 1e-9; })[0]; return { t: e.t, spell: x && x.spell };
       });
     }
+    // Round 383: Shadow Demo's Shadow Bolt at its highest rank (shadowBoltMax) is its filler too.
     var FILL = { demo_pact_succ_sb: 'shadowBolt', demo_pact_fire: 'searingPain', destro_incin_succ: 'incinerate', destro_incin_ds: 'incinerate', wrack_ds: 'wrack' };
 
     T.group('round 302: Eureka! under the default setting');
     KEYS.forEach(function (k) {
       var b = bk(k), r = fight(b, 'gnome', cfgOf(b, 'doom')), p = pops(r), boom = r.log.filter(function (e) { return e.type === 'tick' && e.spell === 'baneOfDoom'; })[0];
-      T.ok(p.length === 3 && p.every(function (x) { return x.spell === FILL[k]; }), b.short + ': every use right before its filler (' + p.map(function (x) { return x.t + ' s ' + x.spell; }).join(', ') + ')');
+      T.ok(p.length === 3 && p.every(function (x) { return x.spell === FILL[k] || (FILL[k] === 'shadowBolt' && x.spell === 'shadowBoltMax'); }), b.short + ': every use right before its filler (' + p.map(function (x) { return x.t + ' s ' + x.spell; }).join(', ') + ')');
       T.ok(p[0].t > 3 && p[0].t < 12 && (!boom || p[0].t < boom.t - 30), b.short + ': the first one once the opening DoTs and the curse are up, long before the Doom explosion (' + (boom ? boom.t + ' s' : 'no Doom') + ')');
       // 2026-12-14 raid item buff, Phase 1 search rerun: "whenever ready" = at the first filler cast once its 120 s cooldown is up
       // (no filler cast in between). The 130 s bound before it was this seed's timing: with the new Phase 1 lists Wrack DS's 2nd use

@@ -53,6 +53,9 @@
       setChart: function (c) { chart = c; },                          // new.html's Charts tabs give app.js back the open tab's chart (hook P8-1)
       petName: function (k) { return PET_NAMES[k] || k; },             // 'succubus' → 'Succubus', as the classic details say it (hook P3-3)
       snapshot: function () { return JSON.stringify(WL.settingsSnapshot(cfg)); },
+      checkShipped: function () { checkShipped(results); },           // round 383 (tests): the start-up check of the shipped rows again
+      chartOld: function (c) { return chartOld(c); },                 // round 383: '' or why the chart is out of date
+      get lenOld() { return lenOld(); },                              // round 383: the same for Racials by fight length
       isShipped: function () {                                        // the built-in rows shown are data/default-results.js's
         var D = WL.DEFAULT_RESULTS, mine = results.filter(function (r) { return !r.build.custom; });
         return !!D && mine.length === D.results.length && JSON.stringify(snapNoCut(runCfg)) === D.settings &&
@@ -78,7 +81,7 @@
       weightsBlock: function () { return weightsBlock; }, histBlock: function () { return histBlock; }, uptimeBlock: function () { return uptimeBlock; },
       manaBlock: function () { return manaBlock; }, timelineBlock: function () { return timelineBlock; }, dotChartBlock: function () { return dotChartBlock; },
       dotEndBlock: function () { return dotEndBlock; }, gearTabHtml: function () { return gearTabHtml; }, mathHtml: function () { return mathHtml; },
-      spellName: function () { return spellName; }, iconKeyOf: function () { return iconKeyOf; }, colorOf: function () { return colorOf; },
+      spellName: function () { return spellName; }, rankedName: function () { return rankedName; }, iconKeyOf: function () { return iconKeyOf; }, colorOf: function () { return colorOf; },
       schoolColor: function () { return schoolColor; }, spellTipByKey: function () { return spellTipByKey; }, fmt: function () { return fmt; },
       esc: function () { return esc; }, shareUrl: function () { return shareUrl; }, shareLink: function () { return shareLink; }, copyText: function () { return copyText; },
       copyResults: function () { return copyResults; }, resultsText: function () { return resultsText; }, editFromResults: function () { return editFromResults; },
@@ -122,7 +125,7 @@
 
   // One colour per damage source (shadow = violets, fire = warm, pet = greens). Used by the split bar, spell table and log.
   var COLORS = {
-    shadowBolt: '#7B4FD6', corruption: '#4B3AA6', baneOfAgony: '#A27BEA', baneOfDoom: '#35286F', siphonLife: '#C4A6F5',
+    shadowBolt: '#7B4FD6', shadowBoltMax: '#5B2FC0', corruption: '#4B3AA6', baneOfAgony: '#A27BEA', baneOfDoom: '#35286F', siphonLife: '#C4A6F5',
     wrack: '#6A2D9E', drainLife: '#8C7CC9', shadowburn: '#D0B0FF', deathCoil: '#5C4B8C',
     immolate: '#E0662F', incinerate: '#F2A03D', conflagrate: '#B8401C', soulFire: '#F5CD5E', searingPain: '#D98530',
     hellfire: '#C9302C', rainOfFire: '#EE7B5B',
@@ -131,7 +134,7 @@
   };
   var ACTION_ICON = { curseOfElements: 'curseOfElements', curseOfExhaustion: 'talent_curseOfExhaustion', shadowTrance: 'shadowTrance', bane: 'baneOfDoom', baneOfAgony: 'baneOfAgony', corruption: 'corruption',
     siphonLife: 'siphonLife', immolate: 'immolate', conflagrate: 'conflagrate', shadowburn: 'shadowburn', soulFire: 'soulFire',
-    wrack: 'wrack', wrackDots: 'wrack', shadowBolt: 'shadowBolt', incinerate: 'incinerate', drainLife: 'drainLife', searingPain: 'searingPain', hellfire: 'hellfire', rainOfFire: 'rainOfFire',
+    wrack: 'wrack', wrackDots: 'wrack', shadowBolt: 'shadowBolt', shadowBoltMax: 'shadowBolt', incinerate: 'incinerate', drainLife: 'drainLife', searingPain: 'searingPain', hellfire: 'hellfire', rainOfFire: 'rainOfFire',
     lifeTapPet: 'lifeTap', lifeTapBelow: 'lifeTap', lifeTapNeed: 'lifeTap', soulFireShards: 'soulFire', searingPainBrand: 'searingPain', shadowburnSnF: 'shadowburn', conflagrateSnF: 'conflagrate', conflagrateExpire: 'conflagrate', multiDot: 'corruption', shadowBoltSpread: 'talent_improvedShadowBolt', isbUpkeep: 'talent_improvedShadowBolt', shadowBoltR2LowMana: 'shadowBolt', deathCoil: 'deathCoil', deathCoilFinisher: 'deathCoil', havocAuto: 'baneOfHavoc',
     swapToImp: 'pet_imp', swapToSuccubus: 'pet_succubus', searingPainExecute: 'searingPain', searingPainDecimation: 'searingPain' };
   ACTION_ICON.harvestAuto = 'drainSoul';                                // round 330: Drain Soul on a dying add (Soul Harvesting) [A140]
@@ -161,7 +164,7 @@
   // icon(key, title, cls, tipHtml): with tipHtml the icon gets a rich hover tooltip instead of the plain title.
   // Round 330: spells whose icon is their talent's (data/icons.js has no entry of their own): Health Funnel (spell 11695 uses the
   // Improved Health Funnel picture), Curse of Exhaustion. Set once, so the new layout's WL.ICONS checks see them too.
-  if (WL.ICONS) [['healthFunnel', 'talent_improvedHealthFunnel'], ['curseOfExhaustion', 'talent_curseOfExhaustion']].forEach(function (p) { if (!WL.ICONS[p[0]] && WL.ICONS[p[1]]) WL.ICONS[p[0]] = WL.ICONS[p[1]]; });
+  if (WL.ICONS) [['healthFunnel', 'talent_improvedHealthFunnel'], ['curseOfExhaustion', 'talent_curseOfExhaustion'], ['shadowBoltMax', 'shadowBolt']].forEach(function (p) { if (!WL.ICONS[p[0]] && WL.ICONS[p[1]]) WL.ICONS[p[0]] = WL.ICONS[p[1]]; });
   function icon(key, title, cls, tip) {
     var src = WL.ICONS[key] || (key === 'curseOfExhaustion' ? WL.ICONS.talent_curseOfExhaustion : null);   // round 330: the talent's icon
     if (!src) return '';
@@ -176,7 +179,7 @@
     fireShield: 'Surrounds a friendly target with a Fire Shield: every melee attack that hits it causes 13 Fire damage to the attacker. Lasts 3 min.',   // round 330 [A139]
   };
   var ACTION_SPELLS = { bane: ['baneOfDoom', 'baneOfAgony'], shadowTrance: ['shadowBolt'], lifeTapPet: ['lifeTap'], lifeTapBelow: ['lifeTap'], lifeTapNeed: ['lifeTap'], wrackDots: ['wrack'],
-    multiDot: ['curseOfElements', 'corruption', 'baneOfAgony', 'immolate', 'siphonLife'], shadowburnSnF: ['shadowburn'], conflagrateSnF: ['conflagrate'], conflagrateExpire: ['conflagrate'], shadowBoltSpread: ['shadowBolt'], isbUpkeep: ['shadowBolt'], deathCoil: ['deathCoil'], deathCoilFinisher: ['deathCoil'],
+    multiDot: ['curseOfElements', 'corruption', 'baneOfAgony', 'immolate', 'siphonLife'], shadowburnSnF: ['shadowburn'], conflagrateSnF: ['conflagrate'], conflagrateExpire: ['conflagrate'], shadowBoltSpread: ['shadowBolt'], shadowBoltMax: ['shadowBoltMax'], isbUpkeep: ['shadowBolt'], deathCoil: ['deathCoil'], deathCoilFinisher: ['deathCoil'],
     searingPainBrand: ['searingPain'], soulFireShards: ['soulFire'], searingPainExecute: ['searingPain'], searingPainDecimation: ['searingPain'] };
   function para(s) { return esc(s).replace(/\n/g, '<br>'); }
   function spellMeta(s) {
@@ -206,7 +209,7 @@
     if (s && nf && s.nf) s = s.nf;                        // round 317: the Shadow Bolt cast under Shadow Trance
     if (!s) return '';
     if (!(WL.SPELL_TEXT || {})[s.id] && s.id !== (WL.SPELLS[key] || {}).id) {   // round 317: a rank without game text of its own
-      var dmg = s.base != null ? (+s.base.toFixed(1)) + ' damage (+' + s.coef + ' × spell power)' : s.tickBase != null ? (+s.tickBase.toFixed(1)) + ' damage every ' + s.tickEvery + ' s (+' + s.tickCoef + ' × spell power per tick)' + (s.duration ? ' for ' + s.duration + ' s' : '')
+      var dmg = s.base != null ? (+s.base.toFixed(1)) + ' ' + ({ shadow: 'Shadow ', fire: 'Fire ' }[s.school] || '') + 'damage on average (+' + (+(100 * s.coef).toFixed(1)) + '% of Spell Power)' : s.tickBase != null ? (+s.tickBase.toFixed(1)) + ' damage every ' + s.tickEvery + ' s (+' + s.tickCoef + ' × spell power per tick)' + (s.duration ? ' for ' + s.duration + ' s' : '')
         : s.manaBase != null ? 'Converts ' + s.healthCost + ' + Spirit health into ' + s.manaBase + ' + Spirit mana' : '';
       var cast0 = s.kind === 'channel' ? 'Channeled' : s.cast ? secs(s.cast) + ' cast' : 'Instant';
       return '<div class="tt-row tt-head"><span class="tt-name">' + esc(s.name) + '</span><span class="tt-rank">Rank ' + s.rank + (s.book ? ' (AQ20 book)' : '') + '</span></div>' +
@@ -249,7 +252,7 @@
   }
   function actIcon(a, b) { if (a === 'precastAuto') return precastFor(b, runCfg); var o = ownSpells(a, b); return o ? (ACTION_ICON[o[0]] || o[0]) : ACTION_ICON[a]; }
   function actLabel(a, b) {                                   // b: the build, for actions with numbers of their own (round 104)
-    return a === 'havocAuto' ? HAVOC_LABEL : a === 'harvestAuto' ? harvestLabel(runCfg) : a === 'precastAuto' ? 'Precast: ' + precastName(precastFor(b, runCfg)) + ' (lands as the fight starts)' : WL.actionLabel(b, a);
+    return a === 'havocAuto' ? HAVOC_LABEL : a === 'harvestAuto' ? harvestLabel(runCfg) : a === 'precastAuto' ? 'Precast: ' + precastName(precastFor(b, runCfg)) + ' (lands as the fight starts)' : WL.actionLabel(b, a) + (WL.ACTIONS[a] && WL.ACTIONS[a].filler && WL.SPELLS[a] && b && b.ranks ? WL.rankTag(WL.spellsFor(runCfg || cfg, b)[a]) : '');   // round 383: the filler's rank
   }
   function actionTip(a, b) {
     if (a === 'precastAuto') return spellBlock(precastFor(b, runCfg), b) + '<div class="tt-rule">' + esc(PRECAST_RULE) + '</div>';
@@ -327,12 +330,13 @@
     if (TALENT_SIM[t.key]) h += '<div class="tt-rule">In the sim: ' + esc(TALENT_SIM[t.key][1]) + '</div>';
     return h;
   }
-  function spellTipByKey(k) {
+  // Round 384: b = the build whose fights are shown: its own spell rank and range (Shadow Demo's Shadow Bolt is Rank 2), not the highest rank's.
+  function spellTipByKey(k, b) {
     if (k === 'pet:firebolt') return '<div class="tt-name">Firebolt (Imp)</div><div class="tt-meta">2 s cast · 115 mana</div><div class="tt-body">' + para(PET_TEXT.firebolt) + '</div>';
     if (k === 'pet:lashOfPain') return '<div class="tt-name">Lash of Pain (Succubus)</div><div class="tt-meta">Instant · 160 mana · 12 s cooldown</div><div class="tt-body">' + para(PET_TEXT.lashOfPain) + '</div>';
     if (k === 'pet:brand') return talentTip(WL.TALENT_BY_KEY.demonicBrand, 3);
     if (k === 'pet:fireShield') return '<div class="tt-name">Fire Shield (Imp)</div><div class="tt-meta">Instant · 165 mana · on the tank</div><div class="tt-body">' + para(PET_TEXT.fireShield) + '</div>';   // round 330 [A139]
-    return WL.SPELLS[k] ? spellBlock(k) : '';
+    return WL.SPELLS[k] ? spellBlock(k, b) : '';
   }
   var tipEl = null;
   function tipShow(e) {
@@ -369,6 +373,7 @@
     // The preset stays shown after choosing it (it used to jump back to "— choose —", which looked like it did nothing —
     // user report, round 40); editing one of the fields it sets shows "— choose —" again.
     if (t.id === 'durVarMode') durVarUi();   // round 315
+    if (t.hasAttribute('data-mkind')) mselRead(t.getAttribute('data-mkind').split(':')[0]);   // round 394
     if (t.id === 'encPreset') applyEncounter(t.value);
     else if (['duration', 'durVar', 'durVarMode', 'durVarSec', 'latencyMs', 'channelEndDelayMs', 'o_clipReact', 'moveEvery', 'moveDuration', 'hitEvery', 'distance', 'targets', 'o_multiDot'].indexOf(t.id) >= 0) $('encPreset').value = '';
     // Consumables: one per group - ticking one unticks the rest of its group [A57]
@@ -548,23 +553,11 @@
     $('precast').value = WL.PRECAST_SPELLS.indexOf(cfg.fight.precast) >= 0 ? cfg.fight.precast : '';
     $('durVarMode').value = cfg.fight.durationVarMode === 'sec' ? 'sec' : 'pct'; durVarUi();   // round 315
     // Round 209 (user): boss type and zone — for the trinket effects that depend on them
-    $('bossType').innerHTML = WL.BOSS_TYPES.map(function (b, i) { return (i === 9 ? '<option disabled>──────────</option>' : '') + '<option value="' + b.key + '">' + esc(b.name + (b.is ? ' (' + cap1(b.is) + ')' : '')) + '</option>'; }).join('');
-    $('bossType').value = cfg.fight.bossType || '';
-    $('zone').innerHTML = WL.ZONE_TYPES.map(function (z) { return '<option value="' + z.key + '">' + esc(z.name) + '</option>'; }).join('');
-    // v3.html's zone box is a multiple select (several zones at once, joined by commas in cfg.fight.zone); index.html's
-    // single one shows the first
-    (function (zs) { var z = $('zone'); Array.prototype.forEach.call(z.options, function (o) { o.selected = z.multiple ? !!o.value && zs.indexOf(o.value) >= 0 : o.value === (zs[0] || ''); }); })(String(cfg.fight.zone || '').split(','));
+    mselFill('bossType', cfg.fight.bossType); mselFill('zone', cfg.fight.zone);   // round 394: tick any number of them
+    $('timeOfDay').innerHTML = WL.TIMES_OF_DAY.map(function (x) { return '<option value="' + x.key + '">' + esc(x.name) + '</option>'; }).join('');   // round 377
+    $('timeOfDay').value = WL.isNight(cfg) ? 'night' : 'day';
     gbSync();                                             // gear builder on (a loaded code): its sums into the sheet
     armorNote(); renderTotals(); tabCounts(); renderCdTl(); advNote(); renderGear(); renderGearEdit();
-  }
-  // The fight's zones (comma-joined) from the zone box. The v3 page's box is a multiple select; new.html's and classic.html's
-  // single one shows only the first of several zones set on the v3 page, so while it still shows that first zone the
-  // others are kept: writing its one value back would drop zones that page cannot show. Choosing another zone there
-  // replaces them all, as the box shows.
-  function zoneOfBox(z, was) {
-    if (z.multiple) return Array.prototype.filter.call(z.selectedOptions, function (o) { return o.value; }).map(function (o) { return o.value; }).join(',');
-    was = String(was || '');
-    return z.value === was.split(',')[0] ? was : z.value;
   }
   // Round 177: a consumable's tooltip (the slots and their lists) and the slots' faces from the check boxes.
   function conTip(k) {
@@ -591,6 +584,45 @@
       });
     });
   }
+  // ---------- Boss type and Zone (round 394, user: "maybe the drop down should have checkboxes so it can apply both") ----------
+  // The hidden field #bossType / #zone holds the ticked keys (comma-separated); its button names them, its list has a box each.
+  var MSEL = { bossType: function () { return WL.BOSS_TYPES; }, zone: function () { return WL.ZONE_TYPES; } };
+  function mselFill(id, v) {
+    var l = MSEL[id](), on = WL.kindList(v), box = function (x) {
+      return '<label class="c"><input type="checkbox" data-mkind="' + id + ':' + esc(x.key) + '"' + (on.indexOf(x.key) >= 0 ? ' checked' : '') + '> ' + esc(x.name) + (x.is ? ' <span class="eff">' + esc(cap1(x.is)) + '</span>' : '') + '</label>';
+    };
+    var main = l.filter(function (x, i) { return x.key && (id !== 'bossType' || i < 9); }), more = l.filter(function (x, i) { return id === 'bossType' && i >= 9; });
+    $(id + 'Menu').innerHTML = '<div class="mselgrid">' + main.map(box).join('') + '</div>' + (more.length ? '<div class="mselgrid more">' + more.map(box).join('') + '</div>' : '') +
+      '<div class="mselfoot"><span class="meta">All ticked ones count together</span><button type="button" class="resetbtn" data-mclear="' + id + '">Clear</button></div>';
+    $(id).value = WL.kindValue(l, on); mselBtn(id);
+  }
+  function mselBtn(id) {
+    var n = WL.kindNames(MSEL[id](), $(id).value), b = $(id + 'Btn'), t = n.length ? n.join(', ') : 'Not set';
+    b.innerHTML = '<span class="mselv">' + esc(t) + '</span>' + (n.length > 1 ? '<span class="mseln">' + n.length + '</span>' : '') + '<span class="cslotcaret" aria-hidden="true">▾</span>';
+    b.classList.toggle('on', n.length > 0); b.title = n.length > 1 ? t : '';
+    var c = document.querySelector('[data-mclear="' + id + '"]'); if (c) c.disabled = !n.length;
+  }
+  // the hidden field from the ticked boxes (before the change handler of the settings reads it)
+  function mselRead(id) {
+    var on = Array.prototype.filter.call(document.querySelectorAll('#' + id + 'Menu [data-mkind]'), function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-mkind').split(':')[1]; });
+    $(id).value = WL.kindValue(MSEL[id](), on); mselBtn(id);
+  }
+  function mselOpen(id, open) {
+    Object.keys(MSEL).forEach(function (k) { var o = k === id && open, m = $(k + 'Menu'); if (m) { m.hidden = !o; $(k + 'Btn').setAttribute('aria-expanded', o ? 'true' : 'false'); } });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target, b = t.closest && t.closest('.mselbtn'), c = t.closest && t.closest('[data-mclear]');
+    if (b) { var id = b.id.replace(/Btn$/, ''); mselOpen(id, $(id + 'Menu').hidden); return; }
+    if (c) {
+      var k = c.getAttribute('data-mclear'); Array.prototype.forEach.call(document.querySelectorAll('#' + k + 'Menu [data-mkind]'), function (x) { x.checked = false; });
+      mselRead(k); $(k).dispatchEvent(new Event('change', { bubbles: true })); $(k + 'Btn').focus(); return;
+    }
+    if (!(t.closest && t.closest('.msel'))) mselOpen(null, false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    Object.keys(MSEL).forEach(function (k) { var m = $(k + 'Menu'); if (m && !m.hidden) { var f = m.contains(document.activeElement); mselOpen(null, false); if (f) $(k + 'Btn').focus(); } });
+  });
   function closeConsMenus() { Array.prototype.forEach.call(document.querySelectorAll('.cslotmenu'), function (m) { m.hidden = true; }); Array.prototype.forEach.call(document.querySelectorAll('[data-cslot]'), function (b) { b.setAttribute('aria-expanded', 'false'); }); }
   document.addEventListener('click', function (e) {
     var t = e.target, b = t.closest && t.closest('[data-cslot]'), p = t.closest && t.closest('[data-cpick]');
@@ -707,7 +739,7 @@
   //   Pre-BiS — cfg.gearMode 'preBis': every build fights in its own list (data/pre-raid-bis.js; engine/stats.js WL.cfgFor).
   //             The gear builder and the Stats panel show the list of the build under "Value for". Changing anything there
   //             makes it your own gear (Custom) for every build, starting from what you see.
-  //   Custom  — your own gear: starts naked (the gear builder on and empty, every Sheet (gear) value 0 except the sheet's
+  //   Custom  — your own gear (round 382: the gear kept in this browser comes back); without any it starts naked (the gear builder on and empty, every Sheet (gear) value 0 except the sheet's
   //             crit, which is the level-60 base crit plus base Intellect / 60 like the character sheet; base Intellect,
   //             Spirit and Stamina are added by the sim as always). Rounds 110–210 had Default (starter gear) and
   //             Hit-capped (1000 SP, 17% hit) here instead.
@@ -756,7 +788,7 @@
     var tips = { 'qgear:p1bis': 'Every build in its own Phase 1 best-in-slot gear, raid loot included (Barrow Deeps, Onyxia\'s Lair, Hyjal Summit): the default. The gear builder shows the list of the build under "Value for"; change anything there and it becomes your own gear (Custom).',   // round 334
       'qgear:prebis': 'Every build in its own pre-raid best-in-slot gear (Phase 1, no raid items). The gear builder shows the list of the build under "Value for"; change anything there and it becomes your own gear (Custom).',
       'qgear:maxbis': 'Every build in its own Max Pre-BiS gear: the strongest Phase 1 pieces and enchants (no raid items), whatever the reputation, cost or effort. The gear builder shows the list of the build under "Value for"; change anything there and it becomes your own gear (Custom).',   // round 248
-      'qgear:custom': 'Your own gear. Clicking it starts naked: every gear stat 0 (the level-60 base Intellect, Spirit, Stamina and crit stay). Put items in the gear builder or type numbers in the Stats panel.',
+      'qgear:custom': 'Your own gear: the items and enchants you put on last, kept in this browser. Without any it starts naked: every gear stat 0 (the level-60 base Intellect, Spirit, Stamina and crit stay). Put items in the gear builder or type numbers in the Stats panel.',   // round 382: kept gear comes back
       'qside:default': 'An ideal Phase 1 raid (round 212): the raid buffs of a full raid (Shaman and Paladin ones too), Sunder Armor, Faerie Fire, Judgement of Wisdom, and every Phase 1 consumable — flask, elixirs, Nightfin Soup, Wizard Oil, Major Spellblasting Potion, Demonic Rune.',
       'qside:max': 'Every raid buff, every boss debuff that stacks, and the best consumable of each group (flask, elixirs, food, weapon oil, Major Spellblasting Potion, rune).' };
     Array.prototype.forEach.call(document.querySelectorAll('#quickbar button[data-qgear], #quickbar button[data-qside]'), function (b) {
@@ -767,12 +799,12 @@
   }
   function quickSetup(kind, which) {
     readSettings();
-    var race = $('t_race').value;
+    var race = $('t_race').value, own = false;
     if (kind === 'gear' && (which === 'p1bis' || which === 'prebis' || which === 'maxbis')) { cfg.gearMode = which === 'p1bis' ? 'p1Bis' : which === 'maxbis' ? 'maxBis' : 'preBis'; preBisShow(true); }   // round 248: + Max Pre-BiS; round 334: + Phase 1 BiS
-    else if (kind === 'gear') { cfg.gearMode = null; cfg.gearBuilder = { on: true, slots: {}, enchants: {}, manual: {} }; preBisShown = null; gbSync(); gbSave(); }
+    else if (kind === 'gear') own = gbCustom();
     else applySidePreset(cfg, which);
     initSettings(); $('t_race').value = race; renderTotals(); markDirty(); renderGear();
-    $('quickMsg').textContent = (kind === 'gear' ? (which === 'p1bis' ? 'Phase 1 BiS gear: every build in its own list, raid loot included' : which === 'prebis' ? 'Realistic Pre-BiS gear: every build in its own list' : which === 'maxbis' ? 'Max Pre-BiS gear: every build in its own list of the strongest Phase 1 pieces' : 'Custom gear: naked — put items in the gear builder or type your numbers')
+    $('quickMsg').textContent = (kind === 'gear' ? (which === 'p1bis' ? 'Phase 1 BiS gear: every build in its own list, raid loot included' : which === 'prebis' ? 'Realistic Pre-BiS gear: every build in its own list' : which === 'maxbis' ? 'Max Pre-BiS gear: every build in its own list of the strongest Phase 1 pieces' : own ? 'Custom gear: your own items and enchants' : 'Custom gear: naked — put items in the gear builder or type your numbers')
       : which === 'max' ? 'Max buffs & consumables: ' + WL.activeBuffs(cfg).length + ' raid buffs, ' + WL.activeConsumables(cfg).length + ' consumables'
       : 'Default buffs & consumables') + ' — press Sim!';
   }
@@ -781,6 +813,8 @@
   function preBisKey() {
     var ctx = gbValCtx(), k = ctx ? ctx.b.key : gbValKey, G = listGear(cfg.gearMode);   // round 248: the lists of the gear mode
     if (G[k]) return k;
+    var own = WL.BUILDS.filter(function (b) { return b.key === k; })[0];   // round 390: a copy wears the list of the build it came from (as WL.cfgFor)
+    if (own && own.gearOf && G[own.gearOf]) return own.gearOf;
     var first = WL.BUILDS.filter(function (b) { return G[b.key]; })[0];
     return first ? first.key : '_common';
   }
@@ -792,22 +826,27 @@
   function preBisShow(force) {
     if (!listMode(cfg)) return;                            // round 248: Realistic or Max Pre-BiS
     var k = preBisKey();
-    if (!force && k === preBisShown && preBisShownMode === cfg.gearMode && gb().on) return;
+    // Round 390: … and it really holds that list: a preset, code or undo with a list gear mode can come in over your own gear, which the
+    // builder then kept (and the next Sim! took for a change of yours: Custom).
+    if (!force && k === preBisShown && preBisShownMode === cfg.gearMode && preBisHeld()) return;
     preBisShown = k; preBisShownMode = cfg.gearMode;
     cfg.gearBuilder = { on: true, slots: preBisSlots(k, cfg.gearMode), enchants: preBisEnchants(k, cfg.gearMode), manual: {} };   // round 213: with its enchants
     gbSel = null; gbCmp = null; gbSync();
+  }
+  // Does the gear builder hold the list shown, unchanged?
+  function preBisHeld() {
+    var g = gb(), ids = function (sl) { var o = {}; Object.keys(sl || {}).sort().forEach(function (k) { var e = sl[k]; if (e) o[k] = e.custom ? 'c:' + JSON.stringify(e.custom) : e.id; }); return JSON.stringify(o); };
+    return g.on && ids(g.slots) === ids(preBisSlots(preBisShown)) && ids(g.enchants) === ids(preBisEnchants(preBisShown)) &&   // round 213: its enchants too
+      !Object.keys(g.manual || {}).some(function (k) { return +g.manual[k]; });
   }
   // A change in the gear builder or the Stats panel while Pre-BiS is on: from now on it is your own gear (Custom), for
   // every build, starting from what you see.
   function preBisCheck() {
     if (!listMode(cfg) || !preBisShown) return;            // round 248: Realistic or Max Pre-BiS
-    var g = gb(), ids = function (sl) { var o = {}; Object.keys(sl || {}).sort().forEach(function (k) { var e = sl[k]; if (e) o[k] = e.custom ? 'c:' + JSON.stringify(e.custom) : e.id; }); return JSON.stringify(o); };
-    var same = g.on && ids(g.slots) === ids(preBisSlots(preBisShown)) && ids(g.enchants) === ids(preBisEnchants(preBisShown)) &&   // round 213: its enchants too
-      !Object.keys(g.manual || {}).some(function (k) { return +g.manual[k]; });
-    if (same) return;
+    if (preBisHeld()) return;
     var b = WL.BUILDS.filter(function (x) { return x.key === preBisShown; })[0];
     var nm = listName(cfg.gearMode);
-    cfg.gearMode = null; preBisShown = null; preBisShownMode = null;
+    cfg.gearMode = null; preBisShown = null; preBisShownMode = null; gbFromList = true;
     gbMsgText = 'This is your own gear now (Custom), for every build — it started from ' + (b ? b.short + '\'s' : 'the') + ' ' + nm + ' list. ' + nm + ' in the quick setup brings the lists back.';
     renderSetupBar();
   }
@@ -842,7 +881,7 @@
     var T = own || (S && (lenTargets === 1 ? S : S.targets && S.targets[lenTargets] ? Object.assign({}, S, { rows: S.targets[lenTargets] }) : null));
     if (!T) { $('lenMsg').textContent = 'No table yet: press Redo with my settings.'; $('lenTable').innerHTML = ''; return; }
     var D = T.durations, keys = WL.BUILDS.filter(function (b) { return !b.custom; }).map(function (b) { return b.key; });
-    $('lenMsg').textContent = (lenTargets > 1 ? lenTargets + ' targets, your DoTs on every one (multi-DoT; Bane of Havoc for the builds that have it) · ' : '1 target · ') + (own ? 'Your settings' : 'Default settings') + ', ' + fmt(T.iterations) + ' fights per cell (' + (T.varText != null ? (T.varText ? 'each ' + T.varText + ' long' : 'fixed length') : 'each ± ' + T.varPct + '% long') + '), seed ' + T.seed + '. The best race of each build at each length is marked; next to each DPS its difference in % (choose against what above); -- marks the reference itself.' + (own ? '' : ' Your own settings: Redo with my settings.');
+    $('lenMsg').textContent = (lenTargets > 1 ? lenTargets + ' targets, your DoTs on every one (multi-DoT; Bane of Havoc for the builds that have it) · ' : '1 target · ') + (own ? lenOld() ? 'Your earlier settings' : 'Your settings' : 'Default settings') + ', ' + fmt(T.iterations) + ' fights per cell (' + (T.varText != null ? (T.varText ? 'each ' + T.varText + ' long' : 'fixed length') : 'each ± ' + T.varPct + '% long') + '), seed ' + T.seed + '. The best race of each build at each length is marked; next to each DPS its difference in % (choose against what above); -- marks the reference itself.' + (own ? '' : ' Your own settings: Redo with my settings.');
     var h = '<thead><tr><th>Build / race</th>' + D.map(function (d) { return '<th>' + d + ' s</th>'; }).join('') + '</tr></thead><tbody>';
     keys.forEach(function (bk) {
       // not WL.findBuild: that one is the test page's (the round 157 mistake again)
@@ -869,9 +908,12 @@
     });
     $('lenTable').innerHTML = h + '</tbody>';
   }
+  // Round 383: your own table was made with other settings (its fight lengths and targets are its own, so those do not count)
+  function lenSig() { var c = JSON.parse(JSON.stringify(snapNoCut(cfg))); if (c.fight) ['duration', 'targets', 'multiDot'].forEach(function (k) { delete c.fight[k]; }); return JSON.stringify(c); }
+  function lenOld() { var o = lenData[lenTargets]; return !!(o && o.sig !== lenSig()); }
   $('lenRun').addEventListener('click', function () {
     if (lenRunning) return; readSettings(); lenRunning = true; $('lenRun').disabled = true;
-    var D = [60, 120, 180, 240, 300], jobs = [], c0 = JSON.parse(JSON.stringify(cfg)), nT = lenTargets;
+    var D = [60, 120, 180, 240, 300], jobs = [], c0 = JSON.parse(JSON.stringify(cfg)), nT = lenTargets, sig = lenSig();
     c0.fight.targets = nT; c0.fight.multiDot = nT > 1;                  // round 182: the drop-down's target count
     WL.BUILDS.filter(function (b) { return !b.custom; }).forEach(function (b) { WL.SIM_RACE_KEYS.forEach(function (race) { D.forEach(function (d) {
       var c = JSON.parse(JSON.stringify(c0)); c.fight.duration = d; jobs.push({ kind: 'combo', build: b, race: race, cfg: c, d: d });
@@ -879,7 +921,7 @@
     var got = 0, out = {};
     WL.SimPool.run(jobs, function (j, res) { out[j.build.key + '|' + j.race + '|' + j.d] = res.r.dps; got++; $('lenMsg').textContent = 'Simulating ' + got + ' / ' + jobs.length + ' …'; }, function () {
       var rows = []; WL.BUILDS.filter(function (b) { return !b.custom; }).forEach(function (b) { WL.SIM_RACE_KEYS.forEach(function (race) { rows.push({ build: b.key, race: race, dps: D.map(function (d) { return Math.round(10 * out[b.key + '|' + race + '|' + d]) / 10; }) }); }); });
-      lenData[nT] = { durations: D, iterations: c0.fight.iterations, varPct: c0.fight.durationVarPct, varText: WL.durVarText(c0.fight), seed: c0.fight.seed, rows: rows };
+      lenData[nT] = { durations: D, iterations: c0.fight.iterations, varPct: c0.fight.durationVarPct, varText: WL.durVarText(c0.fight), seed: c0.fight.seed, rows: rows, sig: sig };
       lenRunning = false; $('lenRun').disabled = false; renderLen();
     });
   });
@@ -901,7 +943,7 @@
   }
   function readSettings() {
     gbTakeTyped();                                        // gear builder on: a sheet value you changed = your addition
-    numFields.forEach(function (f) { var v = parseFloat($(f[0]).value); if (isFinite(v)) cfg[f[1]][f[2]] = v; });
+    numFields.forEach(function (f) { var v = parseFloat($(f[0]).value); if (isFinite(v)) cfg[f[1]][f[2]] = f[0] === 'duration' ? Math.min(3600, v) : v; });   // 3600: the limit of codes and links too (round 390)
     boxFields.forEach(function (f) { cfg[f[1]][f[2]] = $(f[0]).checked; });
     var chx = { hit: {}, crit: {} };                                      // cheat mode (round 166)
     Array.prototype.forEach.call(document.querySelectorAll('#cheatList input[data-cheat]'), function (i) { if (i.checked) chx[i.getAttribute('data-cheat')][i.getAttribute('data-ck')] = true; });
@@ -919,7 +961,7 @@
     cfg.options.activesPolicy = $('o_actives').value;
     cfg.fight.precast = $('precast').value;
     cfg.fight.durationVarMode = $('durVarMode').value === 'sec' ? 'sec' : 'pct';   // round 315
-    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = zoneOfBox($('zone'), cfg.fight.zone);   // round 209; several zones: v3.html
+    cfg.fight.bossType = $('bossType').value; cfg.fight.zone = $('zone').value; cfg.fight.timeOfDay = $('timeOfDay').value;   // round 209; time of day: round 377
     gbSync();
     armorNote(); renderTotals(); tabCounts(); renderCdTl();
     if (gb().on) renderGear();
@@ -1266,7 +1308,7 @@
         var a = j.acc; if (j.stat) a.by[j.stat] = res.dps; else a.base = res.dps;
         if (--a.left === 0) {
           var k = j.b.key; if (!batch) wAcc[k] = [];
-          wAcc[k].push(WL.combineWeights(runCfg, a.base, a.by));
+          wAcc[k].push(WL.combineWeights(runCfg, a.base, a.by, j.b, a.race));
           var o = settle(k, a.race); weights[k] = o;
           if (batch + 1 < WMAX && !precise(o)) pend[k] = 1;
         }
@@ -1295,15 +1337,36 @@
     if (JSON.stringify(snapNoCut(cfg)) !== D.settings || JSON.stringify(builtins) !== D.builds) return false;
     var rc = JSON.parse(JSON.stringify(cfg)), byKey = {}; builtins.forEach(function (b) { byKey[b.key] = b; });
     var list = D.results.map(function (r, i) { return WL.hydrateResult(JSON.parse(JSON.stringify(r)), byKey[D.keys[i]], rc); });
-    // Self-check: fight #1 of every row re-simulated here (~0.1 s; the details need these fights anyway) must match the
-    // file exactly — else the engine changed since the file was made, or this browser rounds differently → live run.
-    if (!D.probe || list.some(function (r, i) { return r.firstFight.dps !== D.probe[i]; })) return false;
-    runCfg = rc; results = list;
+    // Self-check: fight #1 of every row re-simulated here must match the file exactly — else the engine changed since the
+    // file was made, or this browser rounds differently → live run. Round 383: only the best row (its analytics open first)
+    // before the page shows; the other rows in idle time after that (checkShipped).
+    var top = list.reduce(function (m, r, i) { return r.dps > list[m].dps ? i : m; }, 0);
+    if (!D.probe || list[top].firstFight.dps !== D.probe[top]) return false;
+    runCfg = rc; results = list; checkShipped(list);
     weights = JSON.parse(JSON.stringify(D.weights));
     dirty = false; renderStatbar(); render(); showStale(); renderCompareOptions(); renderGear();
     $('runMeta').textContent = 'Default results: ' + results.length + ' combos × ' + fmt(runCfg.fight.iterations) + ' fights + stat weights, shipped with the page ' +
       '(identical to a live run with these settings) · seed ' + runCfg.fight.seed + '. Change a setting and press Sim! to rerun.';
     return true;
+  }
+  // Round 383: the rows useShipped has not checked, a few at a time while the page has nothing else to do. One that differs: the
+  // shipped numbers go and everything is simulated live, as at start-up. Ends when another run has replaced these rows.
+  function checkShipped(list) {
+    var i = 0, rc = runCfg, D = WL.DEFAULT_RESULTS;
+    var idle = function (f) { if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 2000 }); else setTimeout(f, 50); };
+    (function next() {
+      idle(function (dl) {
+        if (runCfg !== rc) { if (running) setTimeout(next, 500); return; }   // (Stop puts them back)
+        var ok = true;
+        do { if (i < list.length) { ok = list[i].firstFight.dps === D.probe[i]; i++; } } while (ok && i < list.length && dl && dl.timeRemaining() > 25);
+        if (ok) { if (i < list.length) next(); return; }
+        (function live() {                                               // your own builds may be on their way (or a chart): after that
+          if (running || chartRunning || batchRunning || quickRunning) { setTimeout(live, 300); return; }
+          if (runCfg !== rc) return;
+          results = []; weights = {}; render(); renderCompareOptions(); renderGear(); run();
+        })();
+      });
+    })();
   }
   function bestRaceJobs(builds) {   // stat weights only for builds that are shown (best race within the display cut-off)
     // Round 375 (Xn: "Follow Rank for"): with a "Rank for" race, the weights are measured on that race's row (an Undead player
@@ -1446,6 +1509,8 @@
     if (!Object.keys(ed.b.ranks).length) delete ed.b.ranks;
     renderEditor();
   }
+  // Round 383: the name with " (Rank N)" when build b casts it at a rank other than "Highest" (Shadow Demo's Shadow Bolt filler).
+  function rankedName(k, b) { var q = baseKey(k); return spellName(k) + (b && b.ranks && WL.SPELLS[q] ? WL.rankTag(WL.spellsFor(cfg, b)[q]) : ''); }
   function spellName(k) {
     if (WL.SPELLS[k]) return WL.SPELLS[k].name;
     if (k === 'pet:melee') return 'Pet melee';
@@ -1516,7 +1581,7 @@
   var TR_NAMES = {};
   function auraInfo(k) {
     if (AURAS[k]) return AURAS[k];
-    var tr = /^tr:(trinket\d|offHand)$/.exec(k); if (tr) return [(TR_NAMES[tr[1]] || 'Trinket') + (tr[1] === 'offHand' ? ' (on-use off hand)' : ' (on-use trinket)'), '', 'you'];   // round 265: Book of the Dead
+    var tr = /^tr:(trinket\d|offHand|mainHand|chest|back|head)$/.exec(k); if (tr) return [(TR_NAMES[tr[1]] || 'Trinket') + (/^trinket/.test(tr[1]) ? ' (on-use trinket)' : ' (on-use ' + WL.gearSlot(tr[1]).name.toLowerCase() + ')'), '', 'you'];   // round 265: Book of the Dead
     var xt = /^dot(\d):(\w+)$/.exec(k);
     if (xt) { var base = AURAS['dot:' + xt[2]]; return [(base ? base[0] : spellName(xt[2])) + ' (target ' + xt[1] + ')', base ? base[1] : xt[2], 'extra']; }
     var xd = /^deb(\d):(\w+)$/.exec(k);                              // CoE / ISB on an extra target (round 39)
@@ -1611,7 +1676,7 @@
       var ico, bar;
       if (s === 'bane') {
         var parts = hasBane.map(function (k) { return { k: k, amt: byBase[k] }; });
-        var tip = spellTipByKey('baneOfDoom') + '<hr>' + spellTipByKey('baneOfAgony') + '<div class="tt-rule">Together ' + fmt(pct, 1) + '% of the damage · ' + fmt(amt / dur, 1) + ' DPS: ' +
+        var tip = spellTipByKey('baneOfDoom', r.build) + '<hr>' + spellTipByKey('baneOfAgony', r.build) + '<div class="tt-rule">Together ' + fmt(pct, 1) + '% of the damage · ' + fmt(amt / dur, 1) + ' DPS: ' +
           parts.map(function (p) { return spellName(p.k) + ' ' + fmt(100 * p.amt / total, 1) + '% (' + fmt(p.amt / dur, 1) + ' DPS' + extra(p.k) + ')'; }).join(' · ') +
           '<br>One Bane per target: Doom while it will explode in time, Agony otherwise — so they share one slot.' + rule + '</div>';
         ico = '<span class="ico ico2" role="img" aria-label="Bane of Doom / Bane of Agony" data-tip="' + esc(tip) + '">' +
@@ -1619,7 +1684,7 @@
         bar = '<i class="pbar"><span class="pbarin" style="width:' + (100 * amt / max).toFixed(1) + '%">' + parts.map(function (p) {
           return '<b style="width:' + (100 * p.amt / amt).toFixed(1) + '%;background:' + schoolColor(p.k, r.build) + (p.k === 'baneOfAgony' ? ';opacity:.6' : '') + '"></b>'; }).join('') + '</span></i>';   // round 177: by school
       } else {
-        var tip1 = spellTipByKey(s) + '<div class="tt-rule">' + fmt(pct, 1) + '% of the damage · ' + fmt(amt / dur, 1) + ' DPS' + extra(s) + rule + '</div>';
+        var tip1 = spellTipByKey(s, r.build) + '<div class="tt-rule">' + fmt(pct, 1) + '% of the damage · ' + fmt(amt / dur, 1) + ' DPS' + extra(s) + rule + '</div>';
         ico = icon(iconKeyOf(s), spellName(s), '', tip1);
         bar = '<i class="pbar"><b style="width:' + (100 * amt / max).toFixed(1) + '%;background:' + schoolColor(s, r.build) + '"></b></i>';
       }
@@ -1845,7 +1910,7 @@
         var x = r.bySpell[k], att = x.landed + x.misses, crits = x.crits + x.tickCrits, ev = x.hits + x.ticks;
         var mk = id(r) + '|' + k, mx = WL.explainSpell(r.build, r.race, runCfg, k, r.stats, r.table), mOpen = mx && !!mathOpen[mk];   // show the maths (round 138)
         return '<tr' + (mx ? ' class="mrow' + (mOpen ? ' open' : '') + '" data-math="' + esc(mk) + '" tabindex="0" aria-expanded="' + mOpen + '" title="' + (mOpen ? 'Hide' : 'Show') + ' how this is calculated"' : '') +
-          '><td><span class="sw" style="background:' + colorOf(k) + '"></span>' + icon(iconKeyOf(k), spellName(k), '', spellTipByKey(k)) + ' ' + esc(spellName(k)) + (mx ? '<span class="mchev" aria-hidden="true"></span>' : '') + '</td>' +
+          '><td><span class="sw" style="background:' + colorOf(k) + '"></span>' + icon(iconKeyOf(k), spellName(k), '', spellTipByKey(k, r.build)) + ' ' + esc(rankedName(k, r.build)) + (mx ? '<span class="mchev" aria-hidden="true"></span>' : '') + '</td>' +
           '<td class="dmgcell">' + (total && x.dmg > 0 ? '<span class="dmgbar"><i style="width:' + (100 * x.dmg / topDmg).toFixed(1) + '%;background:' + schoolColor(k, b) + '"></i></span><span class="n">' + fmt(100 * x.dmg / total, 1) + '%</span>' : '<span class="meta">–</span>') + '</td><td class="n">' + fmt(x.dmg / dur, 1) + '</td><td class="n">' + (x.threat ? fmt(x.threat / dur, 1) : '–') + '</td>' +
           '<td class="n">' + (x.castTime > 1e-9 && x.dmg ? fmt(x.dmg / x.castTime, 0) : '–') + '</td>' +
           '<td class="n">' + (x.casts ? fmt(x.casts, 1) : '–') + '</td><td class="n">' + (x.hits ? fmt(x.hits, 1) : '–') + '</td>' +
@@ -1928,7 +1993,8 @@
         if (e.glance) note.push('glancing blow'); if (e.dodge) note.push('dodged');                  // round 332: the dragonling's swings [A147]
         if (e.fbStacks) note.push('Flame Buffet ×' + e.fbStacks + ' on the boss: +80 × its coefficient a stack');
         if (e.type === 'debuff' && e.stacks) note.push('Flame Buffet: ' + e.stacks + ' stack' + (e.stacks > 1 ? 's' : '') + ' for 45 s — every Fire hit and tick on the boss +80 × its coefficient a stack');
-        if (e.type === 'skip') note.push('not recast: ' + e.left + ' s left, would add ' + fmt(e.value) + ' < ' + fmt(e.cost) + ' from ' + spellName(e.filler));
+        if (e.type === 'skip' && e.timeline) note.push('skipped on your fight timeline: ' + (e.health ? 'not enough health before the next entry was due' : e.range ? 'the boss was out of range' : 'it could not be cast'));   // round 383
+        else if (e.type === 'skip') note.push('not recast: ' + e.left + ' s left, would add ' + fmt(e.value) + ' < ' + fmt(e.cost) + ' from ' + spellName(e.filler));
         return '<tr class="' + cls + '"><td class="n">' + clock(e.t) + '</td><td>' + esc(e.type) + '</td>' +
           '<td><span class="sw" style="background:' + colorOf(e.spell) + '"></span>' + esc(spellName(e.spell) + rankText(e)) + '</td>' +
           '<td class="n' + (e.crit ? ' crit' : '') + '">' + (e.dmg != null ? fmt(e.dmg) + (e.crit ? ' crit' : '') : '') +
@@ -1938,8 +2004,7 @@
       }).join('') + '</tbody></table></div></div>';
     // the headline numbers (round 177): DPS, threat, casts per minute, time spent Life Tapping (a Warlock is never out of mana
     // in the sim: it taps — so that is the mana number that tells)
-    var casts = Object.keys(r.bySpell).filter(function (k) { return !/^(pet:|item:|x\d:)/.test(k) && k !== 'touchOfTheGrave' && k !== 'pet:brand'; })
-      .reduce(function (n, k) { return n + (r.bySpell[k].casts || 0); }, 0), apm = dur > 0 ? casts / dur * 60 : 0;
+    var casts = WL.ownCasts(r), apm = dur > 0 ? casts / dur * 60 : 0;
     // Round 183 (user): the damage split — your pet's share of the total (its attacks, spells and Demonic Brand's bonus hits)
     var petDmg = Object.keys(r.bySpell).filter(function (k) { return baseKey(k).indexOf('pet:') === 0; }).reduce(function (n, k) { return n + (r.bySpell[k].dmg || 0); }, 0);
     var petPct = total > 0 ? 100 * petDmg / total : 0;
@@ -2186,7 +2251,7 @@
     if (tlOpt.split) {                                  // one row per spell, the most cast first
       var bySp = {}; casts.forEach(function (c) { (bySp[c.k] = bySp[c.k] || []).push(c); });
       Object.keys(bySp).sort(function (a, b) { return bySp[b].length - bySp[a].length; }).forEach(function (k) {
-        lanes.push({ label: spellName(k) + ' (' + bySp[k].length + ')', icon: iconKeyOf(k), items: bySp[k], casts: true });
+        lanes.push({ label: rankedName(k, r.build) + ' (' + bySp[k].length + ')', icon: iconKeyOf(k), items: bySp[k], casts: true });
       });
     } else lanes.push({ label: 'Your casts', items: casts, casts: true });
     var pets = log.filter(function (e) { return e.type === 'pet'; });
@@ -2270,8 +2335,9 @@
         (eq != null ? ' <span class="meta">= ' + eq.toFixed(2) + ' SP</span>' : '') + (pm ? ' <span class="meta">' + pm + '</span>' : '') + '</span>';
     }).join('') + '</div>' +
       '<div class="btnrow"><button type="button" class="resetbtn" data-pawn="' + esc(r.build.key) + '" title="Copies these weights as a Pawn scale (spell power = 1; hit, crit and haste per rating point), to paste into the Pawn addon">Copy as Pawn scale</button></div>' +
-      '<p class="meta">Computed on ' + (bestRow(r.build.key) && bestRow(r.build.key).race === w.race ? 'the build\'s best race' : esc(WL.RACES[w.race].name) + ' (the race you rank for)') + ' with ' + fmt(runCfg.fight.weightIterations) + ' fights per stat' + (w.batches > 1 ? ', ' + w.batches + ' runs of them with new fights (± = 95%)' : '') + ' (common random numbers). ' +
+      '<p class="meta">Computed on ' + (bestRow(r.build.key) && bestRow(r.build.key).race === w.race ? 'the build\'s best race' : esc(WL.RACES[w.race].name) + (w.race === myRace ? ' (the race you rank for)' : ' (its race in that run)')) + ' with ' + fmt(runCfg.fight.weightIterations) + ' fights per stat' + (w.batches > 1 ? ', ' + w.batches + ' runs of them with new fights (± = 95%)' : '') + ' (common random numbers). ' +
       'The table shows hit / crit / haste / Int as spell power: "1% hit = 12 SP" means 1% hit adds as much DPS as 12 spell power. ' +
+      'Hit counts only up to the cap: close to it, the weight is measured over the hit that still fits. ' +   // round 382
       'Spell Pierce is measured the same way (+' + fmt((runCfg.weightDeltas || {}).pierce || 20) + ' in real fights): it only adds bonus damage to direct hits once the resistance is below 0, and none while its share is under 1% (5 Spell Pierce or fewer past 0), so its worth per point is not even.</p></div>';   // round 336 (was: "not confirmed yet", from before rounds 210–249)
   }
 
@@ -2399,7 +2465,7 @@
     // Round 323 (user: "can you include the filler in the timelines?"): one row per filler spell, one block per cast of it
     // (its cast time or its channel, as long as it really ran), in the spell's school colour; marks under it = its hits / ticks.
     rows += fills.map(function (F) {
-      var avgD = r.avgDuration || D, bs = (r.bySpell || {})[F.k], nm = spellName(F.k);
+      var avgD = r.avgDuration || D, bs = (r.bySpell || {})[F.k], nm = rankedName(F.k, r.build);
       var segs = F.casts.map(function (c) {
         return '<b class="dfill" style="left:' + pos(c.a) + ';width:max(1.5px, calc(' + (100 * (c.b - c.a) / D).toFixed(3) + '% - 1px));background:' + F.color + (c.instant ? ';opacity:.5' : '') + '" title="' + esc(c.tip) + '"></b>';
       }).join('');
@@ -2585,7 +2651,8 @@
       (wA && wB ? STATS.filter(function (s) { return wA.w[s.k] != null && wB.w[s.k] != null; }).map(function (s) {   // round 211: a weight not chosen is left out
         var ea = s.k === 'sp' ? wA.w.sp.toFixed(2) + ' DPS' : (wA.w[s.k] / wA.w.sp).toFixed(1) + ' SP', eb = s.k === 'sp' ? wB.w.sp.toFixed(2) + ' DPS' : (wB.w[s.k] / wB.w.sp).toFixed(1) + ' SP';
         return row('Weight of ' + s.unit, ea, eb);
-      }).join('') : '') + '</tbody></table></div><p class="meta">Same gear, buffs and consumables for both: the differences come from talents, race, pet and weapon stone.' +
+      }).join('') : '') + '</tbody></table></div><p class="meta">' + (listMode(runCfg || cfg) ? 'Same buffs and consumables for both; each build wears its own gear list, so the gear can differ too. The other differences come from talents, race, pet and weapon stone.'   // round 390
+        : 'Same gear, buffs and consumables for both: the differences come from talents, race, pet and weapon stone.') +
       (wA && wB ? ' Stat weights are measured on each build\'s best race.' : '') + '</p></div>';
 
     // ---- damage per source ----
@@ -2595,6 +2662,10 @@
     var list = Object.keys(src).sort(function (x, y) { return Math.max(dps(A, y, dA), dps(B, y, dB)) - Math.max(dps(A, x, dA), dps(B, x, dB)); });
     var maxD = list.reduce(function (m, k) { return Math.max(m, dps(A, k, dA), dps(B, k, dB)); }, 1e-9);
     var cell = function (r, k, f) { var x = r.bySpell[k]; return '<td class="n">' + (x ? f(x) : '–') + '</td>'; };
+    // round 384: the rank each build casts; two different ones: both tooltips, the plain name
+    var ofAB = function (k, f) { return [A, B].filter(function (r) { return r.bySpell[k]; }).map(function (r) { return f(r.build); }).filter(function (x, i, a) { return a.indexOf(x) === i; }); };
+    var tipAB = function (k) { return ofAB(k, function (b) { return spellTipByKey(baseKey(k), b); }).join('<hr>'); };
+    var nameAB = function (k) { var n = ofAB(k, function (b) { return rankedName(k, b); }); return n.length === 1 ? n[0] : spellName(k); };
     var casts = function (x) { return x.casts ? fmt(x.casts, 1) : '–'; };
     var critPct = function (x) { var ev = x.hits + x.ticks; return ev ? fmt(100 * (x.crits + x.tickCrits) / ev, 1) : '–'; };
     var perCast = function (x) { return x.casts && x.dmg ? fmt(x.dmg / x.casts, 0) : '–'; };
@@ -2603,7 +2674,7 @@
       '<th class="n a">A casts</th><th class="n b">B casts</th><th class="n a">A crit %</th><th class="n b">B crit %</th><th class="n a">A dmg / cast</th><th class="n b">B dmg / cast</th></tr></thead><tbody>' +
       list.map(function (k) {
         var a = dps(A, k, dA), b = dps(B, k, dB);
-        return '<tr><td><span class="sw" style="background:' + colorOf(k) + '"></span>' + icon(iconKeyOf(k), spellName(k), '', spellTipByKey(baseKey(k))) + ' ' + esc(spellName(k)) + '</td>' +
+        return '<tr><td><span class="sw" style="background:' + colorOf(k) + '"></span>' + icon(iconKeyOf(k), spellName(k), '', tipAB(k)) + ' ' + esc(nameAB(k)) + '</td>' +
           '<td class="n">' + (a ? fmt(a, 1) : '–') + '</td><td class="n">' + (a ? fmt(100 * A.bySpell[k].dmg / tA, 1) : '–') + '</td>' +
           '<td><span class="twin"><i style="width:' + (100 * a / maxD).toFixed(1) + '%"></i><i class="b" style="width:' + (100 * b / maxD).toFixed(1) + '%"></i></span></td>' +
           '<td class="n">' + (b ? fmt(b, 1) : '–') + '</td><td class="n">' + (b ? fmt(100 * B.bySpell[k].dmg / tB, 1) : '–') + '</td><td class="n">' + diff(b - a, 1) + '</td>' +
@@ -2790,7 +2861,7 @@
   var ACTION_GROUPS = [
     ['Curses & DoTs', ['curseOfElements', 'curseOfExhaustion', 'bane', 'baneOfAgony', 'corruption', 'siphonLife', 'immolate']],
     ['Multi-target', ['multiDot', 'shadowBoltSpread']],
-    ['Cooldowns & procs', ['shadowTrance', 'isbUpkeep', 'deathCoil', 'deathCoilFinisher', 'conflagrate', 'conflagrateExpire', 'conflagrateSnF', 'shadowburn', 'shadowburnSnF', 'soulFire', 'searingPainBrand', 'searingPainExecute', 'searingPainDecimation', 'wrackDots']],
+    ['Cooldowns & procs', ['shadowTrance', 'isbUpkeep', 'deathCoil', 'deathCoilFinisher', 'conflagrate', 'conflagrateExpire', 'conflagrateSnF', 'shadowburn', 'shadowburnSnF', 'soulFire', 'searingPainBrand', 'searingPainExecute', 'searingPainDecimation', 'wrackDots', 'shadowBoltMax']],
     ['Trinkets', ['activateTrinket']],   // round 219
     ['Pet & mana', ['lifeTapPet', 'lifeTapNeed', 'lifeTapBelow', 'swapToImp', 'swapToSuccubus', 'healthFunnel']],   // healthFunnel: round 330e
     ['Fillers (the last entry)', ['shadowBolt', 'incinerate', 'searingPain', 'drainLife', 'wrack', 'hellfire', 'rainOfFire']],
@@ -2806,7 +2877,7 @@
     swapToImp: 'Pet swap at execute → Imp', swapToSuccubus: 'Pet swap at execute → Succubus',
     healthFunnel: 'Health Funnel below a demon health % (you set it)',   // round 330e
     activateTrinket: 'Activate trinket (your on-use trinkets)',
-    shadowBolt: 'Shadow Bolt (Rank 9)', incinerate: 'Incinerate', searingPain: 'Searing Pain',
+    shadowBolt: 'Shadow Bolt', shadowBoltMax: 'Shadow Bolt at its highest rank above a mana % (you set it)', incinerate: 'Incinerate', searingPain: 'Searing Pain',
     drainLife: 'Drain Life', wrack: 'Wrack', hellfire: 'Hellfire (hits every target)', rainOfFire: 'Rain of Fire (hits every target)',
   };
   var PET_NAMES = { imp: 'Imp', succubus: 'Succubus', felhunter: 'Felhunter', voidwalker: 'Voidwalker' };
@@ -2834,7 +2905,7 @@
       notes: 'Your own build (build editor). Build code: ' + WL.encodeBuild(b), talents: JSON.parse(JSON.stringify(b.talents)),
       pet: b.pet || null, sacrifice: b.sacrifice || null, oil: b.oil, rotation: b.rotation.slice(), custom: true,
       timeline: b.timeline && b.timeline.length ? b.timeline.map(function (e) { return { t: e.t, k: e.k }; }) : undefined,   // round 70
-      params: WL.cleanParams(b.params, b.rotation),                                                                          // round 104
+      params: WL.cleanParams(b.params, WL.actionsInUse(b)),                                                                          // round 104
       rules: b.rules && b.rules.length ? JSON.parse(JSON.stringify(b.rules)) : undefined,                                   // round 157
       groups: b.groups && Object.keys(b.groups).length ? JSON.parse(JSON.stringify(b.groups)) : undefined,
       vars: b.vars && Object.keys(b.vars).length ? JSON.parse(JSON.stringify(b.vars)) : undefined,
@@ -2859,10 +2930,22 @@
     renderEditor();
   }
   // Puts a decoded build into the editor as a new build (build code loaded, round 102).
+  // Round 382: a build the editor cannot draw (a damaged code) is refused and the one before is put back: the editor keeps working.
   function edLoadBuild(d) {
-    ed.b = d; ed.editing = null; ed.held = null; ed.from = null; quick = null; quickSel = null;
-    tl.sel = -1; $('edTlOn').checked = !!d.timeline; $('edFrom').value = '';
-    renderEditor();
+    var was = { b: ed.b, editing: ed.editing, held: ed.held, from: ed.from, quick: quick, quickSel: quickSel, sel: tl.sel };
+    try {
+      ed.b = d; ed.editing = null; ed.held = null; ed.from = null; quick = null; quickSel = null;
+      tl.sel = -1; $('edTlOn').checked = !!d.timeline; $('edFrom').value = '';
+      renderEditor();
+    } catch (e) {
+      if (!was.b) edStart(null);
+      else {
+        ed.b = was.b; ed.editing = was.editing; ed.held = was.held; ed.from = was.from; quick = was.quick; quickSel = was.quickSel; tl.sel = was.sel;
+        $('edTlOn').checked = !!was.b.timeline; $('edFrom').value = was.from || '';
+        renderEditor();
+      }
+      throw new Error('That build could not be read: the code is damaged. The build in the editor stays as it was.');
+    }
     return d;
   }
   function edOptions() {
@@ -3336,7 +3419,7 @@
   function buildSig(b) {                                   // what decides a build's numbers (its name does not)
     var t = b.talents || {};
     return JSON.stringify([Object.keys(t).sort().map(function (k) { return k + t[k]; }), b.pet || null, b.sacrifice || null, b.oil, b.rotation,
-      b.timeline && b.timeline.length ? b.timeline : null, WL.cleanParams(b.params, b.rotation) || null, b.rules || null, b.groups || null, b.vars || null, b.actWhen || null, WL.cleanRanks(b.ranks) || null]);   // round 172: APL parts too; round 317: spell ranks
+      b.timeline && b.timeline.length ? b.timeline : null, WL.cleanParams(b.params, WL.actionsInUse(b)) || null, b.rules || null, b.groups || null, b.vars || null, b.actWhen || null, WL.cleanRanks(b.ranks) || null]);   // round 172: APL parts too; round 317: spell ranks
   }
   function quickFromSheet() {
     if (!ed.from || running || dirty) return null;
@@ -3345,7 +3428,7 @@
     var rows = results.filter(function (r) { return r.build.key === src.key && !isBase(r); });
     if (!rows.length) return null;
     var top = cmpBuilds()[0];
-    return { sheet: true, sig: buildSig(ed.b), n: rows[0].iterations, name: ed.b.short,
+    return { sheet: true, b: src, sig: buildSig(ed.b), n: rows[0].iterations, name: ed.b.short,
       rows: rows.map(function (r) { return { race: r.race, dps: r.dps, err: r.dpsErr, bySpell: r.bySpell, dur: r.avgDuration }; }).sort(function (a, z) { return z.dps - a.dps; }),
       ref: top && top.build.key !== src.key ? { b: top.build, race: top.race, dps: top.dps } : null };
   }
@@ -3365,7 +3448,7 @@
     }, function () {
       quickRunning = false; $('edQuick').disabled = false;
       var ref = out.filter(function (o) { return o.job.ref; })[0];
-      quick = { sig: sig, n: n, name: name, changed: changed,
+      quick = { sig: sig, n: n, name: name, changed: changed, b: b,
         rows: out.filter(function (o) { return !o.job.ref; }).map(function (o) { return { race: o.job.race, dps: o.r.dps, err: o.r.dpsErr, bySpell: o.r.bySpell, dur: o.r.avgDuration }; })
           .sort(function (a, z) { return z.dps - a.dps; }),
         ref: ref ? { b: ref.job.build, race: ref.job.race, dps: ref.r.dps } : null };
@@ -3456,14 +3539,14 @@
     if (msg) { box.innerHTML = '<p class="meta qempty">' + esc(msg) + '</p>'; return; }
     var q = quick || quickFromSheet();
     if (!q) {
-      box.innerHTML = '<p class="meta qempty">Press <b>Quick sim this build</b> to see its DPS for every race and where the damage comes from: 300 fights per race ' +
+      box.innerHTML = '<p class="meta qempty">Press <b>Quick estimate (not added)</b> to see its DPS for every race and where the damage comes from: 300 fights per race ' +
         'with the current settings, without adding the build to the sheet.</p>';
       return;
     }
     var rows = q.rows, bestM = rows[0], sel = rows.filter(function (r) { return r.race === quickSel; })[0] || bestM, ref = q.ref;
     var old = q.sig !== buildSig(ed.b), hi = bestM.dps, lo = rows[rows.length - 1].dps, vs = ref ? (bestM.dps / ref.dps - 1) * 100 : null;
     var h = '<div class="quick' + (old ? ' old' : '') + '">';
-    if (old) h += '<p class="qold">The build changed since this quick sim — run it again.</p>';
+    if (old) h += '<p class="qold">The build changed since this quick estimate: press Quick estimate again.</p>';
     h += '<div class="qhead"><div class="qdps"><b>' + fmt(bestM.dps, 1) + '</b><span>DPS</span></div><div class="qsub">' +
       '<span class="qname">' + esc(q.name) + '</span>' +
       '<span>' + icon('race_' + bestM.race, WL.RACES[bestM.race].name) + ' ' + esc(WL.RACES[bestM.race].name) + ' <span class="meta">best race · ±' + fmt(bestM.err, 1) + '</span></span>' +
@@ -3484,12 +3567,12 @@
     Object.keys(sel.bySpell).forEach(function (k) { var dm = sel.bySpell[k].dmg; if (!(dm > 0)) return; var bk = baseKey(k); by[bk] = (by[bk] || 0) + dm; total += dm; });
     var keys = Object.keys(by).sort(function (a, z) { return by[z] - by[a]; }), max = keys.length ? by[keys[0]] : 1;
     h += '<div><h3>Damage breakdown · ' + esc(WL.RACES[sel.race].name) + ' <span class="meta">— share of the damage · DPS</span></h3><div class="qdmg">' + keys.map(function (k) {
-      return (icon(iconKeyOf(k), spellName(k), '', spellTipByKey(k)) || '<span></span>') + '<span class="qn">' + esc(spellName(k)) + '</span>' +
+      return (icon(iconKeyOf(k), spellName(k), '', spellTipByKey(k, q.b)) || '<span></span>') + '<span class="qn">' + esc(rankedName(k, q.b)) + '</span>' +
         '<span class="qbar"><i style="width:' + (100 * by[k] / max).toFixed(1) + '%;background:' + schoolColor(k, ed.b) + '"></i></span>' +   // round 177: by school
         '<span class="n">' + fmt(100 * by[k] / total, 1) + '%</span><span class="n meta">' + fmt(by[k] / sel.dur, 1) + '</span>';
     }).join('') + '</div></div>';
     h += '<p class="meta qfoot">' + (q.sheet
-      ? 'These are this build\'s results on the sheet (' + fmt(q.n) + ' fights per race). Change a talent or the priority, then press Quick sim to see what it does.'
+      ? 'These are this build\'s results on the sheet (' + fmt(q.n) + ' fights per race). Change a talent or the priority, then press Quick estimate to see what it does.'
       : fmt(q.n) + ' fights per race with the current settings' + (q.changed ? ' (changed since the last Sim!)' : '') + '. A quick look: the DPS is good to about ±' + fmt(bestM.err, 0) +
         '; "' + addTxt() + '"' + (WL.NEWUI ? '' : ' + Sim!') + ' for the full run.') + '</p>';
     box.innerHTML = h + '</div>';
@@ -3952,12 +4035,12 @@
     initSettings();
     var what = '', older = p.d && p.f !== WL.defaultsMark();           // made with other default settings than this page has
     p.s = snap;
-    if (typeof p.b === 'string' && WL.BUILDS.some(function (b) { return b.key === p.b; })) { shared = { key: p.b, race: p.r }; what = ' The build it names opens below.'; }
+    if (typeof p.b === 'string' && WL.BUILDS.some(function (b) { return b.key === p.b; })) { shared = { key: p.b, race: WL.RACES.hasOwnProperty(p.r) ? p.r : undefined }; what = ' The build it names opens below.'; }
     else if (p.b && typeof p.b === 'object') {
       try {
-        var d = edLoadBuild(buildFromRaw(p.b));
-        $('edCode').value = WL.encodeBuild(d); shared = { custom: true };
-        edMsg('This build came with a shared link. It is not on your sheet: press "' + addTxt() + '" to keep it.');
+        var d = buildFromRaw(p.b), dc = WL.encodeBuild(d); edLoadBuild(d);   // round 382: everything that can fail before the editor holds it
+        $('edCode').value = dc; shared = { custom: true };
+        edMsg('This build came with a shared link' + (d.migrated ? ' (' + d.migrated.join('; ') + ')' : '') + '. It is not on your sheet: press "' + addTxt() + '" to keep it.');
         what = ' Its build "' + d.short + '" is open in the build editor, with a quick sim.';
       } catch (e) { what = ' Its build could not be read.'; }
     } else if (p.b) what = ' The build it names is not on this page\'s sheet.';
@@ -4155,7 +4238,7 @@
     var by = runByRace(), order = WL.BUILDS.slice().sort(function (a, z) { return (listedDps(by[z.key] || {}) || 0) - (listedDps(by[a.key] || {}) || 0); });
     var pick = $('chBuild').value, b = pick ? WL.BUILDS.filter(function (x) { return x.key === pick; })[0] : order[0];
     if (!b) { chMsg('No build to measure.', true); return; }
-    var mr = mainRow(b.key), race = mr ? mr.race : (myRace || 'undead'), n = cfg.fight.weightIterations, rows = buffVariants(), base = { dps: null };
+    var mr = mainRow(b.key), race = mr ? mr.race : (myRace || 'undead'), n = cfg.fight.weightIterations, rows = buffVariants(), base = { dps: null }, sig = chSig(b.key);
     var jobs = [{ kind: 'weight', build: b, race: race, cfg: JSON.parse(JSON.stringify(cfg)), n: n, stat: null, base: true }], done = 0, t0 = performance.now();
     rows.forEach(function (r, i) { jobs.push({ kind: 'weight', build: b, race: race, cfg: r.c, n: n, stat: null, i: i }); });
     chartRunning = true; $('chRun').disabled = true; chMsg('Simulating 0 / ' + jobs.length + ' runs…');
@@ -4165,7 +4248,7 @@
     }, function () {
       chartRunning = false; $('chRun').disabled = false;
       rows.forEach(function (r) { r.val = r.on ? base.dps - r.dps : r.dps - base.dps; delete r.c; });
-      chart = { kind: 'buffs', b: b, race: race, n: n, base: base.dps, rows: rows, picked: !!pick };
+      chart = { kind: 'buffs', b: b, race: race, n: n, base: base.dps, rows: rows, picked: !!pick, sig: sig };
       chMsg(jobs.length + ' runs × ' + fmt(n) + ' fights in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s.');
       renderChart();
     });
@@ -4189,6 +4272,21 @@
       (C.picked ? '' : '; the build is the best one on the sheet (pick another under Builds)') + '. About 0: no effect with these settings (for example Concentration Aura without "Take a hit every"). ' +
       'Small values (under about 0.2%) can be noise.</p>' + part(true) + part(false);
   }
+  // Round 383: what a chart was drawn with — the settings and its builds (one picked, or all) — to say when it is out of date.
+  // '' = up to date, 'set' = the settings changed, 'default' = drawn with the default settings, not yours, 'builds' = its builds changed.
+  // One stat of the sheet set to x. Round 390: the sheet's crit holds Intellect / 60, so it moves with Intellect (as the stat weight and an
+  // item with Intellect do); before, the Intellect chart left the crit out and drew too flat a line.
+  function chStatSet(c, k, x) {
+    if (k === 'int') c.gear.critPct = (+c.gear.critPct || 0) + (x - (+c.gear.int || 0)) * c.combat.critPerInt;
+    c.gear[k] = x;
+  }
+  function chSig(pick) { return { set: JSON.stringify(snapNoCut(cfg)), pick: pick || '', builds: chSigBuilds(pick) }; }
+  function chSigBuilds(pick) { return WL.BUILDS.filter(function (b) { return !pick || b.key === pick; }).map(function (b) { return JSON.stringify(b); }).sort().join(); }
+  function chartOld(C) {
+    if (!C || !C.sig) return '';
+    if (JSON.stringify(snapNoCut(cfg)) !== C.sig.set) return C.shipped ? 'default' : 'set';
+    return chSigBuilds(C.sig.pick) !== C.sig.builds ? 'builds' : '';
+  }
   function chSlot(b) { var i = WL.BUILDS.indexOf(b); return (i >= 0 ? i : 0) % CH_MAX + 1; }
   function runChart() {
     if (chartRunning || running || batchRunning || quickRunning) { chMsg('Wait for the current run to finish.', true); return; }
@@ -4204,7 +4302,7 @@
     var pick = $('chBuild').value, by = runByRace(), order = WL.BUILDS.slice().sort(function (a, z) { return (listedDps(by[z.key] || {}) || 0) - (listedDps(by[a.key] || {}) || 0); });
     var builds = pick ? WL.BUILDS.filter(function (b) { return b.key === pick; }) : order.slice(0, CH_MAX);
     if (!builds.length) { chMsg('No build to draw.', true); return; }
-    var used = {}, series = builds.map(function (b) {
+    var sig = chSig(pick), used = {}, series = builds.map(function (b) {
       var mr = mainRow(b.key), slot = chSlot(b);
       while (used[slot]) slot = slot % CH_MAX + 1;                       // more than eight builds on the sheet: the next free slot
       used[slot] = 1;
@@ -4213,10 +4311,10 @@
     var n = scale ? cfg.fight.iterations : Math.min(cfg.fight.iterations, CH_FIGHTS), jobs = [], done = 0, t0 = performance.now();   // Build Scaling: lines lie close together, so the full number of fights
     xs.forEach(function (x, xi) {
       var c = JSON.parse(JSON.stringify(cfg));
-      if (kind === 'len') c.fight.duration = x; else if (scale) { Object.assign(c.gear, scaleGear(x, SC)); c.gearMode = null; } else c.gear[st.k] = x;   // round 211: Build Scaling = its own gear levels, not the Pre-BiS lists
+      if (kind === 'len') c.fight.duration = x; else if (scale) { Object.assign(c.gear, scaleGear(x, SC)); c.gearMode = null; } else chStatSet(c, st.k, x);   // round 211: Build Scaling = its own gear levels, not the Pre-BiS lists
       series.forEach(function (s, si) {
         var cs = c;                                         // round 211: Pre-BiS — the stat set in this build's own list
-        if (!scale && kind !== 'len' && listMode(c)) { cs = JSON.parse(JSON.stringify(WL.cfgFor(s.b, c))); cs.gear[st.k] = x; }   // round 248: + Max Pre-BiS
+        if (!scale && kind !== 'len' && listMode(c)) { cs = JSON.parse(JSON.stringify(WL.cfgFor(s.b, cfg))); s.cur = +cs.gear[st.k] || 0; chStatSet(cs, st.k, x); }   // round 248: + Max Pre-BiS
         if (races) races.forEach(function (rk) { jobs.push({ kind: 'weight', build: s.b, race: rk, cfg: cs, n: n, stat: null, si: si, xi: xi }); });   // round 188: every race
         else jobs.push({ kind: 'weight', build: s.b, race: s.race, cfg: cs, n: n, stat: null, si: si, xi: xi });
       });
@@ -4234,7 +4332,7 @@
         delete s.all;
       });
       chart = { kind: kind, st: st, xs: xs, cur: cur, noCur: scale, series: series, n: n, dur: cfg.fight.duration, gear: scale ? gearText(cfg.gear) : gearLabel(cfg),
-        sc: SC, you: scale ? scaleYou(cfg.gear, SC) : null, rel: !!(chart && chart.kind === 'scale' && chart.rel) };
+        sc: SC, you: scale ? scaleYou(cfg.gear, SC) : null, rel: !!(chart && chart.kind === 'scale' && chart.rel), sig: sig };
       chMsg(jobs.length + ' points × ' + fmt(n) + ' fights in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s.');
       renderChart();
     });
@@ -4311,20 +4409,21 @@
       (sc && C.sc.race === 'best' ? 'Every build is drawn with its best race at each level (all five simulated): ' + raceSeg.join('; ') + '. ' : 'Every build is drawn with the race it is listed with. ') +
       (sc && C.you != null ? 'The dashed line is your gear: about level ' + fmt(C.you, 1) + ' (' + scaleYouText(C.sc) + '). ' : '') +
       (rel ? 'Each line is a build\'s DPS as a % of the best build at that level. ' : '') +
-      (C.noCur ? scaleStepText(C.sc) + ' ' + (cross.length ? cross.join('; ') + '. ' : S.length > 1 ? 'No line clearly crosses another. ' : '') + (S.length > 1 ? 'Lines closer than about 0.4% can swap places by chance. ' : '') : 'The dashed line is your current ' + (len ? 'fight length' : 'value') + '. ') + (rel ? '' : 'The DPS axis ' + (lo > 0 ? 'does not start at 0.' : 'starts at 0.')) +
+      (C.noCur ? scaleStepText(C.sc) + ' ' + (cross.length ? cross.join('; ') + '. ' : S.length > 1 ? 'No line clearly crosses another. ' : '') + (S.length > 1 ? 'Lines closer than about 0.4% can swap places by chance. ' : '') : 'The dashed line is your current ' + (len ? 'fight length' : 'value') + (!len && S.some(function (s) { return s.cur != null; }) ? ' (the list shown; each build\'s own can differ, "at your value" uses its own)' : '') + '. ') + (rel ? '' : 'The DPS axis ' + (lo > 0 ? 'does not start at 0.' : 'starts at 0.')) +
       (!$('chBuild').value && WL.BUILDS.length > CH_MAX ? ' Only the best ' + CH_MAX + ' builds are drawn.' : '');
     var legend = S.length > 1 ? '<div class="chlegend">' + S.slice().sort(function (a, z) { return z.y[ci] - a.y[ci]; }).map(function (s) {
       return '<span class="it"><i style="background:var(--s' + s.slot + ')"></i>' + esc(s.b.short) + ' <span class="meta">' + esc(raceName(s)) + '</span></span>'; }).join('') + '</div>' : '';
     if (sc && C.series.length > 1) legend = '<div class="chrel" role="group" aria-label="Show">Show <button type="button" data-chrel="0" aria-pressed="' + !rel + '">DPS</button><button type="button" data-chrel="1" aria-pressed="' + rel + '">% of the best build</button></div>' + legend;
     var table = '<details class="chtable"' + (S.length <= 2 ? ' open' : '') + '><summary>Table of values</summary><div class="scroll"><table><thead><tr><th>Build</th>' +
       C.xs.map(function (x) { return '<th class="n' + (x === C.cur && !C.noCur ? ' curcol' : '') + '"' + (sc ? ' title="' + esc(scaleText(x, false, C.sc)) + '"' : '') + '>' + (sc ? 'Level ' : '') + fmt(x, x % 1 ? 1 : 0) + unit + '</th>'; }).join('') +
-      (len ? '' : sc ? '<th class="n" title="DPS at the top level compared with level 1">Level 1 → ' + C.xs[C.xs.length - 1] + '</th>' : '<th class="n" title="The DPS gained per point between your value and the next point of the chart">DPS per 1' + (unit || '') + ' at your value</th>') + '</tr></thead><tbody>' +
+      (len ? '' : sc ? '<th class="n" title="DPS at the top level compared with level 1">Level 1 → ' + C.xs[C.xs.length - 1] + '</th>' : '<th class="n" title="The DPS gained per point between your value (each build\'s own when it wears its own list) and the next point of the chart">DPS per 1' + (unit || '') + ' at your value</th>') + '</tr></thead><tbody>' +
       S.slice().sort(function (a, z) { return z.y[ci] - a.y[ci]; }).map(function (s) {
-        var slope = near >= 0 && C.xs.length > 1 ? (s.y[near + 1] - s.y[near]) / (C.xs[near + 1] - C.xs[near]) : null;
+        var nb = near; if (s.cur != null && !C.noCur) for (nb = 0; nb < C.xs.length - 2 && C.xs[nb + 1] <= s.cur + 1e-9;) nb++;   // round 390: at this build's own value (its list's), not the shown list's
+        var slope = nb >= 0 && C.xs.length > 1 ? (s.y[nb + 1] - s.y[nb]) / (C.xs[nb + 1] - C.xs[nb]) : null;
         var ab = s.abs || s.y;
         return '<tr><td class="bname"><span class="sw" style="background:var(--s' + s.slot + ')"></span>' + esc(s.b.short) + ' <span class="meta">' + esc(raceName(s)) + '</span></td>' +
           C.xs.map(function (x, i) { return '<td class="n' + (x === C.cur && !C.noCur ? ' curcol' : '') + '"' + (s.raceAt ? ' title="' + esc(raceName(s, i)) + '"' : '') + '>' + fmt(s.y[i], 1) + pc + '</td>'; }).join('') +
-          (len ? '' : sc ? '<td class="n">×' + fmt(ab[ab.length - 1] / (ab[1] || 1), 2) + '</td>' : '<td class="n">' + (slope == null ? '–' : fmt(slope, slope < 1 ? 3 : 2)) + '</td>') + '</tr>';
+          (len ? '' : sc ? '<td class="n">×' + fmt(ab[ab.length - 1] / (ab[1] || 1), 2) + '</td>' : '<td class="n"' + (s.cur != null && !C.noCur ? ' title="At its own list\'s ' + fmt(s.cur, s.cur % 1 ? 1 : 0) + unit + '"' : '') + '>' + (slope == null ? '–' : fmt(slope, slope < 1 ? 3 : 2)) + '</td>') + '</tr>';
       }).join('') + '</tbody></table></div></details>';
     $('chOut').innerHTML = '<h2>' + esc(title) + (S.length === 1 ? ' · ' + esc(S[0].b.short) + ' (' + esc(raceName(S[0])) + ')' : '') + '</h2>' + legend +
       '<div class="chwrap"><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(title) + ': line chart, values in the table below">' + g + '</svg><div class="chtip" id="chTip" hidden></div></div>' +
@@ -4372,13 +4471,14 @@
   if (gbFilt.phase == null) gbFilt.phase = WL.PHASE_NOW || 0;   // round 210: Phase 1 (now) / All items
   var gbFav = gbLoadJson('wfs.gbFav', {});
   var gbSets = gbLoadJson('wfs.gbSets', []);
+  gbSets = (Array.isArray(gbSets) ? gbSets : []).filter(function (s) { return s && typeof s === 'object'; }).map(function (s) { var c = WL.cleanGearBuilder(s), o = {}; Object.keys(s).forEach(function (k) { var v = WL.plainData(s[k]); if (v !== undefined) o[k] = v; }); o.name = WL.plainText(s.name, 80); o.slots = c.slots; o.enchants = c.enchants; return o; });   // round 381
   var GB_SRC = [['crafted', 'Crafted'], ['quest', 'Quest'], ['vendor', 'Vendor'], ['drop', 'Drop'], ['pvp', 'PvP']];
   var GB_RAIDS = ['Molten Core', "Onyxia's Lair", 'Barrow Deeps', 'Hyjal Summit', 'Pending', 'Blackwing Lair', "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", 'Naxxramas'];   // round 333: + the Forever raids; 'Pending' = their loot whose raid is not known yet
   function gbPasses(id, it) {                            // the filters, for the item list only
     var f = gbFilt, lv = it.ilvl || 0;
     if (f.min !== '' && lv < +f.min) return false;
     if (f.max !== '' && lv > +f.max) return false;
-    if (f.side && it.side && it.side !== f.side) return false;
+    if (f.side && (WL.nextGearSide(it) || f.side) !== f.side) return false;   // round 390: WL.nextGearSide knows the honor gear whose item data names no side
     if (f.src && (f.src.indexOf('raid:') === 0 ? it.raid !== f.src.slice(5) : it.src !== f.src)) return false;
     if (f.fav && !gbFav[id]) return false;
     if (+f.phase && (it.phase || 1) > +f.phase) return false;   // round 210: only what is in the game in that phase
@@ -4399,7 +4499,8 @@
   function gbWarn(id, it) {                              // what to know before putting it on (round 157)
     var g = gb(), w = WL.gearUniqueWarnings(g, gbSel, id, it);   // "Unique" and (round 241) a unique-equipped category, not both
     var race = myRace || ($('t_race') ? $('t_race').value : '');
-    if (it.side && race && WL.RACES[race] && WL.RACES[race].faction && WL.RACES[race].faction !== it.side) w.push(it.side + ' only: not for a ' + WL.RACES[race].name);
+    var side = WL.nextGearSide(it);   // round 390 (it.side before)
+    if (side && race && WL.RACES[race] && WL.RACES[race].faction && WL.RACES[race].faction !== side) w.push(side + ' only: not for a ' + WL.RACES[race].name);
     if (it.req > 60) w.push('Requires level ' + it.req);
     if (it.slot === 'twoHand' && WL.gearItem(g.slots.offHand)) w.push('Two-handed: your off-hand item comes off');   // round 252: it comes off (was: stops counting)
     return w;
@@ -4494,10 +4595,35 @@
     if (!g.enchants) g.enchants = {};
     return g;
   }
-  try {
-    var gb0 = JSON.parse(localStorage.getItem(GB_STORE) || 'null');
-    if (gb0 && typeof gb0 === 'object') cfg.gearBuilder = { on: false, slots: gb0.slots || {}, enchants: gb0.enchants || {}, manual: {} };
-  } catch (e) { /* nothing kept */ }
+  // Your own items and enchants as kept in this browser (cleaned: round 381), or null. gbKept: the same, for a page without storage.
+  var gbKept = null;
+  function gbOwn() {
+    var o = gbKept;
+    try { o = JSON.parse(localStorage.getItem(GB_STORE) || 'null'); } catch (e) { /* page only */ }
+    if (!o || typeof o !== 'object') return null;
+    o = WL.cleanGearBuilder(o);
+    return Object.keys(o.slots).length || Object.keys(o.enchants).length ? { slots: o.slots, enchants: o.enchants } : null;
+  }
+  // The quick setup's Custom (round 382: it emptied the kept gear, e.g. after a reload): your own gear back on; naked only when
+  // there is none (Take everything off empties it). Worn already: nothing changes, what you typed on top stays. True: own gear.
+  function gbCustom() {
+    var own = gbOwn(), g = gb(), key = function (x) { x = WL.cleanGearBuilder(x); return JSON.stringify([x.slots, x.enchants]); };
+    if (own && !listMode(cfg) && g.on && key(g) === key(own)) return true;
+    cfg.gearMode = null; preBisShown = null; preBisShownMode = null; gbSel = null; gbCmp = null; gbFromList = false;
+    cfg.gearBuilder = { on: true, slots: own ? own.slots : {}, enchants: own ? own.enchants : {}, manual: {} };
+    gbSync(); return !!own;
+  }
+  var gb0 = gbOwn(); if (gb0) cfg.gearBuilder = { on: false, slots: gb0.slots, enchants: gb0.enchants, manual: {} };
+  // Round 382 (Xn: "do everything"): gear that started from a BiS list takes the place of your own gear; the own gear of before is
+  // kept as a gear set (unless a set holds it already). Says so under the gear builder (gbKeptText).
+  var gbFromList = false, gbKeptText = '';
+  function gbKeepOwn(g) {
+    var own = gbOwn(), key = function (x) { x = WL.cleanGearBuilder(x); var o = {}; ['slots', 'enchants'].forEach(function (p) { o[p] = Object.keys(x[p]).sort().map(function (k) { return [k, x[p][k]]; }); }); return JSON.stringify(o); };
+    if (!own || key(own) === key(g) || gbSets.some(function (s) { return key(s) === key(own); })) return;
+    var name = 'My own gear', n = 1; while (gbSets.some(function (s) { return s.name === name; })) name = 'My own gear ' + (++n);
+    gbSets.push({ name: name, slots: own.slots, enchants: own.enchants }); gbKeep('wfs.gbSets', gbSets);
+    gbKeptText = ' The own gear you had before is kept as the gear set "' + name + '".';
+  }
   // 2026-12-21 (v3 layout, user: "saved gear sets should persist ... if you open the sim again after closing your browser"):
   // v3.html starts in your own gear when you left it wearing your own gear ('wfs.v3own', kept by app/v3/v3.js), instead of
   // the page's gear mode with the builder off. Settings in the address (a share link) are read later and still win.
@@ -4510,7 +4636,8 @@
   function gbSave() {
     preBisCheck();                      // round 211: a change to the Pre-BiS list makes it your own gear
     if (listMode(cfg)) return;   // the lists are not your items: what you kept in this browser stays
-    var g = gb();
+    var g = gb(); gbKeptText = ''; if (gbFromList) { gbFromList = false; gbKeepOwn(g); }
+    gbKept = JSON.parse(JSON.stringify({ slots: g.slots, enchants: g.enchants }));
     try {
       if (Object.keys(g.slots).length || Object.keys(g.enchants).length) localStorage.setItem(GB_STORE, JSON.stringify({ slots: g.slots, enchants: g.enchants }));
       else localStorage.removeItem(GB_STORE);
@@ -4589,7 +4716,7 @@
     g.on = on;
     if (on) { g.manual = {}; gbMsgText = 'Your stats now come from this gear: a naked character plus your items and enchants. What you type in the Stats panel is added on top. Press Sim! to simulate.'; }
     else gbMsgText = 'The gear builder is off. Your stats keep these numbers; you can change them in the Stats panel as before.';
-    gbSync(); gbSave(); renderTotals(); markDirty(); renderGear();
+    gbSync(); preBisCheck(); renderTotals(); markDirty(); renderGear();   // round 382: no gbSave — the items did not change, and a list's would replace your own
   }
 
   // ----- item value (round 148, idea 1): stat weights of a build on the sheet → DPS and spell power -----
@@ -4600,14 +4727,7 @@
     return WL.BUILDS.filter(function (b) { return weights[b.key] && mainRow(b.key); })
       .sort(function (a, z) { return (listedDps(by[z.key] || {}) || 0) - (listedDps(by[a.key] || {}) || 0); });
   }
-  function gbShareOf(key) {                               // share of the build's damage done by your own Shadow / Fire spells
-    var r = mainRow(key), by = { shadow: 0, fire: 0 }, total = 0;
-    if (r) Object.keys(r.bySpell).forEach(function (k) {
-      var dm = r.bySpell[k].dmg; if (!(dm > 0)) return; total += dm;
-      var s = WL.SPELLS[baseKey(k)]; if (s && by[s.school] != null) by[s.school] += dm;
-    });
-    return { shadow: total ? by.shadow / total : 0, fire: total ? by.fire / total : 0 };
-  }
+  function gbShareOf(key) { return WL.schoolShares(mainRow(key)) || { shadow: 0, fire: 0 }; }   // round 390: of its own Shadow and Fire damage (of ALL its damage before: too little for demon builds)
   function gbValCtx() {
     var list = gbValBuilds(); if (!list.length) return null;
     var b = list.filter(function (x) { return x.key === gbValKey; })[0] || list[0];
@@ -4623,9 +4743,26 @@
     return t;
   }
 
+  // Round 385 (a user: why is Prism of Duality in the list when its number is lower?): '+ proc' / '+ use' beside the ≈ SP
+  // of an item whose effect that number leaves out, and the line under its tooltip.
+  function gbUncHtml(unc) { return unc ? '<span class="gbunc">+ ' + unc + '</span>' : ''; }
+  // Round 390: the same marks in Compare: + the new item's effect, − the worn one's (e: its slot entry), when "Weights say" leaves it out.
+  function gbCmpUnc(id, e) {
+    var wid = e && (e.id != null ? e.id : e.custom && e.custom.id), a = id != null ? WL.itemFxUncounted(id, cfg) : '', b = wid != null ? WL.itemFxUncounted(wid, cfg) : '';
+    return (a ? ' ' + gbUncHtml(a) : '') + (b ? ' <span class="gbunc">− ' + b + '</span>' : '');
+  }
+  function gbUncText(unc) {
+    return unc ? '+ ' + unc + ': its ' + (unc === 'proc' ? 'proc' : 'on-use effect') + ' is not counted in the ≈ SP number. The fights do count it, so it can beat an item with a higher number.' : '';
+  }
   function gbItemFxText(e) {                               // round 300: the effect in the sim of a slot's item (Blade of Eternal Darkness, Headmaster's Charge …)
     var id = e && (e.id != null ? e.id : e.custom && e.custom.id), fx = id != null && WL.ITEM_FX[id];
     return fx ? WL.itemFxText(fx, cfg) : '';
+  }
+  // Round 397 (Xn): an enchanted slot shows both values, the item's in green and the enchant's in blue (as the enchant list counts it).
+  function gbEnchSp(e, en, ctx) {
+    if (!ctx || !en) return null;
+    var v = WL.gearValue(en.stats, ctx.w, ctx.share), fx = e && !e.custom && e.id != null && ctx.w.sp > 0 ? WL.enchantAbout(e.id, ctx.b) : 0;
+    var sp = (v.sp || 0) + (fx || 0); return sp ? { sp: sp, text: fmt(sp, Math.abs(sp) < 10 ? 1 : 0).replace(/\.0$/, ''), long: gbValText(en.stats, ctx, true, fx) } : null;
   }
   function gbSlotHtml(s, ctx) {
     var g = gb(), e = g.slots[s.key], it = WL.gearItem(e), off = s.key === 'offHand' && WL.gearOffHandBlocked(g);
@@ -4633,15 +4770,17 @@
     var name = off ? 'Blocked by a two-handed weapon' : it ? esc(it.name) : e ? 'Unknown item ' + esc(e.id) : 'Empty';
     var vst = shown ? WL.itemValueStats(e, it.stats, cfg) : null, fxT = shown ? gbItemFxText(e) : '';   // round 300: with its pre-pull Use (round 350: none with a party member's Headmaster's Charge on)
     var fxw = shown ? WL.itemFxWorth(e.id != null && !e.custom ? e.id : e.custom && e.custom.id, cfg) : 0;   // round 349: its effect's rough worth, as the item list counts it
+    var unc = shown && ctx ? WL.itemFxUncounted(e.id != null && !e.custom ? e.id : e.custom && e.custom.id, cfg) : '';   // round 385
     var stats = shown ? gbStatText(it.stats) : '', val = shown ? gbValText(vst, ctx, false, fxw) : '';
+    var ev = gbEnchSp(g.enchants[s.key], en, val ? ctx : null);
     // Round 376 (Xn liked mockup 4): the slot carries its item's quality (data-q: the icon frame's colour in gear.css) and level (.gbil)
     return '<button type="button" class="gbslot' + (shown ? ' full' : '') + (off ? ' blocked' : '') + (sel ? ' sel' : '') + '" data-gslot="' + s.key + '"' + (shown && it.quality ? ' data-q="' + esc(it.quality) + '"' : '') + ' aria-expanded="' + sel + '" aria-controls="gbEdit"' +
-      (shown ? ' data-gx="' + esc([en ? 'Enchant: ' + en.name + (gbStatText(en.stats) ? ' (' + gbStatText(en.stats) + ')' : '') : '', fxT ? 'In the sim: ' + fxT : '', val ? gbValText(vst, ctx, true, fxw) : ''].filter(Boolean).join('\n')) + '"' : '') + '>' +   // round 210: in-game tooltip on hover (gbTip)
+      (shown ? ' data-gx="' + esc([en ? 'Enchant: ' + en.name + (gbStatText(en.stats) ? ' (' + gbStatText(en.stats) + ')' : '') : '', fxT ? 'In the sim: ' + fxT : '', val ? gbValText(vst, ctx, true, fxw) : '', ev && ev.long ? 'Its enchant: ' + ev.long : '', gbUncText(unc)].filter(Boolean).join('\n')) + '"' : '') + '>' +   // round 210: in-game tooltip on hover (gbTip)
       gbIconHtml(shown ? it : null, 34, shown ? it.name.charAt(0).toUpperCase() : '') +
-      '<span class="gbtxt"><span class="gbsn">' + esc(s.name) + (val ? ' <span class="gbval">' + esc(val.replace(' spell power', ' SP')) + '</span>' : '') + '</span>' +
+      '<span class="gbtxt"><span class="gbsn">' + esc(s.name) + (val ? ' <span class="gbval">' + esc(val.replace(' spell power', '')) + (ev ? '<span class="gbve">' + (ev.sp < 0 ? '−' + esc(ev.text.replace(/^[-−]/, '')) : '+' + esc(ev.text)) + '</span>' : '') + ' SP</span>' : '') + gbUncHtml(unc) + '</span>' +
       '<span class="gbin"' + (shown ? ' style="color:' + (GB_QUALITY[it.quality] || 'var(--ink)') + '"' : '') + '>' + name + '</span>' +
       (en ? '<span class="gben">' + esc(en.name) + '</span>' : '') + '</span>' +
-      (shown && it.ilvl ? '<span class="gbil" title="Item level ' + it.ilvl + '">' + it.ilvl + '</span>' : '') + '</button>';
+      (shown && it.ilvl ? '<span class="gbil" title="Item level ' + esc(it.ilvl) + '">' + esc(it.ilvl) + '</span>' : '') + '</button>';
   }
   function gbSummaryHtml(ctx) {
     var g = gb(), r = WL.gearSheet(g, cfg), c = cfg.combat.critPerInt;
@@ -4652,9 +4791,10 @@
         '<td class="n">' + gbNum(ench, k) + '</td><td class="n">' + gbNum(sets, k) + '</td><td class="n">' + gbNum(mine, k) + '</td><td class="n gbsum">' + gbNum(r.sheet[k], k) + '</td></tr>';
     }).join('');
     var all = {}; WL.GEAR_STAT_KEYS.forEach(function (k) { all[k] = r.items[k] + r.enchants[k] + r.sets[k]; });
+    var pl = WL.gearPlaceStats(g, cfg); Object.keys(pl).forEach(function (k) { all[k] += pl[k]; });   // round 390: an area's Spell Pierce / MP5
     var pp = WL.gearPrepull(g, cfg); Object.keys(pp).forEach(function (k) { all[k] += pp[k]; });   // round 300: Headmaster's Charge's Use (round 350: cfg's buffs)
     var ppT = WL.prepullFx({ gearBuilder: Object.assign({}, g, { on: true }), buffs: cfg.buffs }).map(function (p) { return 'the Use of ' + p.name; }).join(', ');
-    var tot = r.used.length && ctx ? gbValText(all, ctx, true) : '';
+    var tot = r.used.length && ctx ? gbValText(all, ctx, true, WL.gearFxWorth(g, cfg, ctx.b)) : '';   // round 390: + the effects' rough worth, as the slots show it
     return '<table class="gbtab"><thead><tr><th>Stat</th><th class="n">Naked</th><th class="n">Items</th><th class="n">Enchants</th><th class="n" title="Set bonuses of the sets you wear (round 210)">Sets</th><th class="n" title="What you typed in the Stats panel on top of your items">Yours</th>' +
       '<th class="n">' + (g.on ? 'Sheet' : 'Would be') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       (tot ? '<p class="meta gbtot">Your items, enchants and set bonuses together' + (ppT ? ' (with ' + esc(ppT) + ')' : '') + ': <b>' + esc(tot) + '</b>.</p>' : '') + gbSetsHtml(r.setList) +
@@ -4679,12 +4819,12 @@
   function gbHitsHtml(list, q, what, attr) {
     q = q.trim().toLowerCase();
     if (!list.length) return '<p class="meta">' + (what === 'item' ? 'No listed item fits this slot yet. Type it in on the right.' : 'The enchant list is still empty: type the enchant in on the right.') + '</p>';
-    var ctx = gbValCtx(), isItem = what === 'item';
+    var ctx = gbValCtx(), isItem = what === 'item', we = ((isItem ? gb().slots : gb().enchants) || {})[gbSel], wornId = we && !we.custom && we.id != null ? String(we.id) : null;   // round 383: the worn one is marked
     var hits = list.filter(function (x) { return (!q || x.it.name.toLowerCase().indexOf(q) >= 0) && (!isItem || gbPasses(x.id, x.it)); }).map(function (x) {
       var v = ctx ? WL.gearValue(isItem ? WL.itemValueStats(x.id, x.it.stats, cfg) : x.it.stats, ctx.w, ctx.share) : null;   // round 300: with its pre-pull Use
       // Round 166: a trinket's effect, roughly; round 235: a weapon's proc; round 349: one function (WL.itemFxWorth), shared with the slots' values
       if (v && isItem && ctx.w.sp > 0) { var tw = WL.itemFxWorth(x.id, cfg); if (tw) { v.dps += tw * ctx.w.sp; v.sp = (v.sp || 0) + tw; } }
-      if (v && !isItem && WL.ENCHANT_FX && WL.ENCHANT_FX[x.id] && ctx.w.sp > 0) { var ew = WL.ENCHANT_FX[x.id].about || 0; v.dps += ew * ctx.w.sp; v.sp = (v.sp || 0) + ew; }   // round 167: a weapon enchant's effect, roughly
+      if (v && !isItem && WL.ENCHANT_FX && WL.ENCHANT_FX[x.id] && ctx.w.sp > 0) { var ew = WL.enchantAbout(x.id, ctx.b); v.dps += ew * ctx.w.sp; v.sp = (v.sp || 0) + ew; }   // round 167: a weapon enchant's effect, roughly
       return { x: x, v: v };
     }).sort(function (a, b) {
       return ((b.v ? b.v.dps : 0) - (a.v ? a.v.dps : 0)) || ((b.x.it.ilvl || 0) - (a.x.it.ilvl || 0)) || (a.x.it.name < b.x.it.name ? -1 : a.x.it.name > b.x.it.name ? 1 : 0);
@@ -4696,18 +4836,24 @@
       var it = h.x.it, st = gbStatText(it.stats), fxT = isItem && WL.TRINKET_FX && WL.TRINKET_FX[h.x.id] ? trkText(WL.TRINKET_FX[h.x.id]) : isItem && WL.ITEM_FX && WL.ITEM_FX[h.x.id] ? WL.itemFxText(WL.ITEM_FX[h.x.id], cfg) : '';   // round 209: a trinket's effect; round 235: a weapon's
       var vst = isItem ? WL.itemValueStats(h.x.id, it.stats, cfg) : it.stats;   // round 300 (round 350: cfg's buffs)
       var meta = [it.ilvl ? 'iLvl ' + it.ilvl : '', it.req ? 'Req ' + it.req : '', st || it.text || '', fxT].filter(Boolean).join(' · ');
-      var tip = it.name + (st ? '\n' + st : '') + (it.text ? '\n' + it.text : '') + (fxT ? '\n' + fxT : '') + (it.twoHand ? '\nTwo-handed weapons only' : '') + (it.from ? '\n' + it.from : '') + (it.side ? '\n' + it.side + ' only' : '') + (it.uniqueCat ? '\nUnique-Equipped: ' + it.uniqueCat + ' (' + (it.uniqueMax || 1) + ')' : it.unique ? '\nUnique' : '') +   // round 241: a unique-equipped category
-        (h.v && h.v.sp != null ? '\n' + gbValText(vst, ctx, true, isItem ? WL.itemFxWorth(h.x.id, cfg) : 0) : '');
-      var warn = isItem ? gbWarn(h.x.id, it) : [];
+      var tip = it.name + (st ? '\n' + st : '') + (it.text ? '\n' + it.text : '') + (fxT ? '\n' + fxT : '') + (it.twoHand ? '\nTwo-handed weapons only' : '') + (it.from ? '\n' + it.from : '') + (WL.nextGearSide(it) ? '\n' + WL.nextGearSide(it) + ' only' : '') + (it.uniqueCat ? '\nUnique-Equipped: ' + it.uniqueCat + ' (' + (it.uniqueMax || 1) + ')' : it.unique ? '\nUnique' : '') +   // round 241: a unique-equipped category
+        (h.v && h.v.sp != null ? '\n' + gbValText(vst, ctx, true, isItem ? WL.itemFxWorth(h.x.id, cfg) : WL.enchantAbout(h.x.id, ctx.b)) : '');
+      var warn = isItem ? gbWarn(h.x.id, it) : [], unc = isItem && h.v ? WL.itemFxUncounted(h.x.id, cfg) : '';   // round 385
       var side = isItem ? '<button type="button" class="gbstar' + (gbFav[h.x.id] ? ' on' : '') + '" data-gfav="' + esc(h.x.id) + '" aria-pressed="' + !!gbFav[h.x.id] + '" title="' + (gbFav[h.x.id] ? 'Remove from your favourites' : 'Add to your favourites') + '" aria-label="Favourite ' + esc(it.name) + '">★</button>' +
         '<button type="button" class="gbcmpb" data-gcmp="' + esc(h.x.id) + '" title="Compare it with what you wear in this slot (real fights for the best builds)" aria-label="Compare ' + esc(it.name) + '">⇄</button>' : '';
       // Round 210: an item shows its in-game tooltip on hover (gbTip), with this page's notes under it; an enchant keeps its title.
-      var gx = isItem ? [it.from || '', it.phase ? (WL.PHASE_NAMES || {})[it.phase] || '' : '', fxT ? 'In the sim: ' + fxT : '', h.v && h.v.sp != null ? gbValText(vst, ctx, true, WL.itemFxWorth(h.x.id, cfg)) : ''].concat(warn.map(function (w) { return '⚠ ' + w; })).filter(Boolean).join('\n') : '';
-      return '<li class="gbhitli"><button type="button" class="gbhit" ' + attr + '="' + esc(h.x.id) + '"' + (isItem ? ' data-gx="' + esc(gx) + '" aria-label="' + esc(it.name + (st ? ': ' + st : '')) + '"' : ' aria-label="' + esc(it.name) + '" data-tip="' + esc('<div class="tt-name">' + esc(it.name) + '</div>' + (it.text ? '<div class="tt-body">' + esc(it.text) + '</div>' : '') +   // round 210: an enchant in the game's layout
+      var gx = isItem ? [it.from || '', it.phase ? (WL.PHASE_NAMES || {})[it.phase] || '' : '', fxT ? 'In the sim: ' + fxT : '', h.v && h.v.sp != null ? gbValText(vst, ctx, true, WL.itemFxWorth(h.x.id, cfg)) : '', gbUncText(unc)].concat(warn.map(function (w) { return '⚠ ' + w; })).filter(Boolean).join('\n') : '';
+      var worn = String(h.x.id) === wornId;
+      return '<li class="gbhitli' + (worn ? ' worn' : '') + '"><button type="button" class="gbhit" ' + attr + '="' + esc(h.x.id) + '"' + (worn ? ' aria-current="true"' : '') + (isItem ? ' data-gx="' + esc(gx) + '" aria-label="' + esc(it.name + (st ? ': ' + st : '')) + '"' : ' aria-label="' + esc(it.name) + '" data-tip="' + esc('<div class="tt-name">' + esc(it.name) + '</div>' + (it.text ? '<div class="tt-body">' + esc(it.text) + '</div>' : '') +   // round 210: an enchant in the game's layout
         '<div class="tt-rule">' + esc([st, it.twoHand ? 'Two-handed weapons only' : '', it.from ? 'From: ' + it.from : '', h.v && h.v.sp != null ? gbValText(it.stats, ctx, true) : ''].filter(Boolean).join(' · ')) + '</div>') + '"') + '>' + gbIconHtml(it, 28, it.name.charAt(0).toUpperCase()) +
-        '<span class="gbhn" style="color:' + (GB_QUALITY[it.quality] || 'var(--ink)') + '">' + (warn.length ? '<span class="gbwarn" aria-label="Warning">⚠</span> ' : '') + esc(it.name) + '</span>' +
-        '<span class="gbhm">' + esc(meta) + '</span><span class="gbhv">' + (h.v && h.v.sp != null && h.v.dps ? '≈ ' + fmt(h.v.sp, Math.abs(h.v.sp) < 10 ? 1 : 0) + ' SP' : '') + '</span></button>' + side + '</li>';
+        '<span class="gbhn" style="color:' + (GB_QUALITY[it.quality] || 'var(--ink)') + '">' + (warn.length ? '<span class="gbwarn" aria-label="Warning">⚠</span> ' : '') + esc(it.name) + (worn ? ' <span class="gbworn">on</span>' : '') + '</span>' +
+        '<span class="gbhm">' + esc(meta) + '</span><span class="gbhv' + (isItem ? '' : ' en') + '">' + (h.v && h.v.sp != null && h.v.dps ? '≈ ' + fmt(h.v.sp, Math.abs(h.v.sp) < 10 ? 1 : 0) + ' SP' : '') + gbUncHtml(unc) + '</span></button>' + side + '</li>';
     }).join('') : '<li class="meta">Nothing for this slot has that name.</li>') + '</ul>';
+  }
+  function gbHitsDraw() {                                 // round 383: the item list again, at the place it was scrolled to (a star clicked)
+    var u = $('gbHits').querySelector('.gblist'), y = u ? u.scrollTop : 0;
+    $('gbHits').innerHTML = gbHitsHtml(gbItemList(), gbFind, 'item', 'data-gpick');
+    if (y && (u = $('gbHits').querySelector('.gblist'))) u.scrollTop = y;
   }
   function gbItemList() { return gbList(WL.ITEMS, function (it) { return WL.gearFits(gbSel, it); }); }
   // Round 155: an enchant made for two-handed weapons only shows for the main hand while it holds one.
@@ -4741,6 +4887,25 @@
     var s = WL.gearSlot(gbSel); if (!s || !$('gbEName')) return null;
     return { name: $('gbEName').value.trim() || s.name + ' enchant', stats: gbReadFields('gbe_') };
   }
+  // Round 393: an item with a random part ("… of Shadow Wrath"): pick the item and its roll, and the fields below are filled in.
+  var gbRollId = 0;
+  function gbRollHtml(s) {
+    var l = WL.rollItems ? WL.rollItems(s.key) : []; if (!l.length) return '';
+    if (!l.some(function (x) { return x.id === gbRollId; })) gbRollId = 0;
+    return '<div class="btnrow"><label class="c" for="gbRoll">Random “of …” item <select id="gbRoll"><option value="0">choose</option>' + l.map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === gbRollId ? ' selected' : '') + '>' + esc(x.name) + ' (' + x.ilvl + ')</option>'; }).join('') + '</select></label>' +
+      '<select id="gbRollOf" aria-label="Its random part"' + (gbRollId ? '' : ' hidden') + '>' + gbRollOpts() + '</select></div>';
+  }
+  function gbRollOpts() {
+    return '<option value="0">of …</option>' + (gbRollId ? WL.rollChoices(gbRollId) : []).map(function (c) { return '<option value="' + c.bonus + '">' + esc(c.name) + ': ' + esc(gbStatText(c.item.stats)) + '</option>'; }).join('');
+  }
+  function gbRollPick(el) {
+    if (el.id === 'gbRoll') { gbRollId = +el.value; $('gbRollOf').innerHTML = gbRollOpts(); $('gbRollOf').hidden = !gbRollId; return; }
+    var it = +el.value ? WL.gearItem(WL.rolledItem(gbRollId, [+el.value])) : null; if (!it) return;
+    $('gbName').value = it.name; WL.GEAR_STAT_KEYS.forEach(function (k) { $('gbs_' + k).value = it.stats[k] || ''; });
+    if (it.weapon && $('gbWeapon')) $('gbWeapon').value = it.weapon;
+    gbFormValues();
+  }
   function gbFormValues() {                               // live worth of what is typed in the form
     var ctx = gbValCtx(), it = gbFormItem(), en = gbFormEnchant();
     if ($('gbItemVal')) $('gbItemVal').textContent = !ctx ? 'Its worth in spell power shows after a Sim! with stat weights.' : it && gbStatText(it.stats) ? 'This item: ' + gbValText(it.stats, ctx, true) + '.' : '';
@@ -4767,6 +4932,8 @@
         '<div class="btnrow"><button type="button" class="primary" data-gact="enchant">' + (ownE ? 'Save the enchant' : 'Put the enchant on') + '</button>' +
         (ee ? '<button type="button" data-gact="unenchant">Remove the enchant</button>' : '') + '</div>' +
         (it ? '' : '<p class="meta">An enchant only counts while an item is in this slot.</p>') + '</div></div></details>';
+    var ys = $('gbEdit').getAttribute('data-slot') !== s.key ? [] : ['gbHits', 'gbEnHits'].map(function (k) { var u = $(k) && $(k).querySelector('.gblist'); return u ? u.scrollTop : 0; });   // round 383: the same slot again (an item picked): its lists stay where they are
+    $('gbEdit').setAttribute('data-slot', s.key);
     $('gbEdit').innerHTML = '<div class="cardhead"><h3>' + esc(s.name) + (it ? ': ' + esc(it.name) : '') + '</h3>' +
       '<button type="button" class="resetbtn" data-gact="close">Close</button></div>' +
       (s.key === 'offHand' && WL.gearOffHandBlocked(g) ? '<p class="meta">A two-handed weapon is in your main hand, so this slot does not count.</p>' : '') +
@@ -4775,6 +4942,7 @@
       gbFiltHtml() + '<div id="gbHits">' + gbHitsHtml(gbItemList(), gbFind, 'item', 'data-gpick') + '</div></div>' +
       '<div class="gbown"><h4>' + (own ? 'Your item' : 'Type in your own item') + '</h4>' +
       '<div class="btnrow"><input id="gbName" type="text" maxlength="60" placeholder="Item name" aria-label="Item name" value="' + esc(own ? own.name : '') + '">' + weap + '</div>' +
+      gbRollHtml(s) +
       '<div class="gbfields">' + gbFields('gbs_', own && own.stats) + '</div>' +
       '<p class="meta">Hit, crit and haste in %, as the item\'s tooltip shows them. Only the stats count: "Use:" and "Chance on hit:" effects (trinkets, some weapons) are not simulated yet.</p>' +
       '<p class="meta gbvalline" id="gbItemVal"></p>' +
@@ -4782,6 +4950,7 @@
       (e ? '<button type="button" data-gact="off">Take it off</button>' : '') +
       '<button type="button" data-gact="compare" title="Simulates the best builds on the sheet with what you wear in this slot now and with the item typed here instead, on the same fights">Compare with what I wear</button></div>' +
       '<div id="gbCmp"></div></div></div>' + ench;
+    ['gbHits', 'gbEnHits'].forEach(function (k, i) { var u = ys[i] && $(k) && $(k).querySelector('.gblist'); if (u) u.scrollTop = ys[i]; });
     gbFormValues(); renderGbCmp();
   }
   // ---------- trinkets (round 166, user): what each worn trinket does in the fight, and when it is used ----------
@@ -4793,8 +4962,8 @@
     function cond(o, equip) {
       var out = [];
       if (o.vs) { var ks = Object.keys(o.vs), now = ks.some(function (k) { return WL.bossIs(cfg, k); }); out.push((equip ? 'against ' : o.onlyVs ? 'only against ' : '×' + o.vs[ks[0]] + ' against ') + ks.map(bt).join(' / ') + (now ? ' (now)' : o.onlyVs ? ' (not in this fight: set Boss type in Fight & pets)' : '')); }   // round 241: onlyVs (Scented Runewood Brooch)
-      if (o.zones) Object.keys(o.zones).forEach(function (k) { out.push((equip ? 'in ' : (o.zones[k] < 1 ? '×' + o.zones[k] + ' in ' : '×' + o.zones[k] + ' in ')) + zn(k) + ' areas' + (WL.zoneIs(cfg, k) ? ' (now)' : '')); });
-      if (o.castsZones) Object.keys(o.castsZones).forEach(function (k) { out.push('half as many spells in ' + zn(k) + ' areas' + (WL.zoneIs(cfg, k) ? ' (now)' : '')); });
+      if (o.zones) Object.keys(o.zones).forEach(function (k) { out.push((equip ? 'in ' : (o.zones[k] < 1 ? '×' + o.zones[k] + ' in ' : '×' + o.zones[k] + ' in ')) + zn(k) + ' areas' + (WL.inZone(cfg, k) ? ' (now)' : '')); });
+      if (o.castsZones) Object.keys(o.castsZones).forEach(function (k) { out.push('half as many spells in ' + zn(k) + ' areas' + (WL.inZone(cfg, k) ? ' (now)' : '')); });
       return out.length ? ' — ' + out.join(', ') : '';
     }
     var u = fx.use, p = fx.proc, q = fx.equip;
@@ -4846,7 +5015,7 @@
           + (p.vs ? ', only against ' + Object.keys(p.vs).map(function (k) { var b = WL.BOSS_TYPES.filter(function (y) { return y.key === k; })[0]; return b ? b.name : k; }).join(' / ') + (WL.fxOn(cfg, p) ? ' (now)' : ' (not in this fight: set Boss type in Fight & pets)') : '')   // round 241: Dismantle
         // Round 243 (the user's choices: 11% × (1 − 2C); Hellfire / Rain of Fire ticks roll it; spent at the cast); round 250
         // (a live hotfix): one roll per Hellfire / Rain of Fire tick, and a channel tick takes it and spends it
-        : 'a direct hit that does not crit, or a Hellfire / Rain of Fire tick with a hit that does not crit (one roll per tick): ' + (cfg.combat.revelationChancePct || 0) + '% × (1 − ' + (cfg.combat.revelationCritFactor != null ? cfg.combat.revelationCritFactor : 1) + ' × your crit) chance (0 from ' + Math.round(100 / (cfg.combat.revelationCritFactor || 1)) + '% crit) of +' + p.pct + '% crit for ' + p.duration + ' s: the next direct spell takes it when cast and crits when it lands; a channel tick that comes while it is up takes it (that one tick crits, on every target) and spends it';
+        : 'a direct hit that does not crit, or a Hellfire / Rain of Fire tick with a hit that does not crit (one roll per tick): ' + (cfg.combat.revelationChancePct || 0) + '% × (1 − ' + (cfg.combat.revelationCritFactor != null ? cfg.combat.revelationCritFactor : 1) + ' × your crit) chance (0 from ' + Math.round(100 / (cfg.combat.revelationCritFactor || 1)) + '% crit; less on a low rank, never on Rank 2 Shadow Bolt) of +' + p.pct + '% crit for ' + p.duration + ' s: the next direct spell takes it when cast and crits when it lands; a channel tick that comes while it is up takes it (that one tick crits, on every target) and spends it';
       return '<div class="trk"><b>' + esc(fx.name) + '</b> <span class="meta">(weapon enchant)</span><span>' + esc(t) + '</span></div>';
     }).join('');
     box.innerHTML = rows ? '<h3 class="meta">Trinkets and enchants in the fight' + (G.on ? '' : ' (switch the gear builder on to use them)') + '</h3>' + rows + '<p class="meta">"With your other cooldowns" follows Pop cooldowns (Fight &amp; pets), and its custom timeline has a row for each trinket. A build with "Activate trinket" in its priority uses the on-use trinkets from there instead ("never" still holds).</p>' : '';
@@ -4865,7 +5034,7 @@
     $('gbOn').checked = !!g.on;
     $('gbLeft').innerHTML = col('left'); $('gbRight').innerHTML = col('right'); $('gbWeap').innerHTML = col('weapons');
     $('gbMid').innerHTML = gbSummaryHtml(ctx);
-    $('gbMsg').textContent = gbMsgText;
+    $('gbMsg').textContent = gbMsgText + gbKeptText;
     if (WL.ITEM_DB && $('gbDbInfo')) $('gbDbInfo').textContent = 'The ' + fmt(WL.ITEM_DB.count) + ' items come from the Wowhead Forever database (' + WL.ITEM_DB.collected + ': everything a Warlock can wear with at least one stat the sim uses)';   // round 154
     $('gbClear').disabled = !Object.keys(g.slots).length && !Object.keys(g.enchants).length;
     renderGbSets(); renderGbOpt(); renderNext(); renderVsGear();   // round 157; round 297; round 374
@@ -4880,8 +5049,9 @@
   // A locked slot keeps what you wear. Each combination = your settings with the Sheet (gear) values changed by what the
   // swap changes (as in "compare"), simulated for the "Value for" build on the same fights. Up to GB_OPT_ALL combinations
   // are all simulated; more: one slot at a time (every candidate of that slot with the others as they are), repeated
-  // until a whole pass finds nothing better.
-  var gbBag = gbLoadJson('wfs.gbBag', []), gbOpt = { lock: {}, off: {} }, gbOptRes = null, gbOptRunning = false, GB_OPT_ALL = 240;
+  // until a whole pass finds nothing better. Round 399: then whole item sets at once (WL.gearSetMoves), and the slots again after
+  // each set that wins.
+  var gbBag = (function (b) { return (Array.isArray(b) ? b : []).map(WL.cleanGearEntry).filter(Boolean); })(gbLoadJson('wfs.gbBag', [])), gbOpt = { lock: {}, off: {} }, gbOptRes = null, gbOptRunning = false, GB_OPT_ALL = 240;
   var GB_GROUPS = [['head'], ['neck'], ['shoulder'], ['back'], ['chest'], ['wrist'], ['hands'], ['waist'], ['legs'], ['feet'], ['finger1', 'finger2'], ['trinket1', 'trinket2'], ['mainHand', 'offHand'], ['ranged']];
   function gbEntryKey(e) { return e ? (e.id != null && !e.custom ? 'i' + e.id : 'c' + JSON.stringify(e.custom)) : 'none'; }
   function gbCands(slotKey) {                              // the entries that can go in a slot (no duplicates)
@@ -4952,9 +5122,26 @@
       var allOk = all.map(merge).filter(uniqOk); total = allOk.length;   // round 241: unique-equipped categories
       evalAll(allOk, function () { finish('all'); });
     } else {                                              // one slot group at a time, from what you wear
-      var best = groups.map(function (o) { return o[0]; }), gi = 0, pass = 0, changed = false;
+      var best = groups.map(function (o) { return o[0]; }), gi = 0, pass = 0, changed = false, setRounds = 0;
+      var keyOf = function (p) { return JSON.stringify(Object.keys(p).sort().map(function (s) { return s + ':' + gbEntryKey(p[s]); })); };
+      var setStep = function () {                         // round 399: several pieces of a set at once
+        if (setRounds++ >= 4) return finish('greedy');
+        var at = function (i, o) { var x = best.slice(); x[i] = o; var v = seen[keyOf(merge(x))]; return v == null || v < 0 ? null : v; };
+        var start = function () {
+          var mv = WL.gearSetMoves(groups, best, at).filter(function (m) { return uniqOk(merge(m.best)); });
+          evalAll(mv.map(function (m) { return merge(m.best); }), function () {
+            var bv = seen[keyOf(merge(best))], win = null;
+            mv.forEach(function (m) { var v = seen[keyOf(merge(m.best))]; if (v > bv + 1e-9) { bv = v; win = m; } });
+            if (!win) return finish('greedy');
+            best = win.best.slice(); gi = 0; pass = 0; changed = false; step();
+          });
+        };
+        // the single changes against `best` (all known when the last pass changed nothing)
+        var one = []; groups.forEach(function (opts, i) { opts.forEach(function (o) { var x = best.slice(); x[i] = o; x = merge(x); if (o === best[i] || uniqOk(x)) one.push(x); }); });
+        evalAll(one, start);
+      };
       var step = function () {
-        if (gi >= groups.length) { pass++; if (!changed || pass >= 4) return finish('greedy'); gi = 0; changed = false; }
+        if (gi >= groups.length) { pass++; if (!changed || pass >= 4) return setStep(); gi = 0; changed = false; }
         var g0 = gi++, opts = groups[g0]; if (opts.length < 2) return step();
         var picks = opts.map(function (o) { var x = best.slice(); x[g0] = o; return merge(x); });
         var okAt = picks.map(function (p, i) { return opts[i] === best[g0] || uniqOk(p); });   // round 241: unique-equipped categories
@@ -4996,7 +5183,7 @@
       'Untick a candidate to leave it out; lock a slot to keep what you wear. Simulated for ' + (ctx ? esc(ctx.b.short) + ' (' + esc(WL.RACES[ctx.race].name) + ')' : 'the "Value for" build') + ', ' + fmt(cfg.fight.weightIterations) + ' fights each, the same fights for every combination.</p>' +
       '<div class="scroll"><table class="gbotab"><tbody>' + rows + '</tbody></table></div>' +
       '<div class="btnrow"><button type="button" class="primary" id="gbOptGo"' + (total > 1 ? '' : ' disabled') + '>Find the best combination</button><span class="meta">' + fmt(total) + ' combination' + (total === 1 ? '' : 's') +
-      (total > GB_OPT_ALL ? ' — too many to try all: it improves one slot at a time instead' : '') + '</span></div>';
+      (total > GB_OPT_ALL ? ' — too many to try all: it improves one slot at a time, then tries whole item sets' : '') + '</span></div>';
     if (R && R.msg) h += '<p class="meta">' + esc(R.msg) + '</p>';
     else if (R && R.busy) h += '<p class="meta">' + esc(R.busy) + '</p>';
     else if (R && R.top) {
@@ -5006,7 +5193,7 @@
         return '<tr><td>' + (i + 1) + '</td><td>' + (ch.length ? esc(ch.join(' · ')) : '<span class="meta">what you wear now</span>') + '</td><td class="n">' + fmt(x.dps, 1) + '</td>' +
           '<td class="n" style="color:var(' + (d > 0 ? '--good' : d < 0 ? '--bad' : '--muted') + ')">' + (d == null ? '–' : (d >= 0 ? '+' : '') + fmt(d, 1) + ' (' + (d >= 0 ? '+' : '') + (100 * d / R.base).toFixed(2) + '%)') + '</td>' +
           '<td>' + (ch.length ? '<button type="button" class="resetbtn" data-gowear="' + i + '">Wear this</button>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="meta">' + fmt(R.sims) + ' combination' + (R.sims === 1 ? '' : 's') + ' simulated' + (R.mode === 'greedy' ? ' (one slot at a time, out of ' + fmt(R.total) + ')' : '') + ' for ' + esc(R.b.short) + ' in ' + R.secs + ' s. ' +
+      }).join('') + '</tbody></table></div><p class="meta">' + fmt(R.sims) + ' combination' + (R.sims === 1 ? '' : 's') + ' simulated' + (R.mode === 'greedy' ? ' (one slot at a time and whole item sets, out of ' + fmt(R.total) + ')' : '') + ' for ' + esc(R.b.short) + ' in ' + R.secs + ' s. ' +
         'Enchants stay where they are, except that another weapon in the main hand gets its enchant as when you put it on: a two-hander +65 Spell Power (unless yours is a two-hand enchant). Differences below the ± of the run are noise.</p>';   // round 252
     }
     box.innerHTML = h;
@@ -5034,7 +5221,7 @@
       : !any ? 'No gear is on. Put in what you wear (click the slots, or load a gear code or a set) first.'
       : !ctx ? 'Press Sim! first: the swaps are valued by the stat weights of the build chosen under "Value for".' : '';
     var h = '<p class="meta">Some items are better only against one kind of enemy or in one kind of area. For every one that an item names: the swaps, one per slot, that beat what you wear only there' +
-      (ctx ? ', valued by the stat weights of ' + esc(ctx.b.short) + ' (as the item list values them)' : '') + '. Items of Phase ' + (WL.PHASE_NOW || 1) + ', raid drops included. To fight it, set Boss type or Zone in Fight &amp; pets.</p>';
+      (ctx ? ', valued by the stat weights of ' + esc(ctx.b.short) + ' (as the item list values them)' : '') + '. Items of Phase ' + (WL.PHASE_NOW || 1) + ', raid drops included. To fight it, set Boss type, Zone or Time of day in Fight &amp; pets.</p>';
     if (why) { box.innerHTML = h + '<p class="meta">' + esc(why) + '</p>'; return; }
     var rc = WL.RACES[ctx.race] || {}, list = WL.vsGear({ build: ctx.b, race: ctx.race, cfg: cfg, gb: g, w: ctx.w, share: ctx.share, o: WL.nextGearOpts('phase', rc.faction) });
     var shown = list.filter(function (R) { return R.rows.length; }), rest = list.filter(function (R) { return !R.rows.length; });
@@ -5228,13 +5415,14 @@
     // wears the item for its effects too (WL.gearSwapCfg: cfg.gearBuilder = the gear after the swap — in a list mode the swap is
     // made in that build's own list, and its sheet change is that list's); rounds 148–348 only added the stat change, so the new
     // item's effects never counted (Jewel of the Guard Captain's +16 spell power in Forest areas) and the worn one's still did.
-    var cfgs = function (b) { var c0 = JSON.parse(JSON.stringify(WL.cfgFor(b, cfg))); return [c0, WL.gearSwapCfg(c0, c0.gearBuilder || g, s.key, entry).cfg]; };
+    var cfgs = function (b) { var c0 = JSON.parse(JSON.stringify(WL.cfgFor(b, cfg))); var g0 = c0.gearBuilder || g, x = WL.gearSwapCfg(c0, g0, s.key, entry);
+      // round 389: this build's own change for "Weights say" (in a list mode its own list wears something else in the slot than the one shown)
+      return [c0, x.cfg, { delta: x.delta, prepull: x.prepull, place: x.place, fxSp: g0.on ? WL.gearFxWorth(x.after, c0, b) - WL.gearFxWorth(g0, c0, b) : 0 }]; };
     var rows = order.map(function (b) { var mr = mainRow(b.key); return { b: b, race: mr ? mr.race : (myRace || 'undead'), now: null, with: null, c: cfgs(b) }; });
     var jobs = [], done = 0, t0 = performance.now();
     rows.forEach(function (r, i) { jobs.push({ kind: 'weight', build: r.b, race: r.race, cfg: r.c[0], n: n, stat: null, i: i, side: 'now' }); jobs.push({ kind: 'weight', build: r.b, race: r.race, cfg: r.c[1], n: n, stat: null, i: i, side: 'with' }); });
     var cur = WL.gearItem(g.slots[s.key]);
-    var fxSp = g.on ? WL.gearFxWorth(after, cfg) - WL.gearFxWorth(g, cfg) : 0;   // round 349: the effects' rough worth for "Weights say" (new item's minus the worn one's)
-    gbCmp = { slot: s.key, item: item.name, cur: cur ? cur.name : null, delta: d, prepull: pp, fxSp: fxSp, fxOn: !!g.on, rows: rows, n: n, busy: 'Simulating 0 / ' + jobs.length + '…' };
+    gbCmp = { slot: s.key, item: item.name, cur: cur ? cur.name : null, unc: g.on ? gbCmpUnc(listId, g.slots[s.key]) : '', delta: d, prepull: pp, fxOn: !!g.on, rows: rows, n: n, busy: 'Simulating 0 / ' + jobs.length + '…' };
     gbCmpRunning = chartRunning = true; renderGbCmp();
     WL.SimPool.run(jobs, function (j, res) { rows[j.i][j.side] = res.dps; gbCmp.busy = 'Simulating ' + (++done) + ' / ' + jobs.length + '…'; renderGbCmp(); },
       function () { gbCmpRunning = chartRunning = false; gbCmp.busy = null; gbCmp.secs = ((performance.now() - t0) / 1000).toFixed(1); renderGbCmp(); });
@@ -5244,26 +5432,22 @@
     var C = gbCmp; if (!C || C.slot !== gbSel) { box.innerHTML = ''; return; }
     if (C.same) { box.innerHTML = '<p class="meta">' + esc(C.item) + ' changes none of your stats here: nothing to compare.</p>'; return; }
     var dtext = WL.GEAR_STAT_KEYS.filter(function (k) { return C.delta[k]; }).map(function (k) { return (C.delta[k] > 0 ? '+' : '') + gbNum(C.delta[k], k) + (isPctStat(k) ? '% ' : ' ') + statLabel(k).replace(/ %$/, ''); }).join(', ');
-    var pp = C.prepull || {}, ppText = Object.keys(pp).filter(function (k) { return pp[k]; }).map(function (k) { return (pp[k] > 0 ? '+' : '') + pp[k] + ' ' + statLabel(k); }).join(', '), all = Object.assign({}, C.delta);
-    // C.delta is the sheet's change, and the sheet's crit holds your Intellect's crit, which the Int weight already counts
-    // (a weight run adds Int and the engine turns it into crit): take that share out of the crit change, or "Weights say"
-    // counts an Intellect item's crit twice (2026-12-22, code review).
-    if (all.int && all.critPct != null) all.critPct = WL.gearRound(all.critPct - all.int * cfg.combat.critPerInt);   // round 300
-    Object.keys(pp).forEach(function (k) { if (pp[k]) all[k] = (all[k] || 0) + pp[k]; });
-    var h = '<h4>' + esc(C.item) + ' instead of ' + (C.cur ? esc(C.cur) : 'nothing') + '</h4><p class="meta">Your sheet changes by: ' + esc(dtext || 'nothing') + '.' + (ppText ? ' Use before the pull: ' + esc(ppText) + '.' : '') + '</p>';
+    var pp = C.prepull || {}, ppText = Object.keys(pp).filter(function (k) { return pp[k]; }).map(function (k) { return (pp[k] > 0 ? '+' : '') + pp[k] + ' ' + statLabel(k); }).join(', ');   // round 300
+    var h = '<h4>' + esc(C.item) + ' instead of ' + (C.cur ? esc(C.cur) : 'nothing') + '</h4><p class="meta">' + (listMode(cfg) ? 'The sheet of the list shown changes by: ' : 'Your sheet changes by: ') + esc(dtext || 'nothing') + '.' + (listMode(cfg) ? ' Each build below swaps it into its own list.' : '') + (ppText ? ' Use before the pull: ' + esc(ppText) + '.' : '') + '</p>';
     if (C.busy) { box.innerHTML = h + '<p class="meta">' + esc(C.busy) + '</p>'; return; }
     var rows = C.rows.slice().sort(function (a, z) { return (z.with - z.now) - (a.with - a.now); });
     h += '<div class="scroll"><table class="gbcmpt"><thead><tr><th>Build</th><th>Race</th><th class="n">Now</th><th class="n">With it</th><th class="n">Change</th>' +
       '<th class="n" title="What the stat weights of the last run predict for this change (no new fights)">Weights say</th></tr></thead><tbody>' + rows.map(function (r) {
         var ch = r.with - r.now, pct = r.now ? 100 * ch / r.now : 0, w = weights[r.b.key];
-        var est = w ? WL.gearValue(all, w.w, gbShareOf(r.b.key)).dps + (C.fxSp && w.w.sp > 0 ? C.fxSp * w.w.sp : 0) : null;   // round 349: + the effects' rough worth
+        var vs = w ? WL.gearSwapValueStats(r.c[2], w.w, r.c[0], { build: r.b, race: r.race }) : null;   // round 390: + the hit cap, Spell Pierce's curve
+        var est = w && !vs.hitUnknown ? WL.gearValue(vs, w.w, gbShareOf(r.b.key)).dps + (r.c[2].fxSp && w.w.sp > 0 ? r.c[2].fxSp * w.w.sp : 0) : null;   // round 349: + the effects' rough worth
         return '<tr><td>' + esc(r.b.short) + '</td><td>' + esc(WL.RACES[r.race].name) + '</td><td class="n">' + fmt(r.now, 1) + '</td><td class="n">' + fmt(r.with, 1) + '</td>' +
           '<td class="n" style="color:var(' + (ch >= 0 ? '--good' : '--bad') + ')">' + (ch >= 0 ? '+' : '') + fmt(ch, 1) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)</td>' +
-          '<td class="n meta">' + (est == null ? '–' : (est >= 0 ? '+' : '') + fmt(est, 1)) + '</td></tr>';
+          '<td class="n meta">' + (est == null ? '–' : (est >= 0 ? '+' : '') + fmt(est, 1) + (C.unc || '')) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="meta">' + fmt(C.n) + ' fights per build and side, the same fights on both sides, with your current settings (' + C.secs + ' s). Each build with the race it is listed with. ' +
       (C.fxOn ? 'Both sides wear their items, so trinket, weapon and set effects count in the fights. ' : 'The gear builder is off: neither side has item effects, only the stat change. ') +   // round 349
-      'The weights column is a quick estimate from the last run\'s stat weights (item effects at a rough spell-power worth); Spirit, Stamina and MP5 are not in it.</p>';
+      'The weights column is a quick estimate from the last run\'s stat weights (item effects at a rough spell-power worth): stats without a weight are not in it, and a – means it cannot tell (hit lost from over the cap). Close to the hit cap, losing hit costs more than the weight says.' + (C.unc ? ' + / − proc or use: an effect of the new / the worn item that it leaves out; the fights count it.' : '') + '</p>';
     box.innerHTML = h;
   }
 
@@ -5285,11 +5469,11 @@
     if (sb) {
       var k = sb.getAttribute('data-gslot'); gbSel = gbSel === k ? null : k; gbFind = ''; gbEnFind = ''; gbMsgText = '';
       renderGear(); renderGearEdit();
-      if (gbSel) { var f = $('gbName'); if (f) f.focus({ preventScroll: true }); $('gbEdit').scrollIntoView({ block: 'nearest' }); }
+      if (gbSel) { var f = $('gbFind'); if (!f || f.disabled) f = $('gbName'); if (f) f.focus({ preventScroll: true }); $('gbEdit').scrollIntoView({ block: 'nearest' }); }
       return;
     }
     var fv = t.closest('[data-gfav]');                     // round 157: favourite, compare from the list
-    if (fv) { var fid = fv.getAttribute('data-gfav'); if (gbFav[fid]) delete gbFav[fid]; else gbFav[fid] = 1; gbKeep('wfs.gbFav', gbFav); $('gbHits').innerHTML = gbHitsHtml(gbItemList(), gbFind, 'item', 'data-gpick'); return; }
+    if (fv) { var fid = fv.getAttribute('data-gfav'); if (gbFav[fid]) delete gbFav[fid]; else gbFav[fid] = 1; gbKeep('wfs.gbFav', gbFav); gbHitsDraw(); return; }
     var cp = t.closest('[data-gcmp]');
     if (cp && gbSel) { gbCompare(cp.getAttribute('data-gcmp')); var cb = $('gbCmp'); if (cb) cb.scrollIntoView({ block: 'nearest' }); return; }
     var pk = t.closest('[data-gpick]');
@@ -5342,6 +5526,7 @@
       gbKeep('wfs.gbFilter', gbFilt); $('gbHits').innerHTML = gbHitsHtml(gbItemList(), gbFind, 'item', 'data-gpick');
     }
     if (id === 'gbSetSel') renderGbSets();
+    if (id === 'gbRoll' || id === 'gbRollOf') gbRollPick(e.target);   // round 393
   });
   $('gear').addEventListener('keydown', function (e) {    // Enter in a form puts the item / the enchant on
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || !e.target.closest('.gbown')) return;
@@ -5591,7 +5776,7 @@
     readSettings();
     if (r.items) {                                         // no gear on the armory: yours stays
       cfg.gearMode = null; preBisShown = null; preBisShownMode = null;
-      cfg.gearBuilder = { on: true, slots: r.slots, enchants: r.enchants, manual: {} }; gbSel = null; gbCmp = null;
+      var rg = WL.cleanGearBuilder(r); cfg.gearBuilder = { on: true, slots: rg.slots, enchants: rg.enchants, manual: {} }; gbSel = null; gbCmp = null;   // cleaned: round 381
     }
     if (r.stone) Object.keys(cfg.consumables).forEach(function (k) { var c = cfg.consumables[k]; if (c.group === 'stone') c.on = c.stone === r.stone; });
     var race = r.race || $('t_race').value;
@@ -5807,7 +5992,8 @@
       return { b: b, race: x.race, slot: slot, y: x.y.slice() };
     });
     chart = { kind: 'scale', st: CH_STATS[1], xs: D.xs.slice(), cur: D.def.levels, noCur: true, series: series, n: D.n, dur: cfg.fight.duration, gear: gearText(cfg.gear),
-      sc: JSON.parse(JSON.stringify(D.def)), you: scaleYou(cfg.gear, D.def), rel: true, shipped: same ? 'default' : 'other' };
+      sc: JSON.parse(JSON.stringify(D.def)), you: scaleYou(cfg.gear, D.def), rel: true, shipped: same ? 'default' : 'other',
+      sig: { set: D.settings, pick: '', builds: chSigBuilds('') } };
     renderChart(); return true;
   }
   function startUp() { var sh = useShipped(); shippedScaling(); if (!sh || pendingBuilds().length) run(); else openShared(); }
