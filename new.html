@@ -320,6 +320,7 @@
       <label class="c" for="scRace">Race <select id="scRace"><option value="listed">as each build is listed</option><option value="best">the best race at each level (slower)</option></select></label>
       <button type="button" id="scDef" title="Every stat from 0 at level 0 to 2000 spell power, 17% hit, 30% crit, 20% haste and 100 Spell Pierce at the top level; Intellect 600, Spirit 200 and Stamina 640, growing too">Default levels</button>
     </div>
+    <p class="chold" id="chOld" role="status" hidden><span id="chOldTxt"></span> <button type="button" class="xs" data-proxy="chRun">Draw chart again</button></p>
     <div class="chleg" id="chLeg" hidden></div>
     <div class="chgrid" id="chGrid">
       <div id="chOut"><p class="meta chcap">Pick a chart and press Draw chart. <b>DPS by a stat</b> shows how a build's damage grows as one stat on your gear goes up, with everything else as you have set it — for example where more hit stops helping. <b>DPS by fight length</b> shows which build is ahead in short and in long fights. <b>What each raid buff and debuff is worth</b> measures, for one build, what you lose without each one you have on and what you would gain with each one you have off.</p></div>
@@ -369,7 +370,7 @@
       <button type="button" role="tab" data-view="build" aria-selected="false">Build editor<span class="sn" aria-hidden="true">1–4</span><span class="dot" data-cdraft hidden title="Your draft has changes"> •</span></button>
       <button type="button" role="tab" data-view="io" aria-selected="false">Codes &amp; batch</button>
     </div>
-    <label class="widetog" title="While you edit a build the column is 140 px wider (620 px at 1400, 680 at 1600, 720 at 1920) and goes back for Character &amp; fight. A width you dragged yourself gets the same 140 px more here."><input type="checkbox" data-cwide checked> Wide while editing<span class="new">new</span></label>
+    <label class="widetog" title="While you edit a build the column is 140 px wider and goes back for Character &amp; fight. A width you dragged yourself gets the same 140 px more here."><input type="checkbox" data-cwide checked> Wide while editing<span class="new">new</span></label>
     </div>
     <div class="cbody" id="cbody">
     <div class="cview" id="cvChar" data-reveal="view:char">
@@ -382,7 +383,7 @@
         <button type="button" id="resetStats" class="resetbtn" title="Reset gear values, race, the crit option and Engineering to the defaults. Buffs, consumables and fight settings (the tabs below) are not touched.">Reset to defaults</button>
       </div>
       <div class="totbar">
-        <label class="c" for="t_race">Race <select id="t_race"></select></label>
+        <label class="c" for="t_race" title="Only changes the stats shown here. The ranking has its own choice: Rank for, above the list.">Race <select id="t_race" aria-describedby="raceNote"></select></label><span class="meta racenote" id="raceNote">only for the stats shown here, not the ranking</span>
         <label class="c" for="o_critAll"><input id="o_critAll" type="checkbox"> Sheet crit % already includes talents, racials &amp; oil</label>
         <label class="c" for="o_eng" title="Engineering unlocks the explosives and the Arcanite Dragonling in the Consumables tab. No other profession has a DPS effect for a Warlock in Forever."><input id="o_eng" type="checkbox"> Engineering (explosives, Dragonling)</label>
       </div>
@@ -395,7 +396,7 @@
         Timed effects (potions, Power Infusion, Blood Fury, Berserking, Eureka) are applied in the fight when used.
         Default gear: Phase 1 BiS — every build in its own Phase 1 best-in-slot list, raid loot included (Barrow Deeps, Onyxia's Lair, Hyjal Summit; the gear builder shows the list of the build under "Value for").
         Realistic Pre-BiS — every build in its own pre-raid list (no raid items).
-        Max Pre-BiS — every build in its own list of the strongest Phase 1 pieces and enchants (no raid items), whatever the reputation, cost or effort. Custom starts naked.</p></details>
+        Max Pre-BiS — every build in its own list of the strongest Phase 1 pieces and enchants (no raid items), whatever the reputation, cost or effort. Custom is your own gear, kept in this browser (naked until you put something on).</p></details>
     </div>
 
     <div class="card sidecard">
@@ -434,7 +435,7 @@
           <span class="cundow" hidden><button type="button" class="link cundo" data-cundo="fight" title="Back to what the last run used">Undo</button><span class="new">new</span></span></div>
         <div class="fcols">
         <fieldset><legend>Fight</legend>
-          <label class="f" for="duration">Duration (s)<input id="duration" type="number" min="10" step="10"></label>
+          <label class="f" for="duration">Duration (s)<input id="duration" type="number" min="10" max="3600" step="10"></label>
           <label class="f" for="iterations">Fights per combo<input id="iterations" type="number" min="10" step="100"></label>
           <label class="f" for="executePct">Execute below (% HP)<input id="executePct" type="number" min="0" max="100"></label>
           <label class="f" for="precast" style="grid-template-columns: minmax(0, 96px) minmax(56px, 114px)" title="A precast is a spell you start before the pull so that its cast finishes as the fight timer starts. It lands at second 0, its cast time costs no fight time, its mana is already spent and its cooldown starts at second 0. Only spells with a cast bar can be precast. A build that cannot precast the chosen spell (Incinerate without the talent, Corruption made instant by talents) starts the fight as usual. Your cooldowns are not used for it.">Precast<select id="precast"></select></label>
@@ -483,8 +484,9 @@
           <label class="f" for="targets" title="Extra targets: builds with Bane of Havoc put it on target 2 (15% of the damage you deal to the other targets is copied to it). With Multi-DoT on, your DoTs are also kept on the extra targets. No AoE spells are simulated.">Targets<select id="targets"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <label class="c" for="o_multiDot" title="Keep Corruption, Siphon Life, Bane of Agony and Immolate on the extra targets too (inserted right above Life Tap when needed, or right before the filler if the list has none, in every priority list that does not place it itself). Your Curse of the Elements is put on each extra target first (if Keep Curse of the Elements up is on). The Havoc target cannot also take Bane of Agony. Each extra target has its own Improved Shadow Bolt (only from Shadow Bolt crits on it). Extra targets live the whole fight."><input id="o_multiDot" type="checkbox"> Multi-DoT the extra targets</label>
           <label class="f" for="soulHarvestEvery" title="Only for builds with the Soul Harvesting talent; 0 = never (default). Every this many seconds an add (not one of the targets above) is about to die: at your next free moment you put Drain Soul on it (one global cooldown and Drain Soul's mana, no damage; not while moving) and it dies as that global cooldown ends. That gives Soul Harvest for 10 s: 50 / 100% of your Spirit regeneration also runs while you cast, and all of it is 50 / 100% higher. MP5, Life Tap and potions are not raised, and nothing regenerates while you channel.">Add dies under Drain Soul every (s)<input id="soulHarvestEvery" type="number" min="0" step="5"></label>
-          <label class="f" for="bossType" title="What the boss is. Only trinket and item effects depend on it: Mark of the Champion and Rune of the Dawn (Undead / Demons), Royal Seal of Eldre'Thalas (Demons), Cannonball Runner (×2 against Undead), Draconic Infused Emblem (×2 against Dragonkin), Bolt's Charged Eyeball (×3 against Dinosaurs), Cursed Murloc Eye (×4 against Murlocs), Smokey's Lighter and Thunderbrew's Boot Flask (×2 against Plants), Kindling Stave (×3 against Plants). A kind such as Satyr also counts as its creature type (Demon).">Boss type<select id="bossType"></select></label>
-          <label class="f" for="zone" title="Where the fight is. Only trinket effects depend on it: Forest / Grassland (Jewel of the Guard Captain, Cleansed Vilebranch Icon, Rune of Perfection, Enriched Seal, Darkspear Voodoo Seal, Golden Banana), Marsh / Swamp (Briarwood Reed), Mountainous (Second Wind), Snowy (Frozen Heart of the Mountain, Everlook Delivery Bot). The other zones are named by trinkets with no effect on your damage.">Zone<select id="zone"></select></label>
+          <div class="f msel" title="What the boss is. Only trinket and item effects depend on it: Mark of the Champion and Rune of the Dawn (Undead / Demons), Royal Seal of Eldre'Thalas (Demons), Cannonball Runner (×2 against Undead), Draconic Infused Emblem (×2 against Dragonkin), Bolt's Charged Eyeball (×3 against Dinosaurs), Cursed Murloc Eye (×4 against Murlocs), Smokey's Lighter and Thunderbrew's Boot Flask (×2 against Plants), Kindling Stave (×3 against Plants). A kind such as Satyr also counts as its creature type (Demon). Tick as many as fit: all of them count together, and an effect that two of them raise is raised once."><label for="bossTypeBtn">Boss type</label><button type="button" class="mselbtn" id="bossTypeBtn" aria-expanded="false" aria-controls="bossTypeMenu"></button><input type="hidden" id="bossType"><div class="mselmenu" id="bossTypeMenu" role="group" aria-label="Boss type: tick all that fit" hidden></div></div>
+          <div class="f msel" title="Where the fight is. Only trinket effects depend on it: Forest / Grassland (Jewel of the Guard Captain, Cleansed Vilebranch Icon, Rune of Perfection, Enriched Seal, Darkspear Voodoo Seal, Golden Banana), Marsh / Swamp (Briarwood Reed), Mountainous (Second Wind), Snowy (Frozen Heart of the Mountain, Everlook Delivery Bot). The other zones are named by trinkets with no effect on your damage. Tick as many as fit: all of them count together, and an effect that two of them raise is raised once."><label for="zoneBtn">Zone</label><button type="button" class="mselbtn" id="zoneBtn" aria-expanded="false" aria-controls="zoneMenu"></button><input type="hidden" id="zone"><div class="mselmenu" id="zoneMenu" role="group" aria-label="Zone: tick all that fit" hidden></div></div>
+          <label class="f" for="timeOfDay" title="Day or night in the game while you fight. Only item effects depend on it: Moonwoven Leggings (their spell damage doubles at night).">Time of day<select id="timeOfDay"></select></label>
         </fieldset>
         <fieldset><legend>Options</legend>
           <label class="c" for="o_coe"><input id="o_coe" type="checkbox"> Keep Curse of the Elements up</label>
@@ -881,6 +883,7 @@
 <script src="data/items.js"></script>
 <script src="data/item-db.js"></script>
 <script src="data/item-phases.js"></script>
+<script src="data/item-rolls.js"></script>
 <script src="data/enchant-phases.js"></script>
 <script src="data/pre-raid-bis.js"></script>
 <script src="data/con-tips.js"></script>

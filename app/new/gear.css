@@ -92,9 +92,10 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--vq) 25%, transparent), 0 0 10px -2px color-mix(in srgb, var(--vq) 55%, transparent), inset 0 0 0 1px #0007; }
 #gear .gbslot .gbico { border-radius: 5px; }
 #gear .gbtxt { flex: 1 1 auto; display: grid; min-width: 0; line-height: 1.2; }
-#gear .gbsn { font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .07em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#gear .gbval { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 999px; line-height: 14px; text-transform: none; letter-spacing: 0;
+#gear .gbsn { font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }   /* round 397: the value goes to its own line where the slot is too narrow (it was cut off) */
+#gear .gbval { display: inline-block; margin-left: 1px; white-space: nowrap; padding: 0 5px; border-radius: 999px; line-height: 14px; text-transform: none; letter-spacing: 0;
                color: var(--good); font-family: var(--f-num); font-weight: 600; background: color-mix(in srgb, var(--good) 14%, transparent); }
+#gear .gbval .gbve, #gear .gbhv.en { color: var(--c-haste); }   /* round 397: an enchant's value is blue, an item's green */
 #gear .gbin { font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gear .gbslot:not(.full) .gbin { color: var(--muted); font-style: normal; font-weight: 400; }
 #gear .gbslot.blocked .gbin { font-style: italic; }
@@ -130,11 +131,16 @@
 #gear .gblist .gbhit { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 6px; row-gap: 0;
   align-items: center; width: auto; padding: 3px 5px; text-align: left; border: 0; border-radius: 0; background: none; font-weight: 400; white-space: normal; }
 #gear .gblist .gbhit:hover { background: var(--sunk); }
+#gear .gblist .gbhitli.worn { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); box-shadow: inset 3px 0 0 var(--accent); }   /* round 383: the one you wear */
+#gear .gbworn { display: inline-block; font: 600 var(--fs-xs)/13px var(--f-text); color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 4px; margin-left: 3px; }
 #gear .gbhit .gbico { grid-row: 1 / 3; width: 26px; height: 26px; }
 #gear .gbhit .gbico.img { width: 28px; height: 28px; zoom: .92857; }   /* app.js's 28 px sprite, zoomed to M's 26 */
 #gear .gbhn { font-size: var(--fs-m); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gear .gbhm { grid-column: 2 / 4; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gear .gbhv { grid-column: 3; grid-row: 1; font: 600 var(--fs-s) var(--f-num); color: var(--good); white-space: nowrap; text-align: right; }
+#gear .gbunc { margin-left: 4px; font: 600 var(--fs-xs) var(--f-num); color: var(--muted); text-transform: none; letter-spacing: 0; }   /* round 385: + proc / + use, not in the ≈ SP */
+#gear .gbslot .gbunc { display: none; }   /* a narrow slot card has no room for it (its tooltip says it) */
+@container gear (min-width: 540px) { #gear .gbslot .gbunc { display: inline; } }
 #gear .gbwarn { color: #C98A1B; }
 #gear .gblist .gbstar, #gear .gblist .gbcmpb { flex: none; width: 24px; height: auto; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0;
   background: none; color: var(--muted); font-size: var(--fs-l); text-align: center; }
@@ -205,10 +211,12 @@
 /* ---------- narrow columns (phones; a column dragged narrow): the slots stay two columns and the weapons three, as in M
    (long names end in "…"); the tables get tighter ---------- */
 @container gear (max-width: 440px) {
+  #gear .gbmodes button { padding: 2px 5px; }   /* round 394: the four presets fit the narrowest column */
   #gear .gbhead .gbfold { order: 2; margin-left: auto; }   /* Hide next to the tick box; Value for and Take everything off on the next line */
   #gear .gbhead label.c { order: 3; }
   #gear .gbhead .gbclear { order: 4; }
   #gear table.gbtab th, #gear table.gbtab td { padding-inline: 3px; }
+  #gear table.gbtab th { white-space: normal; }
   #gear table.gbtab td:first-child { white-space: normal; }
 }
 /* touch screens and phone-narrow windows (classic.css makes the selects 16 px there): the tick box of "Use this gear for my
@@ -227,3 +235,16 @@
 :is(#gear, #gbNext, .dgear) [style*="color:#0070dd"] { color: var(--q3) !important; }
 :is(#gear, #gbNext, .dgear) [style*="color:#a335ee"] { color: var(--q4) !important; }
 :is(#gear, #gbNext, .dgear) [style*="color:#ff8000"] { color: var(--q5) !important; }
+
+/* ---------- a wide column (round 394; column.css's container cbody): the trinket texts two a row, then the gear sums beside the slots ---------- */
+@container cbody (min-width: 760px) {
+  #gbTrinkets { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+  #gbTrinkets > h3, #gbTrinkets > p.meta { grid-column: 1 / -1; }
+}
+@container cbody (min-width: 1060px) {   /* the sums' table needs 433 px */
+  #gear.card:not(.folded) { grid-template-columns: minmax(0, 1fr) max(440px, 36%); column-gap: 18px; grid-auto-flow: row dense; align-items: start; }
+  #gear.card:not(.folded) > * { grid-column: 1 / -1; }
+  #gear.card:not(.folded) > .gbdoll { grid-column: 1; }
+  #gear.card:not(.folded) > #gbMid { grid-column: 2; }   /* next to the slots, also while a slot's editor is open under them */
+}
+@container gear (max-width: 370px) { #gear table.gbtab th, #gear table.gbtab td { padding-inline: 1px; font-size: var(--fs-s); } #gear table.gbtab th { font-size: var(--fs-xs); letter-spacing: 0; text-transform: none; } }   /* the narrowest drag */

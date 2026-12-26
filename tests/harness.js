@@ -1,6 +1,6 @@
 // Minimal in-browser test harness. Results render as a list; summary is in #summary and document.title.
 window.T = (function () {
-  var results = [], group = '', pending = 0, wantRender = false, self;
+  var results = [], group = '', pending = 0, turn = null, wantRender = false, self;
   function record(ok, name, detail) { results.push({ ok: ok, group: group, name: name, detail: detail || '' }); }
   return self = {
     group: function (g) { group = g; },
@@ -33,6 +33,19 @@ window.T = (function () {
       var tail = Promise.resolve(), noop = function () { };
       return function (fn) { var r = tail.then(fn); tail = r.then(noop, noop); return r; };
     })(),
+    // Round 382: async tests that open the page in a frame share this browser's storage, so they run one after the other. The
+    // 120 s of each start with its own turn; a browser without promises runs them at once, as T.async.
+    page: function (label, fn) {
+      if (typeof Promise === 'undefined') { self.async(label, fn); return; }
+      pending++;
+      turn = (turn || Promise.resolve()).then(function () {
+        return new Promise(function (next) {
+          setTimeout(next, 121000);
+          self.async(label, function (done) { fn(function () { done(); next(); }); });
+          if (--pending === 0 && wantRender) self.render();
+        });
+      });
+    },
     render: function () {
       if (pending > 0) { wantRender = true; return; }
       var pass = results.filter(function (r) { return r.ok === true; }).length;

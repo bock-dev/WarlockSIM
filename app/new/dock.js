@@ -194,8 +194,7 @@
     var b0 = base ? null : api.baseRow(b.key), add = b0 ? r.dps - b0.dps : null;
     var ic = base ? '<span class="norace" title="No race: Human base stats, no racials (baseline)">–</span>' : api.icon('race_' + r.race, raceName(r));
     var dur = durOf(r), sp = schools(r), petPct = sp.tot > 0 ? 100 * sp.pet / sp.tot : 0;
-    var casts = Object.keys(r.bySpell).filter(function (k) { return !/^(pet:|item:|x\d:)/.test(k) && k !== 'touchOfTheGrave' && k !== 'pet:brand'; })
-      .reduce(function (n, k) { return n + (r.bySpell[k].casts || 0); }, 0), apm = dur > 0 ? casts / dur * 60 : 0;
+    var casts = WL.ownCasts(r), apm = dur > 0 ? casts / dur * 60 : 0;
     var lo = r.dpsMin, hi = r.dpsMax, pos = function (v) { return hi > lo ? Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo))) : 50; };
     var sd = r.dpsSd || 0, exP = r.execPct != null ? r.execPct : (F.executePct != null ? F.executePct : 35);
     var cell = function (label, body, tip) { return '<div' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="kl">' + label + '</span>' + body + '</div>'; };
@@ -259,7 +258,7 @@
     var topD = keys.length ? r.bySpell[keys[0]].dmg : 0;
     return { n: all.length, html: keys.slice(0, n || keys.length).map(function (k) {
       var x = r.bySpell[k];
-      return '<tr data-spell="' + esc(k) + '"' + (hlMatch(k) ? ' class="hl"' : '') + '><td class="nm" title="' + esc(api.spellName(k)) + '">' + api.icon(api.iconKeyOf(k), api.spellName(k), '', api.spellTipByKey(k)) + ' ' + esc(api.spellName(k)) + '</td>' +
+      return '<tr data-spell="' + esc(k) + '"' + (hlMatch(k) ? ' class="hl"' : '') + '><td class="nm" title="' + esc(api.spellName(k)) + '">' + api.icon(api.iconKeyOf(k), api.spellName(k), '', api.spellTipByKey(k, b)) + ' ' + esc(api.rankedName ? api.rankedName(k, b) : api.spellName(k)) + '</td>' +
         '<td class="bar"><span class="dkbar"><i style="width:' + (topD ? 100 * x.dmg / topD : 0).toFixed(1) + '%;background:' + api.schoolColor(k, b) + '"></i></span></td>' +
         '<td class="n">' + fmt(total ? 100 * x.dmg / total : 0, 1) + '%</td><td class="n">' + fmt(x.dmg / dur, 1) + '</td></tr>';
     }).join('') };

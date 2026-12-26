@@ -157,9 +157,10 @@ WL.PRE_RAID_BIS_ENCHANTS = {
 // higher on that build's list (page defaults, 4 seeds × 5000 fights, kit − haste: Shadow Demo −1.7, Fire Demo +6.2,
 // Incinerate −0.7, Incinerate DS −4.2, Wrack DS +2.4).
 WL.PRE_RAID_BIS_ENCHANTS_BY_BUILD = {
-  demo_pact_succ_sb: { mainHand: 8217 },   // 2026-12-10: Revelation beats Spell Power +30 on Shadow Demo's Sageblade (real fights)
+  // Shadow Demo: Spell Power +30 like the others since round 387 (+8.1 ± 0.1 DPS over Revelation, 10 × 1,000 paired fights: its Rank 2
+  // Shadow Bolt never triggers Revelation); Revelation 8217 from 2026-12-10 to round 386.
   demo_pact_fire: { hands: 8492 },
-  // Round 247 had Wrack DS's one-hander on Intellect +22 (2568); round 251: every build's staff wore +65 Spell Power; 2026-12-10: Sageblade with +30 (Shadow Demo: Revelation).
+  // Round 247 had Wrack DS's one-hander on Intellect +22 (2568); round 251: every build's staff wore +65 Spell Power; 2026-12-10: Sageblade with +30.
   wrack_ds: { hands: 8492 },
 };
 WL.preRaidBisEnchants = function (buildKey) {
@@ -223,7 +224,7 @@ WL.MAX_PRE_RAID_BIS = {
     finger2: 272406,    // Channeler's Ring
     trinket1: 18467,    // Royal Seal of Eldre'Thalas (round 342, Xn: item summons off by default: "calculate the dps without the pet"): +5.3 DPS over Zarla's Snack Pouch without its Whelp
     trinket2: 272438,   // Weakness Analyzer
-    mainHand: 20220,    // Ironbark Staff (▲ upgrade of the pre-raid page)
+    mainHand: 272603,   // Premier High Warlord's War Staff (round 379, Xn: "yes to all three"): +6.2 ± 0.1 DPS over Ironbark Staff, 16 × 1,000 paired fights
     ranged: 13938,      // Bonecreeper Stylus
   },
   destro_incin_succ: { // Destruction – Incinerate, Succubus out
@@ -241,7 +242,7 @@ WL.MAX_PRE_RAID_BIS = {
     finger2: 272406,    // Channeler's Ring
     trinket1: 13968,    // Eye of the Beast (search: +0.7 DPS over Weakness Analyzer)
     trinket2: 272438,   // Weakness Analyzer (round 258, Zarla's Snack Pouch from a combat log: +1.5 ± 0.1 DPS over the pouch, 100 × 1,000 paired fights; was the pouch + Eye of the Beast)
-    mainHand: 20220,    // Ironbark Staff (▲ upgrade of the pre-raid page)
+    mainHand: 272603,   // Premier High Warlord's War Staff (round 379, Xn: "yes to all three"): +11.8 ± 0.2 DPS over Ironbark Staff, 16 × 1,000 paired fights
     ranged: 13938,      // Bonecreeper Stylus
   },
   destro_incin_ds: { // Destruction – Incinerate, Succubus sacrificed
@@ -253,13 +254,13 @@ WL.MAX_PRE_RAID_BIS = {
     wrist: 19595,       // Dryad's Wrist Bindings (▲ upgrade of the pre-raid page)
     hands: 226911,      // Deathmist Wraps (▲ upgrade of the pre-raid page)
     waist: 18405,       // Belt of the Archmage (▲ upgrade of the pre-raid page)
-    legs: 22747,        // Outrider's Silk Leggings (▲ upgrade of the pre-raid page)
+    legs: 22752,        // Sentinel's Silk Leggings (round 382: a Gnome's list; the Alliance's Outrider's Silk Leggings, same stats; ▲ upgrade of the pre-raid page)
     feet: 11822,        // Omnicast Boots
     finger1: 22339,     // Rune Band of Wizardry (▲ upgrade of the pre-raid page)
     finger2: 272406,    // Channeler's Ring
     trinket1: 18467,    // Royal Seal of Eldre'Thalas (round 342, Xn: item summons off by default: "calculate the dps without the pet"): +5.4 DPS over Zarla's Snack Pouch without its Whelp
     trinket2: 272438,   // Weakness Analyzer
-    mainHand: 20220,    // Ironbark Staff (▲ upgrade of the pre-raid page)
+    mainHand: 272850,   // Premier Grand Marshal's Stave (round 382: the Alliance's Premier High Warlord's War Staff, same stats; round 379, Xn: "yes to all three"): +18.0 ± 0.2 DPS over Ironbark Staff, 16 × 1,000 paired fights
     ranged: 13938,      // Bonecreeper Stylus
   },
   wrack_ds: { // Wrack DS – Affliction (Wrack), Imp sacrificed
@@ -331,7 +332,7 @@ WL.P1_BIS = {
     back: 278539,       // Astral Veil (Hyjal Summit)
     chest: 280883,      // Demonheart Robes (Hyjal Summit, token from The Wild King). 2026-12-15 BiS rerun: Robe of Withered Boughs (2026-12-14 raid item buff, +8.4 ± 0.7 DPS in that search over Demonheart Robes with the hands and legs) → Demonheart Robes
     wrist: 278210,      // Moonwake Bands (Hyjal Summit, Bandalar). 2026-12-14 raid item buff: Dryad's Wrist Bindings → Moonwake Bands (+9.9 ± 0.6 DPS in the search together with the Soulrip Staff, the Demonheart Raiment ×5 step, p1-lists.json log)
-    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, one of the last three bosses). 2026-12-15 BiS rerun: Mirewoven Mitts (2026-12-14 raid item buff; Demonheart Gloves before) → Gloves of Distant Self, Haste +1% as before
+    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, Del'lynar Songwood). 2026-12-15 BiS rerun: Mirewoven Mitts (2026-12-14 raid item buff; Demonheart Gloves before) → Gloves of Distant Self, Haste +1% as before
     waist: 18405,       // Belt of the Archmage
     legs: 279495,       // Leggings of Overwhelming Power (Barrow Deeps, Well of Sorrow). 2026-12-14 raid item buff: Demonheart Leggings → Leggings of Overwhelming Power (+8.4 ± 0.7 DPS in the search with the chest and hands, tier round 1, p1-lists.json log)
     feet: 278463,       // Shriekstep Slippers (Hyjal Summit, Kathris; Xn 2026-12-12)
@@ -347,11 +348,11 @@ WL.P1_BIS = {
     neck: 278495,       // King's Covenant (raid, boss not yet known)
     shoulder: 278946,  // Deepburn Mantle (Barrow Deeps). 2026-12-16 BiS rerun (round 362: item sets and ring / trinket pairs tried in real fights, the 7 new Barrow Deeps items): Demonheart Spaulders → Deepburn Mantle
     back: 278270,  // Decayer's Drape (Hyjal Summit, Ancient of Decay). 2026-12-18 BiS rerun (round 368: Demonic Brand 2/3, Fel Domination; the item-level raises): Astral Veil → Decayer's Drape, +0.33 ± 0.09 DPS (40 × 1,000 paired fights); Astral Veil since round 362
-    chest: 278236,      // Robe of Withered Boughs (Hyjal Summit, Ancient of Decay). 2026-12-14 raid item buff: Demonheart Robes → Robe of Withered Boughs (+2.7 ± 0.1 DPS in the search with the head, tier round 1, p1-lists.json log)
+    chest: 280883,  // Demonheart Robes. Round 398 (2026-12-25, Xn: the 4-piece Demonheart set as the default): Robe of Withered Boughs → Demonheart Robes; with the Leggings +0.1 ± 0.2 DPS on a boss of no kind and +17.6 against a Demon (set 4: +21 Spell Power vs Demons), 5 × 1,000 paired fights
     wrist: 279047,      // Black Court Bindings (Onyxia's Lair)
-    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, one of the last three bosses). 2026-12-15 BiS rerun: Demonheart Gloves → Gloves of Distant Self (Spell Power +6 and Armor +40 as before)
+    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, Del'lynar Songwood). 2026-12-15 BiS rerun: Demonheart Gloves → Gloves of Distant Self (Spell Power +6 and Armor +40 as before)
     waist: 18405,       // Belt of the Archmage
-    legs: 278389,  // Wildweave Pants (Hyjal Summit, Tracker Stillwind). 2026-12-16 BiS rerun (round 362: item sets and ring / trinket pairs tried in real fights, the 7 new Barrow Deeps items): Demonheart Leggings → Wildweave Pants
+    legs: 280886,  // Demonheart Leggings. Round 398 (2026-12-25, Xn), as the chest: Wildweave Pants → Demonheart Leggings; the search around the 4 pieces changed no other slot or enchant
     feet: 280889,  // Demonheart Boots (Hyjal Summit, token Corrupted Boots of the Harbinger (Tracker Stillwind)). Round 365 (2026-12-17, Xn, as the head): Shriekstep Slippers → Demonheart Boots, the user's pick (the BiS page shows Shriekstep Slippers + Crown of the Hollow Queen as the feet ▲ for raid bosses)
     finger1: 278981,  // Signet of Darkhallow (Barrow Deeps, Sonya Darkhallow). 2026-12-16 BiS rerun (round 362: item sets and ring / trinket pairs tried in real fights, the 7 new Barrow Deeps items): Band of the Bound Wyrm → Signet of Darkhallow
     finger2: 278395,  // Band of the Bound Wyrm (raid). 2026-12-16 BiS rerun (round 362: item sets and ring / trinket pairs tried in real fights, the 7 new Barrow Deeps items): Channeler's Ring → Band of the Bound Wyrm
@@ -367,7 +368,7 @@ WL.P1_BIS = {
     back: 278270,       // Decayer's Drape (Hyjal Summit, Ancient of Decay). 2026-12-14 raid item buff: Astral Veil → Decayer's Drape (+1.8 ± 0.2 DPS in the search, p1-lists.json log)
     chest: 280883,  // Demonheart Robes (Hyjal Summit, token Corrupted Chestguard of the Harbinger (The Wild King)). 2026-12-16 BiS rerun (round 362: item sets and ring / trinket pairs tried in real fights, the 7 new Barrow Deeps items): Robe of Withered Boughs → Demonheart Robes
     wrist: 279047,      // Black Court Bindings (Onyxia's Lair)
-    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, one of the last three bosses). 2026-12-15 BiS rerun: Demonheart Gloves → Gloves of Distant Self (Haste +1% as before)
+    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, Del'lynar Songwood). 2026-12-15 BiS rerun: Demonheart Gloves → Gloves of Distant Self (Haste +1% as before)
     waist: 18405,       // Belt of the Archmage
     legs: 280886,  // Demonheart Leggings (Hyjal Summit). 2026-12-16 BiS rerun (round 362: item sets and ring / trinket pairs tried in real fights, the 7 new Barrow Deeps items): Dreadspun Legwraps → Demonheart Leggings
     feet: 280889,       // Demonheart Boots (Hyjal Summit)
@@ -403,7 +404,7 @@ WL.P1_BIS = {
     back: 278539,       // Astral Veil (Hyjal Summit)
     chest: 14153,       // Robe of the Void
     wrist: 19595,       // Dryad's Wrist Bindings
-    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, one of the last three bosses). 2026-12-15 BiS rerun: Demonheart Gloves → Gloves of Distant Self (Spell Power +6 and Armor +40 as before)
+    hands: 278971,      // Gloves of Distant Self (Barrow Deeps, Del'lynar Songwood). 2026-12-15 BiS rerun: Demonheart Gloves → Gloves of Distant Self (Spell Power +6 and Armor +40 as before)
     waist: 18405,       // Belt of the Archmage
     legs: 279495,       // Leggings of Overwhelming Power (Barrow Deeps, Well of Sorrow)
     feet: 278463,       // Shriekstep Slippers (Hyjal Summit, Kathris; Xn 2026-12-12)
@@ -420,11 +421,13 @@ WL.P1_BIS = {
 // +65 Spell Power on the Soulrip Staff (was Revelation on Sageblade, off hand +6 Intellect and +5 Spirit on Therazane's Touch); the others unchanged.
 // 2026-12-16 BiS rerun (round 362): unchanged in every list (the new pieces take the enchants of the items before them).
 // 2026-12-15 BiS rerun (round 361): unchanged in every list (the new gloves and Key to the Kingdom take the enchants of the items before them).
+// Round 388 (2026-12-22, Xn): Arcanum of Rapidity (Haste +1%, casting speed since that day's hotfix) on the head of both Incinerate lists
+// instead of Arcanum of Focus (Spell Power +8): +3.6 (DS) and +1.9 (Pandemic) DPS over 2 to 5 minute fights; not on the legs.
 WL.P1_BIS_ENCHANTS = {
   demo_pact_succ_sb: { head: 2544, neck: 8218, chest: 8492, wrist: 7665, hands: 931, legs: 2544, feet: 8492, mainHand: 7662 },
   demo_pact_fire: { head: 2544, neck: 8218, chest: 8492, wrist: 7665, hands: 8492, legs: 2544, feet: 8492, mainHand: 7662 },
-  destro_incin_succ: { head: 2544, neck: 8218, chest: 8492, wrist: 7665, hands: 931, legs: 2544, feet: 8492, mainHand: 7662 },
-  destro_incin_ds: { head: 2544, neck: 8218, chest: 8492, wrist: 7665, hands: 931, legs: 2544, feet: 8492, mainHand: 7662 },
+  destro_incin_succ: { head: 2543, neck: 8218, chest: 8492, wrist: 7665, hands: 931, legs: 2544, feet: 8492, mainHand: 7662 },
+  destro_incin_ds: { head: 2543, neck: 8218, chest: 8492, wrist: 7665, hands: 931, legs: 2544, feet: 8492, mainHand: 7662 },
   wrack_ds: { head: 2544, neck: 8218, chest: 8492, wrist: 7665, hands: 8492, legs: 2544, feet: 8492, mainHand: 7662 },
 };
 // ---- end Phase 1 BiS ----

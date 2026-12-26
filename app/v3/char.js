@@ -182,7 +182,7 @@
     return ks;
   }
   function zoneName(k) { var z = (WL.ZONE_TYPES || []).filter(function (x) { return x.key === k; })[0]; return z ? z.name : k; }
-  function zoneOn(k) { return !!(WL.zoneIs && WL.zoneIs(A.cfg, k)); }
+  function zoneOn(k) { return WL.inZone(A.cfg, k); }
   function zoneTag(id, text) {
     var ks = zonesOf(id);
     if (!ks.length) return '';
@@ -193,11 +193,21 @@
   }
   // A zone tag's click: its zones on (or, when it already counts, off) in the fight (user: "clicking the crossed out bonus
   // zone ... activates those zones"). Through #zone, so app.js reads it as any other change.
+  // The fight's zones, set through app.js's hidden #zone (Xn's round 394: comma-joined keys, read on its change); its tick
+  // boxes in #zoneMenu follow, so his drop-down shows the same zones if it is ever opened.
+  function setZones(keys) {
+    var box = $('zone');
+    if (!box) return;
+    box.value = WL.kindValue(WL.ZONE_TYPES, keys);
+    var on = WL.kindList(box.value);
+    Array.prototype.forEach.call(document.querySelectorAll('#zoneMenu [data-mkind]'), function (x) { x.checked = on.indexOf(x.getAttribute('data-mkind').split(':')[1]) >= 0; });
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   function toggleZones(keys, on) {
-    var sel = $('zone');
-    if (!sel) return;
-    Array.prototype.forEach.call(sel.options, function (o) { if (keys.indexOf(o.value) >= 0) o.selected = on; });
-    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    var box = $('zone');
+    if (!box) return;
+    var cur = WL.kindList(box.value).filter(function (k) { return keys.indexOf(k) < 0; });
+    setZones(on ? cur.concat(keys) : cur);
   }
   // The stats to value an item on: a trinket whose bonus needs a zone (equip.zones) counts it only when the fight is there
   // (WL.ITEMS' stats always count it, as Wowhead's list does; the trinket's own stats are WL.TRINKET_FX .stats).

@@ -38,7 +38,7 @@
   // round 342: Shadow Demo's Max list is back on Ironbark Staff with +65 Spell Power (with Royal Seal, +5.5 ± 0.3 DPS over
   // Sageblade + Book of the Dead without its Skeleton): no Max list is one-handed (2026-12-10: 'demo_pact_succ_sb', Sageblade + Book of the Dead)
   var MAX_1H = null;
-  var WENCH = { demo_pact_succ_sb: REVELATION, demo_pact_fire: SP30, destro_incin_succ: SP30, destro_incin_ds: SP30, wrack_ds: SP30 };
+  var WENCH = { demo_pact_succ_sb: SP30, demo_pact_fire: SP30, destro_incin_succ: SP30, destro_incin_ds: SP30, wrack_ds: SP30 };
   var ALT = {}; ALT[HEADMASTER] = ROD; ALT[ELEMENTAL] = SORROW;
   function staff(id) { var it = WL.ITEMS[id]; return !!(it && it.slot === 'twoHand' && it.weapon === 'staff' && (it.phase || 1) === 1 && !it.raid); }
 
@@ -61,7 +61,7 @@
     });
     T.eq(WL.PRE_RAID_BIS_ENCHANTS.mainHand, SP30, 'the common enchant table: Spell Power +30 (2026-12-10; +65 Spell Power from round 251; was Revelation)');
     T.eq(WL.PRE_RAID_BIS_ENCHANTS.offHand, OH_INT_SPI, '… and +6 Intellect +5 Spirit on the off hand (2026-12-10; none from round 251; was +9 Intellect)');
-    T.ok(KEYS.every(function (k) { var o = (WL.PRE_RAID_BIS_ENCHANTS_BY_BUILD[k] || {}).mainHand; return k === 'demo_pact_succ_sb' ? o === REVELATION : o == null; }), 'only Shadow Demo overrides the weapon enchant: Revelation (2026-12-10; Wrack DS\'s Intellect +22 is gone since round 251)');
+    T.ok(KEYS.every(function (k) { var o = (WL.PRE_RAID_BIS_ENCHANTS_BY_BUILD[k] || {}).mainHand; return o == null; }), 'no build overrides the weapon enchant (round 387; Shadow Demo had Revelation from 2026-12-10; Wrack DS\'s Intellect +22 is gone since round 251)');
 
     T.group('Max Pre-BiS (WL.MAX_PRE_RAID_BIS)');
     KEYS.forEach(function (k) {
@@ -71,7 +71,8 @@
         T.ok(ME.mainHand === REVELATION && ME.offHand === OH_INT_SPI, k + ': Revelation on it, +6 Intellect +5 Spirit on the off hand (2026-12-10; was +65 Spell Power)');
         return;
       }
-      T.ok(M.mainHand === IRONBARK && !('offHand' in M), k + ': Ironbark Staff, no off hand');
+      var w = { demo_pact_fire: 272603, destro_incin_succ: 272603, destro_incin_ds: 272850 }[k] || IRONBARK;   // round 382: a Gnome's list wears the Alliance's   // round 379: Premier High Warlord's War Staff (+6.2 / +11.8 / +18.0 DPS)
+      T.ok(M.mainHand === w && !('offHand' in M), k + ': ' + WL.ITEMS[w].name + ', no off hand');
       T.ok(ME.mainHand === SP65 && !('offHand' in ME), k + ': +65 Spell Power on it, no off-hand enchant');
     });
 
@@ -127,8 +128,8 @@
       T.eq(b.ench.mainHand, WL.ENCHANTS[WENCH[b.key]].name, b.key + ': its enchant is ' + WL.ENCHANTS[WENCH[b.key]].name + ' (2026-12-10; round 251: +65 Spell Power)');
       T.eq(b.ench.offHand, WL.ENCHANTS[OH_INT_SPI].name, b.key + ': the off hand\'s enchant is +6 Intellect +5 Spirit');
       // the staves: ▲ / ▼ by rule, each with +65 Spell Power; Ironbark Staff among them (▲ where it beats Sageblade), its note Arathi Basin Exalted only
-      var ib = rows.filter(function (x) { return x.id === IRONBARK; })[0];
-      T.ok(ib && ib.ench === '+65 Spell Power' && (ib.minus || []).join('|') === 'Arathi Basin Exalted', b.key + ': Ironbark Staff with +65 Spell Power among the weapon\'s ' + (a.up && a.up.id === IRONBARK ? '▲' : '▼') + ', its note Arathi Basin Exalted');
+      var IB = b.key === 'destro_incin_ds' ? 20069 : IRONBARK, ib = rows.filter(function (x) { return x.id === IB; })[0];   // round 382: a Gnome's, the Alliance's Ironbark Staff
+      T.ok(ib && ib.ench === '+65 Spell Power' && (ib.minus || []).join('|') === 'Arathi Basin Exalted', b.key + ': Ironbark Staff with +65 Spell Power among the weapon\'s ' + (a.up && a.up.id === IB ? '▲' : '▼') + ', its note Arathi Basin Exalted');
       T.ok(rows.filter(function (x) { var it = WL.ITEMS[x.id]; return it && it.slot === 'twoHand'; }).every(function (x) { return x.ench === '+65 Spell Power'; }), b.key + ': every two-hander on the weapon row shows +65 Spell Power (the enchant it was measured with)');
       Object.keys(b.alts).filter(function (s) { return s !== 'mainHand'; }).forEach(function (s) { [b.alts[s].up].concat(b.alts[s].alts || []).forEach(function (x) { var it = x && WL.ITEMS[x.id]; if (it && it.slot === 'twoHand') oneH.push(b.key + ' ' + s + ' ' + it.name); }); });
     });

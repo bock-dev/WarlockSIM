@@ -67,7 +67,7 @@
     T.ok(def && /Every stat from 0 at level 0/.test(def.title) && /100 Spell Pierce/.test(def.title), name + ': the defaults button says "from 0" (and 100 Spell Pierce)', def && def.title);
   }
 
-  T.async('round 329: Build Scaling, from and to for every stat', function (done) {
+  (T.page || T.async)('round 329: Build Scaling, from and to for every stat', function (done) {
     var f = frame(), mine = null;
     function put(v) { try { if (v == null) localStorage.removeItem('wfs.scale'); else localStorage.setItem('wfs.scale', v); } catch (e) { } }
     function back() { put(mine); }
