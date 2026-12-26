@@ -64,7 +64,11 @@ const V3_EDITS = [
   // wowhead.com/forever/item=<id> page (app/v3/char.js makes item names such links); no colours, icons or renaming of
   // its own. Without the network it just does not load and the names stay plain links.
   ['<link rel="stylesheet" href="app/new/charts.css">', '<link rel="stylesheet" href="app/new/charts.css">\n<link rel="stylesheet" href="app/v3/v3.css">\n' +
-    '<script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>\n<script src="https://wow.zamimg.com/js/tooltips.js" async></script>'],
+    '<script src="app/v3/wh-config.js"></script>\n<script src="https://wow.zamimg.com/js/tooltips.js" async></script>'],
+  // Xn's round 381 policy (app/new/theme.js) runs only the site's own scripts: the v3 page names Wowhead's hosts for it, before
+  // theme.js runs (a policy can only be made stricter once it is set), so the tooltip script above can load
+  ['<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="wfs-script-src" content="https://wow.zamimg.com https://nether.wowhead.com">'],
   // before the modules start: v3 ignores layout M's saved region layout (app/v3/early.js)
   ['<script src="app/new/core.js"></script>', '<script src="app/new/core.js"></script>\n<script src="app/v3/early.js"></script>'],
   ['<script src="app/new/boot.js"></script>', '<script src="app/v3/v3.js"></script>\n<script src="app/v3/char.js"></script>\n<script src="app/new/boot.js"></script>'],
