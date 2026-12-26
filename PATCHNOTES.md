@@ -4,13 +4,15 @@ What each version added or changed, newest first. Entries headed **Fork** are th
 [live page](https://bock-dev.github.io/WarlockSIM/)); every other entry is one of Xn's own releases of the original sim
 ([XNWLK/WarlockSIM](https://github.com/XNWLK/WarlockSIM)), merged into the fork, with his version numbers.
 
-## Fork: Xn's v284 – v300 merged
+## Fork: v301 (Xn's v284 – v300 merged)
 - **Everything in Xn's releases v284 to v300 below**, under the v3 front page: among them Affliction ticks and Aftermath /
   Eureka! as in the combat logs (v295), the full check of the sim (v294), Shadow Demo's two Shadow Bolt ranks (v289), the hit
   weight near the cap (v288), Arcanum of Rapidity as +1% haste (v292), items with a random part by their roll, several boss
   types at once, raid loot sources and the best-combination search for item sets (v293–v300).
 - **On the v3 page:** the zone pills set Xn's several-zones field; Boss type is his drop-down with a box for each type (any
-  number at once), and Time of day is a new row under the zones. Grassland stays a zone of its own.
+  number at once), and Time of day is a new row under the zones.
+- **Forest / Grassland is one zone again**, as in the game files and in Xn's sim (the fork had split it in v283). A
+  Grassland choice saved on the fork's page is dropped: choose Forest / Grassland again.
 - **Leader of the Pack** is now Xn's single "Moonkin / Feral aura" buff (+3% crit from either Druid; the two do not stack),
   in place of the fork's two buffs.
 

@@ -68,8 +68,7 @@ WL.BOSS_TYPES = [
 // Zones (round 209): every kind of area a trinket names ("This effect is doubled in … areas").
 WL.ZONE_TYPES = [
   { key: '', name: 'Not set' },
-  // Forest and Grassland: two zones in Forever (user, 2026-12-21); rounds 209–: one, 'Forest / Grassland'
-  { key: 'forest', name: 'Forest' }, { key: 'grassland', name: 'Grassland' }, { key: 'marsh', name: 'Marsh / Swamp' }, { key: 'mountain', name: 'Mountainous' },
+  { key: 'forest', name: 'Forest / Grassland' }, { key: 'marsh', name: 'Marsh / Swamp' }, { key: 'mountain', name: 'Mountainous' },
   { key: 'snowy', name: 'Snowy' }, { key: 'volcanic', name: 'Volcanic' }, { key: 'desert', name: 'Desert' },
   { key: 'wasteland', name: 'Wasteland' }, { key: 'haunted', name: 'Haunted' }, { key: 'city', name: 'Stronghold / City' },
 ];
@@ -752,16 +751,3 @@ WL.trinketSpWorth = function (fx, cfg) {
   if (u.kind === 'spStack') return u.per * 2.5 * 8 / u.cd;
   return 0;
 };
-
-// Forest and Grassland are two zones in Forever (user, 2026-12-21: "Forest and Grassland is two separate zone options").
-// The effects above name one key, forest, for "a forest or grassland area" (their tooltips): each such condition is
-// copied to grassland, so it holds in either. Walks every effect table, at any depth (SET_FX nests by piece count).
-(function () {
-  var KEYS = ['zones', 'durZones', 'castsZones'];
-  function walk(o, depth) {
-    if (!o || typeof o !== 'object' || depth > 6) return;
-    KEYS.forEach(function (k) { var z = o[k]; if (z && z.forest != null && z.grassland == null) z.grassland = z.forest; });
-    Object.keys(o).forEach(function (k) { if (KEYS.indexOf(k) < 0) walk(o[k], depth + 1); });
-  }
-  [WL.TRINKET_FX, WL.ITEM_FX, WL.ENCHANT_FX, WL.SET_FX].forEach(function (tab) { walk(tab, 0); });
-})();

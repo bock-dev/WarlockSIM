@@ -27,7 +27,7 @@
 
   T.run('round 394: kept in settings codes, in one order', function () {
     T.eq(WL.kindValue(WL.BOSS_TYPES, ['undead', 'demon', 'x']), 'demon,undead', 'the list\'s order, unknown ones left out');
-    T.eq(WL.kindNames(WL.ZONE_TYPES, 'snowy,forest').join(' + '), 'Forest + Snowy', 'their names (the fork: Grassland apart)');
+    T.eq(WL.kindNames(WL.ZONE_TYPES, 'snowy,forest').join(' + '), 'Forest / Grassland + Snowy', 'their names');
     var c = WL.pageDefaultConfig(); c.fight.bossType = 'demon,undead,troll'; c.fight.zone = 'forest,marsh,mountain,snowy,volcanic,desert,wasteland,haunted,city';
     var o = WL.decodeSettings(WL.encodeSettings(c));
     T.eq(o.fight.bossType, 'demon,undead,troll', 'three boss types'); T.eq(o.fight.zone, c.fight.zone, 'every zone');

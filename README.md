@@ -8,8 +8,8 @@
 
 What the fork changes is the interface: a character-pane-first front page (gear on a paper doll, saved gear sets, an
 import menu, one Buffs & Fight view, a tidier Results page) built on top of Xn's engine. Xn's layouts are still
-here as `new.html` and `classic.html`. The few non-UI changes (Leader of the Pack, two-hand-only enchants, a separate
-Grassland zone) are listed in the fork's pull requests.
+here as `new.html` and `classic.html`. Xn's own releases are merged in as they come (up to his v300 so far). The few
+non-UI changes (two-hand-only enchants, enchants with no DPS effect listed) are in the fork's pull requests.
 
 A DPS simulator for the Warlock in WoW Forever at level 60 against a level-63 raid boss. It simulates every build
 × race thousands of times (pets as their own actors, DoTs, procs, mana, Life Tap, execute phase, consumables, raid

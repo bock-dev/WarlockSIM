@@ -69,7 +69,7 @@
     [[2621, 'sta', -5], [2944, 'sta', -3], [4462, 'sta', -6], [4746, 'sta', -11], [5611, 'spi', -3], [6199, 'sta', -5], [6440, 'sta', -10], [18425, 'int', -20],
       [284228, 'sta', -10], [284668, 'sta', -5], [287034, 'spi', -10], [279892, 'mp5', 0]].forEach(function (x) { T.eq(st(x[0], x[1]), x[2], I[x[0]].name + ': ' + x[1] + ' ' + x[2]); });
     var fx = WL.ITEM_FX[279892];
-    T.ok(fx && fx.slot === 'back' && fx.equip.mp5 === 4 && fx.equip.zones.forest === 1 && fx.equip.zones.grassland === 1 && Object.keys(fx.equip.zones).length === 2, 'Wisdom of Ursol: 4 mana per 5 s, only in the zone Forest and Grassland');
+    T.ok(fx && fx.slot === 'back' && fx.equip.mp5 === 4 && fx.equip.zones.forest === 1 && Object.keys(fx.equip.zones).length === 1, 'Wisdom of Ursol: 4 mana per 5 s, only in the zone Forest and Grassland');
     var mp5 = function (zone) { var c = cfg(function (c) { c.fight.zone = zone; c.gearBuilder = { on: true, slots: { back: { id: 279892 } }, manual: {}, enchants: {} }; }); return WL.computeStats(build('wrack_ds'), 'orc', c).mp5; };
     T.near(mp5('forest') - mp5(''), 4, 1e-9, '… +4 MP5 there'); T.near(mp5('snowy') - mp5(''), 0, 1e-9, '… nothing elsewhere');
     T.ok(/4 mana per 5 s/.test(WL.itemFxText(fx)), 'its text: ' + WL.itemFxText(fx));
