@@ -89,6 +89,15 @@
         sel.value = topKey; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
         await sleep(300);
         T.ok(!d.querySelector('#simStatus .v3mine'), 'the best build chosen: the line names it once, as "best"');
+
+        // 2026-12-26 (user: "stat weights should all use the same scale. So SP is one")
+        T.group('v3 review: Results › Stat weights on one scale');
+        var tb = d.createElement('tbody'); tb.innerHTML = '<tr>' + A.weightCells(mr.build, { spOne: true }) + '</tr>';
+        var cells = tb.querySelectorAll('td'), spw = A.weights[mr.build.key].w;
+        T.eq(cells[0].textContent, '1', 'the SP cell is the scale: 1');
+        T.ok(/DPS/.test(cells[0].title) && Math.abs(parseFloat(cells[1].textContent) - spw.hitPct / spw.sp) < 0.051, 'its tooltip keeps the DPS; hit is in spell power per 1%', cells[1].textContent);
+        tb.innerHTML = '<tr>' + A.weightCells(mr.build) + '</tr>';
+        T.eq(tb.querySelector('td').textContent, spw.sp.toFixed(2), 'without the option (the classic page) SP stays DPS per 1');
         sel.value = k; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
         await sleep(300);
 

@@ -193,18 +193,19 @@
     ['hitPct', 'critPct', 'hastePct'].forEach(function (k) { if (w.w[k] != null && (!best || w.w[k] > w.w[best])) best = k; });
     var rows = WROWS.filter(function (s) { return w.w[s[0]] != null; }).map(function (s) {
       var k = s[0], v = w.w[k], eq = k !== 'sp' && sp > 1e-9 ? v / sp : null, e = w.err && w.err[k];
-      var g = gearVal(key, k), unit = k === 'sp' ? 'DPS per 1' : PCT[k] ? 'SP per 1%' : 'SP per 1', inChart = !!WS[k] && chStats().some(function (c) { return c.k === k; });
+      // one scale (2026-12-26, user): every weight in spell power, SP itself 1; the DPS stays in the tooltip and the line below
+      var g = gearVal(key, k), unit = !(sp > 1e-9) ? (PCT[k] ? 'DPS per 1%' : 'DPS per 1') : PCT[k] ? 'SP per 1%' : 'SP per 1', inChart = !!WS[k] && chStats().some(function (c) { return c.k === k; });
       var tip = (k === 'sp' ? '1 spell power' : PCT[k] ? '1% ' + s[1].toLowerCase() : '1 ' + s[1]) + ' = ' + v.toFixed(3) + ' DPS' + (eq != null ? ' = ' + eq.toFixed(2) + ' spell power' : '') + (inChart ? ' · click: show it in the chart' : '');
-      var pm = e != null ? (k === 'sp' ? e.toFixed(3) : sp > 1e-9 ? (e / sp).toFixed(2) : e.toFixed(3)) : '';
+      var pm = e != null && k !== 'sp' ? (sp > 1e-9 ? (e / sp).toFixed(2) : e.toFixed(3)) : '';   // SP is the scale: no ± of its own
       return '<tr class="' + [k === best ? 'dxbest' : '', k === W.stat ? 'on' : '', inChart ? 'pick' : ''].join(' ').trim() + '"' + (inChart ? ' data-wstat="' + k + '"' : '') + ' title="' + esc(tip) + '">' +
         '<td><span class="dxsw" style="background:var(' + s[2] + ')"></span>' + esc(s[1]) + ' <span class="meta">' + unit + '</span></td>' +
         '<td class="n">' + fmt(g, PCT[k] ? (g % 1 ? 1 : 0) : 0) + (PCT[k] ? '%' : '') + '</td>' +
-        '<td class="n dxw-wv" style="color:var(' + s[2] + ')">' + (k === 'sp' ? v.toFixed(3) : eq != null ? eq.toFixed(2) : v.toFixed(3)) + '</td>' +
+        '<td class="n dxw-wv" style="color:var(' + s[2] + ')">' + (k === 'sp' ? (sp > 1e-9 ? '1.00' : v.toFixed(3)) : eq != null ? eq.toFixed(2) : v.toFixed(3)) + '</td>' +
         (anyErr ? '<td class="n meta">' + (pm ? '± ' + pm : '–') + '</td>' : '') + '</tr>';
     }).join('');
     var n = (A.runCfg.fight || {}).weightIterations;
     at.innerHTML = '<h3>Stat weights at your gear <span class="meta">' + esc(raceName(w.race)) + ' · as in the ranking</span></h3>' +
-      '<table class="dt dxw-tab"><thead><tr><th>Stat</th><th class="n">Your gear</th><th class="n">Weight</th>' + (anyErr ? '<th class="n" title="95% range from the separate runs">±</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<table class="dt dxw-tab"><thead><tr><th>Stat</th><th class="n">Your gear</th><th class="n" title="In spell power: what one more point (or 1%) is worth against 1 spell power. 1 spell power in DPS: below">Weight <span class="meta">(SP = 1)</span></th>' + (anyErr ? '<th class="n" title="95% range from the separate runs">±</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
       nextBest(key) +
       '<div class="kv dxw-kv"><span>1 spell power</span><span class="m">' + sp.toFixed(3) + ' DPS</span><span>Measured</span><span class="m">' + (n ? fmt(n) + ' fights per stat' : '–') +
         (w.batches > 1 ? ' × ' + w.batches + ' runs (± = 95%)' : '') + ', ' + esc(raceName(w.race)) + '</span></div>' +
@@ -237,7 +238,7 @@
     body.innerHTML = list.length ? list.map(function (b) {
       var w = A.weights[b.key];
       return '<tr class="pick' + (r && r.build.key === b.key ? ' dxon' : '') + '" data-wsel="' + esc(b.key) + '" title="Show the weights of ' + esc(b.short) + ' (' + esc(A.split(b)) + ', ' + esc(raceName(w.race)) + ')">' +
-        '<td>' + (b.custom ? '<span class="ctag">yours</span>' : '') + esc(b.short) + '</td>' + A.weightCells(b) + '</tr>';
+        '<td>' + (b.custom ? '<span class="ctag">yours</span>' : '') + esc(b.short) + '</td>' + A.weightCells(b, { spOne: true }) + '</tr>';
     }).join('') : '<tr><td colspan="7" class="meta">' + (A.running ? 'Being computed…' : 'No stat weights yet: press Sim!') + '</td></tr>';
   }
   // the chart, drawn at the box's real width (its text stays 11 px)
@@ -586,18 +587,24 @@
     }).join('') + '</tbody></table></div>' + legend + '</div>';
     // ---- Stat weights (SP each is worth, as the ranking's weights) and the talents that differ ----
     var STATS = A.STATS || [];
-    var wrow = STATS.map(function (s) {
-      var wa = A.weights[a.k];
-      var cell = function (c, j) {
-        var w = A.weights[c.k]; if (!w || w.w[s.k] == null) return '<td class="n meta">–</td>';
-        var v = s.k === 'sp' ? w.w.sp : w.w[s.k] / w.w.sp, va = wa && wa.w[s.k] != null ? (s.k === 'sp' ? wa.w.sp : wa.w[s.k] / wa.w.sp) : null;
-        var d = s.k === 'sp' ? 3 : s.k === 'int' || s.k === 'pierce' ? 2 : 1;
-        return '<td class="n">' + v.toFixed(d) + (j && va != null && Math.abs(v - va) > Math.pow(10, -d) / 2 ? '<span class="' + (v > va ? 'd-good' : 'd-bad') + ' dxc-ar">' + (v > va ? '▲' : '▼') + '</span>' : '') + '</td>';
+    // one scale (2026-12-26, user: "stat weights should all use the same scale. So SP is one"): every row in spell power,
+    // SP 1; the DPS of 1 spell power, which differs between builds, is a row of its own at the end
+    var wa = A.weights[a.k];
+    var wcell = function (val, d) {
+      return function (c, j) {
+        var w = A.weights[c.k], v = w ? val(w) : null; if (v == null || !isFinite(v)) return '<td class="n meta">–</td>';
+        var va = wa ? val(wa) : null;
+        return '<td class="n">' + v.toFixed(d) + (j && va != null && isFinite(va) && Math.abs(v - va) > Math.pow(10, -d) / 2 ? '<span class="' + (v > va ? 'd-good' : 'd-bad') + ' dxc-ar">' + (v > va ? '▲' : '▼') + '</span>' : '') + '</td>';
       };
-      return '<tr><td><span style="color:var(' + s.c + ')">' + esc((WS[s.k] || [s.unit])[0]) + '</span> <span class="meta">' + (s.k === 'sp' ? 'DPS per 1' : PCT[s.k] ? 'SP per 1%' : 'SP per 1') + '</span></td>' + C.map(cell).join('') + '</tr>';
-    }).join('');
+    };
+    var wrow = STATS.map(function (s) {
+      var val = function (w) { return w.w[s.k] == null || !(w.w.sp > 1e-9) ? null : s.k === 'sp' ? 1 : w.w[s.k] / w.w.sp; };
+      var d = s.k === 'sp' ? 0 : s.k === 'int' || s.k === 'pierce' ? 2 : 1;
+      return '<tr><td><span style="color:var(' + s.c + ')">' + esc((WS[s.k] || [s.unit])[0]) + '</span> <span class="meta">' + (s.k === 'sp' ? 'the scale' : PCT[s.k] ? 'SP per 1%' : 'SP per 1') + '</span></td>' + C.map(wcell(val, d)).join('') + '</tr>';
+    }).join('') + '<tr class="dxc-spdps" title="Not a weight: what 1 spell power adds in DPS for each build, so the weights above can be turned into DPS"><td>1 SP <span class="meta">in DPS</span></td>' +
+      C.map(wcell(function (w) { return w.w.sp; }, 3)).join('') + '</tr>';
     var diffT = (WL.TALENTS || []).filter(function (t) { var v = {}; C.forEach(function (c) { v[c.r.build.talents[t.key] || 0] = 1; }); return Object.keys(v).length > 1; });
-    var wts = '<div class="box"><h3>Stat weights <span class="meta">SP each is worth · ▲▼ against A</span></h3><table class="dt dxc-t"><thead><tr><th></th>' + th + '</tr></thead><tbody>' + wrow + '</tbody></table></div>';
+    var wts = '<div class="box"><h3>Stat weights <span class="meta">in spell power (SP = 1) · ▲▼ against A</span></h3><table class="dt dxc-t"><thead><tr><th></th>' + th + '</tr></thead><tbody>' + wrow + '</tbody></table></div>';
     var tal = '<div class="box"><h3>Talents that differ <span class="meta">' + diffT.length + ' of ' + (WL.TALENTS || []).length + '</span></h3>' + (diffT.length ? '<table class="dt dxc-t"><thead><tr><th>Talent</th>' + th + '</tr></thead><tbody>' +
       diffT.slice(0, 12).map(function (t) {
         return '<tr><td><span class="dxsw" style="background:rgb(var(--tr-' + t.tree + '))"></span>' + esc(t.name) + '</td>' + C.map(function (c) { var v = c.r.build.talents[t.key] || 0; return '<td class="n">' + (v ? v + '/' + t.ranks : '·') + '</td>'; }).join('') + '</tr>';

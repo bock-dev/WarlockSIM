@@ -1694,15 +1694,17 @@
       (other.length ? '<span class="pdsep" aria-hidden="true"></span>' + other.map(function (k) { return cell(k, -1); }).join('') : '');
   }
   // Stat weight cells (round 44): SP = DPS per 1 SP; the others as spell-power equivalents (weight ÷ SP weight).
-  function weightCells(b) {
-    var w = weights[b.key];
+  // opt.spOne (the Results › Stat weights table, 2026-12-26, user: "stat weights should all use the same scale. So SP is
+  // one, all other stats compared against"): the SP cell is the scale, 1, with its DPS in the tooltip; else DPS per 1 SP.
+  function weightCells(b, opt) {
+    var spOne = !!(opt && opt.spOne), w = weights[b.key];
     if (!w) return STATS.map(function () { return '<td class="wt"><span class="meta">…</span></td>'; }).join('');
     var sp = w.w.sp, wbest = null;
     ['hitPct', 'critPct', 'hastePct'].forEach(function (k) { if (!wbest || w.w[k] > w.w[wbest]) wbest = k; });   // same unit (per 1%) only
     return STATS.map(function (s) {
       var v = w.w[s.k]; if (v == null) return '<td class="wt"><span class="meta" title="Not chosen in Fight &amp; pets → Advanced → Stat weights for">–</span></td>';   // round 157
       var eq = s.k !== 'sp' && sp > 1e-9 ? v / sp : null;
-      var shown = s.k === 'sp' ? v.toFixed(2) : eq != null ? eq.toFixed(s.k === 'int' || s.k === 'pierce' ? 2 : 1) : v.toFixed(2);
+      var shown = s.k === 'sp' ? (spOne && sp > 1e-9 ? '1' : v.toFixed(2)) : eq != null ? eq.toFixed(s.k === 'int' || s.k === 'pierce' ? 2 : 1) : v.toFixed(2);
       return '<td class="wt' + (s.k === wbest ? ' top' : '') + '" style="--c:var(' + s.c + ')" title="' +
         esc(s.unit + ' = ' + v.toFixed(3) + ' DPS' + (eq != null ? ' = ' + eq.toFixed(2) + ' spell power' : '') + ' · computed on ' + WL.RACES[w.race].name) + '">' + shown + '</td>';
     }).join('');
