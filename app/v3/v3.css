@@ -480,3 +480,6 @@ body.v3 .v3ngtip .gbtipx { margin-top: 0; }
 @container dock (max-width: 560px) {
   body.v3 .dx #gbNextBody .ngitem { grid-template-columns: 20px minmax(0, 1fr) auto; }
 }
+/* the Sim bar (app/v3/v3.js): the build chosen in the character pane before the run's best, and why Sim! did not run */
+body.v3 .simstatus .last .v3mine b { color: var(--ink); }
+body.v3 .simstatus > .v3note { flex: 0 1 auto; min-width: 0; padding: 1px 8px; border-radius: 4px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }

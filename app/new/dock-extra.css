@@ -238,3 +238,4 @@ ol.dxc-rot .meta { font-size: var(--fs-s); }
   .dx #gbNextBody .ngv { grid-column: 3; grid-row: 1 / span 2; }
   table.dxw-wall th .sub { display: none; }
 }
+table.dxc-t tr.dxc-spdps td { border-top: 1px solid var(--line); }   /* not a weight: the DPS of 1 SP under the weights (SP = 1) */

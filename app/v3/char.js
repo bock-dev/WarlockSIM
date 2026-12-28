@@ -461,6 +461,10 @@
   }
   function setBuild(k) {
     buildKey = k;
+    // 2026-12-26 (user: the Sim bar "isn't reflecting that i sim wrack ds"): the build you choose here is also the row
+    // selected in the Results table, as a click on it there would make it, so the Sim bar's stat chips show its stats
+    var r = A.results && A.results.length ? A.mainRow(k) : null;
+    if (r && N.select && N.sel !== A.id(r)) N.select(A.id(r));
     // In a gear mode the builder shows the list of the build under "Value for": keep it on the build you look at.
     var vf = $('gbValFor');
     if (vf && Array.prototype.some.call(vf.options, function (o) { return o.value === k; }) && vf.value !== k) {

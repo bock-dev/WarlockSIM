@@ -4,6 +4,16 @@ What each version added or changed, newest first. Entries headed **Fork** are th
 [live page](https://bock-dev.github.io/WarlockSIM/)); every other entry is one of Xn's own releases of the original sim
 ([XNWLK/WarlockSIM](https://github.com/XNWLK/WarlockSIM)), merged into the fork, with his version numbers.
 
+## Fork: v302 (the Sim bar, stat weights on one scale)
+- **The Sim bar shows the build you chose.** The last-run line now leads with your chosen build's DPS and race, then the
+  best build if that is another one ("Wrack DS 1,100.3 (Orc) · best 1,156.0 Shadow Demo (Orc)"). Choosing a build also
+  points the stat chips at it.
+- **Sim! with nothing changed says so** in the Sim bar ("Already up to date"), in place of seeming to do nothing.
+- **Results › Stat weights on one scale:** every weight is in spell power, with SP = 1, in the table at your gear, in
+  Every build today and in Compare. The DPS of 1 spell power stays under the table and in the tooltips; Compare gives it
+  its own row.
+- **Wowhead tooltips load again** under the script policy that came in with Xn's releases in v301 (the v3 page only).
+
 ## Fork: v301 (Xn's v284 – v300 merged)
 - **Everything in Xn's releases v284 to v300 below**, under the v3 front page: among them Affliction ticks and Aftermath /
   Eureka! as in the combat logs (v295), the full check of the sim (v294), Shadow Demo's two Shadow Bolt ranks (v289), the hit
