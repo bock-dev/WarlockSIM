@@ -7,7 +7,10 @@
 // Round 381: on the site (and the local copy of it) the browser runs only the page's own script files, nothing written into the page.
 (function () {
   if (!/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || !document.head) return;
-  var m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "script-src 'self'; object-src 'none'; base-uri 'none'";
+  // a page may name other script hosts it needs (the fork's v3 page: Wowhead's tooltips) in <meta name="wfs-script-src">;
+  // only https origins are taken, so nothing else can loosen the policy
+  var ex = document.querySelector('meta[name="wfs-script-src"]'), hosts = ex ? (ex.getAttribute('content') || '').split(/\s+/).filter(function (h) { return /^https:\/\/[a-z0-9.-]+$/i.test(h); }) : [];
+  var m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "script-src 'self'" + (hosts.length ? ' ' + hosts.join(' ') : '') + "; object-src 'none'; base-uri 'none'";
   document.head.appendChild(m);
 })();
 (function () {

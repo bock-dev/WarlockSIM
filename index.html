@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <title>Xn's Warlock Sim - Fork by Bock</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="wfs-script-src" content="https://wow.zamimg.com https://nether.wowhead.com">
 <link rel="icon" type="image/png" sizes="64x64" href="art/logo-64.png">
 <link rel="apple-touch-icon" href="art/logo-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,19 +15,19 @@
      with that partial. Regions: #app > header, #simBar, .topcard, #work (#buildPanel, #dock, #char, #crail); then
      #chartArea, the dialogs, #toast and the compat stubs. Scripts: index.html's list (same files, same order) with
      app/new/core.js and the eight area modules right before app/app.js, and app/new/boot.js after it. -->
-<script src="app/new/theme.js?v=9f0e72a177"></script>
+<script src="app/new/theme.js?v=872f083e67"></script>
 <link rel="stylesheet" href="app/new/classic.css?v=28443dc6ef">
 <link rel="stylesheet" href="app/new/base.css?v=ad69314686">
 <link rel="stylesheet" href="app/new/header.css?v=798e0bfd98">
 <link rel="stylesheet" href="app/new/ranking.css?v=a88620f6c9">
 <link rel="stylesheet" href="app/new/dock.css?v=a0419e5471">
-<link rel="stylesheet" href="app/new/dock-extra.css?v=23cc36704e">
+<link rel="stylesheet" href="app/new/dock-extra.css?v=4169cceb8f">
 <link rel="stylesheet" href="app/new/column.css?v=f098747a00">
 <link rel="stylesheet" href="app/new/gear.css?v=a7ac024e22">
 <link rel="stylesheet" href="app/new/editor.css?v=229b91eb15">
 <link rel="stylesheet" href="app/new/charts.css?v=a80de8224e">
-<link rel="stylesheet" href="app/v3/v3.css?v=2d69eeb396">
-<script>window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<link rel="stylesheet" href="app/v3/v3.css?v=67360b7871">
+<script src="app/v3/wh-config.js?v=ac8ba2c413"></script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 <!-- app/new/help.js: long help notes fold behind "ⓘ more". Deferred, so it starts after app/new/boot.js; it links its own
      app/new/help.css (the style-file list above is fixed by tests/test-new-layout.js). -->
@@ -221,10 +222,10 @@
       <div class="stack dxw-side">
         <div class="box dxw-at" data-dx="at"></div>
         <div class="box dxw-all">
-          <h3>Every build today <span class="meta">bold = the best of hit, crit and haste</span></h3>
+          <h3>Every build today <span class="meta">in spell power (SP = 1) · bold = the best of hit, crit and haste</span></h3>
           <div class="dxw-scroll"><table class="dt dxw-wall">
             <thead><tr><th>Build</th>
-              <th class="w" style="--c:var(--c-sp)" title="DPS per 1 spell power">SP<span class="sub">DPS per 1</span></th>
+              <th class="w" style="--c:var(--c-sp)" title="The scale: every weight in this table is in spell power, so SP is 1. Its tooltip gives the DPS of 1 spell power">SP<span class="sub">= 1</span></th>
               <th class="w" style="--c:var(--c-hit)" title="1% hit is worth this much spell power (hit weight ÷ SP weight)">Hit<span class="sub">SP per 1%</span></th>
               <th class="w" style="--c:var(--c-crit)" title="1% crit is worth this much spell power">Crit<span class="sub">SP per 1%</span></th>
               <th class="w" style="--c:var(--c-haste)" title="1% haste is worth this much spell power">Haste<span class="sub">SP per 1%</span></th>
@@ -880,9 +881,9 @@
 <script src="engine/custom-builds.js?v=0e6cb295af"></script>
 <script src="engine/apl-io.js?v=a50cd0f355"></script>
 <script src="app/sim-pool.js?v=fe27e19a84"></script>
-<script src="data/default-results.js?v=65ca52afa2"></script>
-<script src="data/length-table.js?v=76dc47fbca"></script>
-<script src="data/default-scaling.js?v=20586cf30d"></script>
+<script src="data/default-results.js?v=55add929c8"></script>
+<script src="data/length-table.js?v=1e67918b6e"></script>
+<script src="data/default-scaling.js?v=5c0bf86a39"></script>
 <script src="data/items.js?v=af652059fb"></script>
 <script src="data/item-db.js?v=e7d63895a3"></script>
 <script src="data/item-phases.js?v=67d9c8612b"></script>
@@ -899,14 +900,14 @@
 <script src="app/new/header.js?v=c6b696af7e"></script>
 <script src="app/new/ranking.js?v=3137343a67"></script>
 <script src="app/new/dock.js?v=0b5c2b64e8"></script>
-<script src="app/new/dock-extra.js?v=88cad231ff"></script>
+<script src="app/new/dock-extra.js?v=06481bbff1"></script>
 <script src="app/new/column.js?v=2f44e87b39"></script>
 <script src="app/new/gear.js?v=481e6ba8a9"></script>
 <script src="app/new/editor.js?v=b69ab3d5b0"></script>
 <script src="app/new/charts.js?v=70f062dda9"></script>
-<script src="app/app.js?v=0f4a7991d5"></script>
-<script src="app/v3/v3.js?v=2eb8303dc4"></script>
-<script src="app/v3/char.js?v=385d67a4c9"></script>
+<script src="app/app.js?v=5edf67a74e"></script>
+<script src="app/v3/v3.js?v=a264a06bbb"></script>
+<script src="app/v3/char.js?v=6563589330"></script>
 <script src="app/new/boot.js?v=120d45da9e"></script>
 </body>
 </html>

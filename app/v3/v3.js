@@ -982,6 +982,53 @@
     Array.prototype.forEach.call(box.querySelectorAll('input'), function (i) { i.checked = cur.indexOf(i.value) >= 0; i.parentNode.classList.toggle('on', i.checked); });
   }
 
+  // ---------- the Sim bar: your build first, and why Sim! did not run ----------
+  // 2026-12-26 (user: the Last run line "isn't reflecting that i sim wrack ds"): layout M's line (app/new/header.js) names
+  // only the best build of the run, so a change to the build you play shows nowhere in it. The v3 page puts the build
+  // chosen in the character pane first, as its table row has it: "Last run 09:12 · Wrack DS 1,062.6 (Human) · best …".
+  function fmt1(x) { return Number(x).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function statusBuild() {
+    var A = WL.APP, box = $('simStatus'), sel = $('v3dBuild');
+    if (!A || !box || !sel || A.running) return;
+    var last = box.querySelector('.last'), head = last && last.firstChild;
+    if (!head || head.nodeType !== 3 || head.nodeValue.indexOf(' · best ') < 0 || last.querySelector('.v3mine')) return;
+    var r = A.mainRow(sel.value), top = A.cmpBuilds()[0];
+    if (!r || !top || r.build.key === top.build.key) return;   // the chosen build is the best: the line names it already
+    var race = (WL.RACES[r.race] || {}).name || r.race, mine = document.createElement('span');
+    mine.className = 'v3mine';
+    mine.innerHTML = esc(r.build.short || r.build.name) + ' <b>' + esc(fmt1(r.dps)) + '</b> <span class="meta">(' + esc(race) + ')</span>';
+    head.nodeValue = head.nodeValue.replace(' · best ', ' · ');
+    last.insertBefore(mine, head.nextSibling);
+    last.insertBefore(document.createTextNode(' · best '), mine.nextSibling);
+  }
+  // Sim! with nothing to run (the settings unchanged, or a chart still running) only writes why into #runMeta, which the
+  // v3 page does not show: it looked as if the button did nothing. The reason shows in the Sim bar for a few seconds.
+  // app.js ends even an empty run asynchronously (its job pool) and writes the reason into #runMeta after its last redraw:
+  // so a click only marks that a run was asked for, and the next text written into #runMeta (watched: setting the same text
+  // again counts too) says what came of it. The note is kept here and put back after each redraw of the bar (paintSim).
+  var note = { text: '', until: 0, timer: null, asked: 0 };
+  function simNote() {
+    var A = WL.APP, meta = $('runMeta');
+    if (!note.asked || !A || !meta || Date.now() - note.asked > 5000) return;
+    var t = meta.textContent || '';
+    if (/^Nothing new to simulate/.test(t)) t = 'Already up to date: nothing changed since this run, so Sim! would give the same numbers';
+    else if (/^Another run is going/.test(t)) t = t.replace(/ · seed \d+$/, '');
+    else { if (!A.running) note.asked = 0; return; }   // "… (starting)" while it runs: wait; a run that ended with results: done
+    note.asked = 0;
+    note.text = t; note.until = Date.now() + 6000;
+    clearTimeout(note.timer);
+    note.timer = setTimeout(function () { note.text = ''; A.renderSimStatus(); }, 6000);
+    paintNote();
+  }
+  function paintNote() {
+    var box = $('simStatus');
+    if (!box || box.querySelector('.v3note') || !note.text || Date.now() > note.until || (WL.APP && WL.APP.running)) return;
+    var n = document.createElement('span');
+    n.className = 'v3note'; n.setAttribute('role', 'status'); n.textContent = note.text;
+    box.insertBefore(n, box.firstChild);
+  }
+  function paintSim() { statusBuild(); paintNote(); }
+
   // The race box (#myRace, "Rank for") becomes "Your race"; app/v3/char.js moves it into the character pane. Moving a node
   // keeps app.js's listeners and id, so app.js never notices where it is.
   function arrangeCharacter() {
@@ -1249,6 +1296,16 @@
       var fold = function () { var h = N.helpFold; if (h && h.pass) h.pass(); };
       ['render', 'renderTotals', 'initSettings', 'renderSetupBar'].forEach(function (n) { N.on('after:' + n, function () { infoize(); zoneChips(); fold(); }); });
       document.addEventListener('change', function (e) { if (e.target && e.target.id === 'zone') zoneChips(); });
+      // layout M repaints the bar outside renderSimStatus too (header.js, at a run's end): every repaint is caught here, before
+      // the browser paints it; paintSim changes nothing the second time, so its own changes end the loop
+      if ($('simStatus') && window.MutationObserver) new MutationObserver(paintSim).observe($('simStatus'), { childList: true });
+      if ($('runMeta') && window.MutationObserver) new MutationObserver(simNote).observe($('runMeta'), { childList: true, characterData: true, subtree: true });
+      N.on('after:renderSimStatus', paintSim);
+      document.addEventListener('change', function (e) { if (e.target && e.target.id === 'v3dBuild') setTimeout(function () { WL.APP.renderSimStatus(); }, 0); });
+      // after app.js's own click handler (it runs first, on the button): a run that did not start says why
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#runBtn') && !WL.APP.running) note.asked = Date.now();
+      }, true);   // capture: before app.js's handler starts the run, so a Stop press is not taken for one
     },
   });
 })();

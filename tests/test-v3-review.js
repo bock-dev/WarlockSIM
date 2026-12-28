@@ -76,6 +76,31 @@
         T.ok(sel.options[0] === o0 && d.querySelector('#v3dFits > *') === fit0, 'a render with nothing new keeps the same option and rail elements');
         T.eq(sel.value, k, 'and the Build list still shows the build');
 
+        // 2026-12-26 (user: the Sim bar "isn't reflecting that i sim wrack ds")
+        T.group('v3 review: the Sim bar follows the build you choose');
+        var topKey = A.cmpBuilds()[0].build.key, other = Array.prototype.map.call(sel.options, function (o) { return o.value; }).filter(function (v) { return v !== topKey && A.mainRow(v); })[0];
+        sel.value = other; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+        await sleep(300);
+        var mine = d.querySelector('#simStatus .last .v3mine'), mr = A.mainRow(other);
+        T.ok(!!mine && mine.textContent.indexOf(mr.build.short) === 0 && mine.querySelector('b').textContent === mr.dps.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+          'the Last run line names the chosen build and its DPS first', mine ? mine.textContent : 'no .v3mine');
+        T.ok(/ · best /.test(d.querySelector('#simStatus .last').textContent), 'and the best build after it');
+        T.eq(w.WL.NEWUI.sel, A.id(mr), 'the chosen build\'s row is the selected one (the stat chips show it)');
+        sel.value = topKey; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+        await sleep(300);
+        T.ok(!d.querySelector('#simStatus .v3mine'), 'the best build chosen: the line names it once, as "best"');
+
+        // 2026-12-26 (user: "stat weights should all use the same scale. So SP is one")
+        T.group('v3 review: Results › Stat weights on one scale');
+        var tb = d.createElement('tbody'); tb.innerHTML = '<tr>' + A.weightCells(mr.build, { spOne: true }) + '</tr>';
+        var cells = tb.querySelectorAll('td'), spw = A.weights[mr.build.key].w;
+        T.eq(cells[0].textContent, '1', 'the SP cell is the scale: 1');
+        T.ok(/DPS/.test(cells[0].title) && Math.abs(parseFloat(cells[1].textContent) - spw.hitPct / spw.sp) < 0.051, 'its tooltip keeps the DPS; hit is in spell power per 1%', cells[1].textContent);
+        tb.innerHTML = '<tr>' + A.weightCells(mr.build) + '</tr>';
+        T.eq(tb.querySelector('td').textContent, spw.sp.toFixed(2), 'without the option (the classic page) SP stays DPS per 1');
+        sel.value = k; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+        await sleep(300);
+
         T.group('v3 review: the zone box on the v3 page');
         // Xn's round 394: #zone is a hidden field of comma-joined keys; the v3 page shows pills in place of his drop-down
         var z = d.getElementById('zone'), pills = d.getElementById('v3zones'), tick = function (keys) {
