@@ -1,7 +1,8 @@
 // Relay for the sim's "Import from the armory" (round 299) — a Cloudflare Worker. NOT DEPLOYED: the sim works without it (the
 // page source is pasted, or the bookmark is used). With it, an armory link alone is enough.
 //
-// What it does: GET <worker address>?u=<armory character link>, only from https://xnwlk.github.io and localhost. It fetches
+// What it does: GET <worker address>?u=<armory character link>, only from the sim's two sites (Xn's https://xnwlk.github.io and
+// the fork's https://bock-dev.github.io) and localhost. It fetches
 // that one public page (only https://worldofwarcraft.blizzard.com/<locale>/forever/<region>/armory/character/<slug>), takes the
 // character out of it and answers with the trimmed JSON the sim needs (the same trimming as the bookmark). It sends no cookies
 // and no visitor data to the armory, keeps no log, and holds an answer for 5 minutes. It never returns the page itself.
@@ -15,12 +16,14 @@
 //      rule on the address (for example 20 requests a minute per visitor; needs an own domain).
 //   5. Put the address into WL.ARMORY_RELAY in app/armory.js ('https://warlock-armory.<your name>.workers.dev/'), run the tests,
 //      push. The dialog then shows an Import button next to the link. Empty string = off again.
-//   6. Check: open the sim on xnwlk.github.io, paste an armory link, press Import. If it says the armory did not answer, the
+//   6. Check: open the sim on bock-dev.github.io (or xnwlk.github.io), paste an armory link, press Import. If it says the armory did not answer, the
 //      armory refuses requests from Cloudflare: set WL.ARMORY_RELAY back to '' (the paste and the bookmark keep working).
 // The artifact copy of the sim may not call other addresses, so the relay works on the GitHub page only.
 // Before using it, read the armory site's terms about automated requests; each import is one request made for one visitor.
 
-const ORIGINS = ['https://xnwlk.github.io'];
+// Xn's site stays in the list so this file still matches his copy for later upstream merges; a relay deployed only for
+// the fork can drop it.
+const ORIGINS = ['https://xnwlk.github.io', 'https://bock-dev.github.io'];
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 const HOST = 'worldofwarcraft.blizzard.com';
 const REGIONS = ['us', 'eu', 'kr', 'tw'];
